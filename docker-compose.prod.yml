@@ -1,0 +1,39 @@
+# Bản triển khai VPS (đề cương: Docker Compose lên VPS để demo). Hướng dẫn: docs/deploy.md
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Khác bản dev: HTTPS tự động (Caddy + Let's Encrypt), CSDL không mở cổng ra ngoài,
+# backend chạy APP_ENV=prod (từ chối khởi động nếu còn mật khẩu/khóa mặc định).
+services:
+  db:
+    ports: !reset []
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Cần đặt POSTGRES_PASSWORD trong .env}
+
+  backend:
+    environment:
+      APP_ENV: prod
+      DATABASE_URL: postgresql+psycopg://tdai:${POSTGRES_PASSWORD}@db:5432/tdai
+      CORS_ORIGINS: '["https://${DOMAIN:?Cần đặt DOMAIN trong .env}"]'
+
+  frontend:
+    ports: !reset []
+    expose:
+      - "80"
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

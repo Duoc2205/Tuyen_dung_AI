@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ROOT / ".env", extra="ignore")
 
+    app_env: str = "dev"  # "prod" khi triển khai VPS: bật kiểm tra cấu hình an toàn lúc khởi động
     database_url: str = "postgresql+psycopg://tdai:tdai_dev@localhost:5432/tdai"
     jwt_secret: str = "dev-secret-change-me"  # BẮT BUỘC đổi khi triển khai
     jwt_expire_minutes: int = 60 * 24
@@ -26,6 +27,19 @@ class Settings(BaseSettings):
     llm_extract_effort: str = "low"
     embed_model: str = "intfloat/multilingual-e5-small"
     embed_dim: int = 384
+
+    def production_problems(self) -> list[str]:
+        """Các cấu hình mặc định/yếu không được phép khi APP_ENV=prod."""
+        p = []
+        if self.jwt_secret == "dev-secret-change-me" or len(self.jwt_secret) < 32:
+            p.append("JWT_SECRET phải đổi, dài ít nhất 32 ký tự")
+        if "tdai_dev" in self.database_url:
+            p.append("POSTGRES_PASSWORD đang là mật khẩu dev")
+        if self.admin_password and (self.admin_password in ("Admin@12345", "doi-mat-khau-nay") or len(self.admin_password) < 10):
+            p.append("ADMIN_PASSWORD đang là mặc định hoặc quá ngắn (< 10 ký tự)")
+        if any("localhost" in o for o in self.cors_origins):
+            p.append("CORS_ORIGINS phải là tên miền thật (https://...)")
+        return p
 
 
 settings = Settings()

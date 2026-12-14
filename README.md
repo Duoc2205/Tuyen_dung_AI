@@ -40,6 +40,7 @@ python -m pytest                                  # test
 ```bash
 cp .env.example .env    # hoặc tự tạo: ADMIN_EMAIL, ADMIN_PASSWORD, JWT_SECRET, ANTHROPIC_API_KEY (tùy chọn)
 docker compose up -d --build                                                   # db + backend + frontend -> http://localhost
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build  # VPS (HTTPS) — xem docs/deploy.md
 docker compose exec backend python -X utf8 backend/scripts/seed_vietjobs.py --embed   # nạp tin tuyển dụng mẫu + vector
 ```
 Dev không dùng Docker cho backend/frontend: `docker compose up -d db`, rồi

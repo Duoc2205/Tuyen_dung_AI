@@ -16,3 +16,4 @@ frontend/dist/
 skills-lock.json
 reports/*.log
 reports/load/*.log
+backups/

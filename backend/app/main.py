@@ -39,6 +39,8 @@ def seed():
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    if settings.app_env == "prod" and (bad := settings.production_problems()):
+        raise RuntimeError("Cấu hình chưa an toàn để triển khai: " + "; ".join(bad))
     init_db()
     seed()
     yield
