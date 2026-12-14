@@ -1,11 +1,14 @@
+from datetime import datetime, timedelta, timezone
+
 from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import CV, Application, Job, ParseStatus, Role, User
+from ..models import CV, Application, AppStatus, Job, ParseStatus, Role, User
 from ..realtime import notify
-from ..schemas import ApplicationOut, ApplicationUpdate, ApplyIn
+from ..schemas import ApplicationOut, ApplicationUpdate, ApplyIn, JobOut
 from ..security import require
 from ..services.scoring import score_application
 
@@ -29,7 +32,8 @@ async def apply(body: ApplyIn, user: User = Depends(require(Role.candidate)), db
     db.add(app)
     db.commit()
     if job.created_by:
-        await notify(job.created_by, "new_application", {"job_id": job.id, "application_id": app.id, "score": app.score})
+        await notify(job.created_by, "new_application",
+                     {"job_id": job.id, "job_title": job.title, "application_id": app.id, "score": app.score})
     return app
 
 
@@ -37,6 +41,63 @@ async def apply(body: ApplyIn, user: User = Depends(require(Role.candidate)), db
 def my_applications(user: User = Depends(require(Role.candidate)), db: Session = Depends(get_db)):
     return db.scalars(select(Application).where(Application.candidate_id == user.id)
                       .order_by(Application.created_at.desc())).all()
+
+
+# Ẩn danh khi sàng lọc (giảm thiên kiến, tối thiểu hóa dữ liệu — NĐ 13/2023): chỉ hiện họ tên/email
+# khi nhà tuyển dụng đã mời phỏng vấn trở đi.
+CONTACT_STAGES = {AppStatus.interview, AppStatus.offered, AppStatus.hired}
+
+
+class ApplicantDetail(BaseModel):
+    application: ApplicationOut
+    job: JobOut
+    cv_text: str | None
+    parsed: dict | None
+    parse_method: str | None
+    category_suggestions: list | None
+    contact: dict | None
+    rank: int
+    total_applicants: int
+
+
+@router.get("/recruiter/summary")
+def recruiter_summary(user: User = Depends(require(Role.recruiter)), db: Session = Depends(get_db)):
+    """Tổng quan cho trang chủ nhà tuyển dụng: theo từng tin + hồ sơ mới nhất (chỉ dữ liệu công ty mình)."""
+    jobs = db.scalars(select(Job).where(Job.company_id == user.company_id).order_by(Job.created_at.desc())).all()
+    apps = db.scalars(select(Application).join(Job).where(Job.company_id == user.company_id)
+                      .order_by(Application.created_at.desc())).all() if jobs else []
+    week = datetime.now(timezone.utc) - timedelta(days=7)
+    per_job = []
+    for j in jobs:
+        a = [x for x in apps if x.job_id == j.id]
+        scores = [x.score for x in a if x.score is not None]
+        per_job.append({"job_id": j.id, "title": j.title, "is_open": j.is_open, "applicants": len(a),
+                        "new_7d": sum(x.created_at >= week for x in a),
+                        "by_status": {s.value: sum(x.status == s for x in a) for s in AppStatus},
+                        "avg_score": round(sum(scores) / len(scores), 4) if scores else None,
+                        "top_score": max(scores) if scores else None})
+    return {"jobs_open": sum(j.is_open for j in jobs), "jobs_total": len(jobs), "applicants": len(apps),
+            "new_7d": sum(x.created_at >= week for x in apps),
+            "by_status": {s.value: sum(x.status == s for x in apps) for s in AppStatus},
+            "per_job": per_job,
+            "recent": [ApplicationOut.model_validate(x).model_dump(mode="json") for x in apps[:8]]}
+
+
+@router.get("/{app_id}/detail", response_model=ApplicantDetail)
+def applicant_detail(app_id: int, user: User = Depends(require(Role.recruiter)), db: Session = Depends(get_db)):
+    """Hồ sơ chi tiết một ứng viên cho nhà tuyển dụng: CV đã ẩn danh + kết quả trích xuất + điểm có giải thích."""
+    app = db.get(Application, app_id)
+    if not app or app.job.company_id != user.company_id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Không tìm thấy hồ sơ ứng tuyển")
+    cv, cand = db.get(CV, app.cv_id), db.get(User, app.candidate_id)
+    ranked = db.scalars(select(Application.id).where(Application.job_id == app.job_id)
+                        .order_by(Application.score.desc().nulls_last())).all()
+    return ApplicantDetail(
+        application=app, job=app.job, cv_text=cv.text_anonymized if cv else None,
+        parsed=cv.parsed if cv else None, parse_method=cv.parse_method if cv else None,
+        category_suggestions=cv.category_suggestions if cv else None,
+        contact={"full_name": cand.full_name, "email": cand.email} if app.status in CONTACT_STAGES and cand else None,
+        rank=ranked.index(app.id) + 1, total_applicants=len(ranked))
 
 
 @router.get("/job/{job_id}", response_model=list[ApplicationOut])
@@ -61,5 +122,6 @@ async def update_application(app_id: int, body: ApplicationUpdate, user: User = 
         setattr(app, k, v)
     db.commit()
     if changed:
-        await notify(app.candidate_id, "application_status", {"application_id": app.id, "status": app.status.value})
+        await notify(app.candidate_id, "application_status",
+                     {"application_id": app.id, "job_id": job.id, "job_title": job.title, "status": app.status.value})
     return app

@@ -1,11 +1,15 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from datetime import datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import cast, func, or_, select
+from sqlalchemy.types import Date
 from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..models import CV, Application, Category, Job, Role, User
-from ..schemas import UserOut
+from ..schemas import JobOut, Page, UserOut
 from ..security import require
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -37,16 +41,64 @@ def set_active(user_id: int, body: ActiveIn, me: User = Depends(admin_only), db:
 
 
 @router.get("/stats")
-def stats(_: User = Depends(admin_only), db: Session = Depends(get_db)):
+def stats(days: int = Query(30, ge=7, le=180), _: User = Depends(admin_only), db: Session = Depends(get_db)):
     def by(col):
         return {str(k.value if hasattr(k, "value") else k): v for k, v in db.execute(select(col, func.count()).group_by(col)).all()}
+
+    # ngày theo giờ Việt Nam (CSDL lưu UTC)
+    tz = ZoneInfo("Asia/Ho_Chi_Minh")
+    start = datetime.now(tz).date() - timedelta(days=days - 1)
+    since = datetime.combine(start, time.min, tzinfo=tz)
+
+    def per_day(model):
+        d = cast(func.timezone("Asia/Ho_Chi_Minh", model.created_at), Date)
+        return {str(k): v for k, v in db.execute(select(d, func.count()).where(model.created_at >= since).group_by(d)).all()}
+    series = {"users": per_day(User), "cvs": per_day(CV), "applications": per_day(Application)}
+    timeline = [{"date": str(start + timedelta(days=i)), **{k: v.get(str(start + timedelta(days=i)), 0) for k, v in series.items()}}
+                for i in range(days)]
     return {
         "users_by_role": by(User.role),
         "jobs_open": db.scalar(select(func.count()).where(Job.is_open.is_(True))),
+        "jobs_total": db.scalar(select(func.count(Job.id))),
         "jobs_by_category": by(Job.category),
         "cvs_by_status": by(CV.parse_status),
+        "cvs_by_method": by(CV.parse_method),
         "applications_by_status": by(Application.status),
+        "avg_score": db.scalar(select(func.avg(Application.score))),
+        "timeline": timeline,
     }
+
+
+@router.get("/jobs", response_model=Page)
+def all_jobs(q: str | None = None, state: str = Query("all", pattern="^(all|open|closed)$"), source: str | None = None,
+             page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=100),
+             _: User = Depends(admin_only), db: Session = Depends(get_db)):
+    """Quản lý tin tuyển dụng toàn hệ thống (kể cả tin đã đóng)."""
+    stmt = select(Job)
+    if q:
+        stmt = stmt.where(or_(Job.title.ilike(f"%{q.strip()}%"), Job.location.ilike(f"%{q.strip()}%")))
+    if state != "all":
+        stmt = stmt.where(Job.is_open.is_(state == "open"))
+    if source:
+        stmt = stmt.where(Job.source == source)
+    total = db.scalar(select(func.count()).select_from(stmt.subquery()))
+    rows = db.scalars(stmt.order_by(Job.created_at.desc(), Job.id.desc()).offset((page - 1) * size).limit(size)).all()
+    return Page(total=total, items=[JobOut.model_validate(r) for r in rows])
+
+
+class JobState(BaseModel):
+    is_open: bool
+
+
+@router.patch("/jobs/{job_id}", response_model=JobOut)
+def set_job_state(job_id: int, body: JobState, _: User = Depends(admin_only), db: Session = Depends(get_db)):
+    """Ẩn (đóng) hoặc mở lại tin vi phạm/hết hạn."""
+    job = db.get(Job, job_id)
+    if not job:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Không tìm thấy tin tuyển dụng")
+    job.is_open = body.is_open
+    db.commit()
+    return job
 
 
 class CategoryIO(BaseModel):
@@ -66,3 +118,14 @@ def upsert_category(body: CategoryIO, _: User = Depends(admin_only), db: Session
     db.add(c)
     db.commit()
     return body
+
+
+@router.delete("/categories/{slug}", status_code=204)
+def delete_category(slug: str, _: User = Depends(admin_only), db: Session = Depends(get_db)):
+    cat = db.get(Category, slug)
+    if not cat:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Không tìm thấy nhóm ngành")
+    if db.scalar(select(func.count()).where(Job.category == slug)):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Nhóm ngành đang có tin tuyển dụng, không thể xóa")
+    db.delete(cat)
+    db.commit()

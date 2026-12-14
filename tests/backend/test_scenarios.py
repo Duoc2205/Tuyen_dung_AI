@@ -170,3 +170,78 @@ def test_tc16_rescore_when_job_changes(w):
     c.put(f"/api/jobs/{job}", json={**JOB, "title": "Kỹ sư phần mềm", "skills": ["java", "cobol"]}, headers=h)
     after = c.get(f"/api/applications/job/{job}", headers=h).json()[0]
     assert "java" in after["score_breakdown"]["matched_skills"] and after["score"] > before["score"]
+
+
+# ---------- Chức năng bổ sung: tìm việc nâng cao, hồ sơ ứng viên chi tiết, thông báo, hồ sơ cá nhân, quản trị ----------
+def test_tc17_job_search_filters_and_detail(w):
+    """TC17: lọc tin theo địa điểm/lương/kinh nghiệm, sắp xếp theo lương; chi tiết tin có tên công ty; tin tương tự;
+    số liệu trang chủ; mức phù hợp CV với một tin."""
+    c, h = w["c"], w["rec"]
+    base = {**JOB, "title": "Data Engineer", "skills": ["python", "sql"]}
+    a = c.post("/api/jobs", json={**base, "location": "Đà Nẵng", "salary_min": 20, "salary_max": 30, "exp_months": 24}, headers=h).json()
+    b = c.post("/api/jobs", json={**base, "location": "Đà Nẵng", "salary_min": 10, "salary_max": 12, "exp_months": 0}, headers=h).json()
+    ids = lambda **p: [j["id"] for j in c.get("/api/jobs", params={"location": "đà nẵng", **p}).json()["items"]]
+    assert set(ids()) == {a["id"], b["id"]}
+    assert ids(salary_min=15) == [a["id"]] and ids(exp_max=12) == [b["id"]] and ids(sort="salary")[0] == a["id"]
+    assert c.get(f"/api/jobs/{a['id']}").json()["company_name"] == "Công ty TC1"
+    assert all(j["id"] != a["id"] for j in c.get(f"/api/jobs/{a['id']}/similar").json())
+    ov = c.get("/api/jobs/overview").json()
+    assert ov["jobs_open"] >= 2 and ov["companies"] >= 2 and ov["by_category"]
+    m = c.get(f"/api/match/job/{a['id']}", params={"cv_id": w["cv"]}, headers=w["cand"])
+    assert m.status_code == 200 and "python" in m.json()["breakdown"]["matched_skills"] + m.json()["breakdown"]["missing_skills"]
+    assert c.get(f"/api/match/job/{a['id']}", params={"cv_id": w["cv"]}, headers=w["cand2"]).status_code == 404
+
+
+def test_tc18_applicant_detail_blind_until_interview(w):
+    """TC18: NTD xem hồ sơ chi tiết (CV ẩn danh, thứ hạng); họ tên/email chỉ hiện từ khi mời phỏng vấn; công ty khác -> 404;
+    trang tổng quan NTD đếm đúng."""
+    c, h = w["c"], w["rec"]
+    job = c.post("/api/jobs", json={**JOB, "title": "Backend Java"}, headers=h).json()["id"]
+    app_id = c.post("/api/applications", json={"job_id": job, "cv_id": w["cv"]}, headers=w["cand"]).json()["id"]
+    d = c.get(f"/api/applications/{app_id}/detail", headers=h).json()
+    assert d["contact"] is None and d["rank"] == 1 and d["cv_text"] and "@example.com" not in d["cv_text"]
+    assert d["application"]["job_title"] == "Backend Java"
+    c.patch(f"/api/applications/{app_id}", json={"status": "interview"}, headers=h)
+    assert c.get(f"/api/applications/{app_id}/detail", headers=h).json()["contact"]["email"] == "tc_cand1@example.com"
+    assert c.get(f"/api/applications/{app_id}/detail", headers=w["rec2"]).status_code == 404
+    s = c.get("/api/applications/recruiter/summary", headers=h).json()
+    row = next(r for r in s["per_job"] if r["job_id"] == job)
+    assert row["applicants"] == 1 and row["by_status"]["interview"] == 1 and s["applicants"] >= 3
+
+
+def test_tc19_notifications_persisted(w):
+    """TC19: thông báo được lưu (ứng viên nhận khi đổi trạng thái, NTD nhận khi có ứng viên mới); đánh dấu đã đọc."""
+    c = w["c"]
+    n = c.get("/api/notifications", headers=w["cand"]).json()
+    assert n["unread"] >= 1 and any(x["type"] == "application_status" and x["data"].get("job_title") for x in n["items"])
+    assert any(x["type"] == "new_application" for x in c.get("/api/notifications", headers=w["rec"]).json()["items"])
+    other = c.get("/api/notifications", headers=w["rec"]).json()["items"][0]["id"]
+    assert c.post(f"/api/notifications/{other}/read", headers=w["cand"]).status_code == 404
+    assert c.post("/api/notifications/read-all", headers=w["cand"]).status_code == 204
+    assert c.get("/api/notifications", headers=w["cand"]).json()["unread"] == 0
+
+
+def test_tc20_profile_and_password(w):
+    """TC20: sửa họ tên, thông tin công ty (NTD); đổi mật khẩu: sai mật khẩu cũ -> 400, đúng -> đăng nhập bằng mật khẩu mới."""
+    c = w["c"]
+    r = c.patch("/api/auth/me", json={"full_name": "Nhà tuyển dụng TC", "company_name": "Công ty TC1",
+                                       "company_description": "Công ty phần mềm"}, headers=w["rec"])
+    assert r.status_code == 200 and r.json()["full_name"] == "Nhà tuyển dụng TC"
+    assert c.get("/api/auth/company", headers=w["rec"]).json()["description"] == "Công ty phần mềm"
+    pw = {"old_password": "sai-mat-khau", "new_password": "MatKhauMoi1!"}
+    assert c.post("/api/auth/password", json=pw, headers=w["cand2"]).status_code == 400
+    assert c.post("/api/auth/password", json={**pw, "old_password": "Passw0rd!"}, headers=w["cand2"]).status_code == 204
+    _login(c, "tc_cand2@example.com", "MatKhauMoi1!")
+
+
+def test_tc21_admin_jobs_categories_timeline(w):
+    """TC21: admin xem mọi tin (kể cả đã đóng), ẩn/mở lại tin; không xóa được nhóm ngành đang có tin; thống kê theo ngày."""
+    c, adm = w["c"], w["admin"]
+    closed = c.get("/api/admin/jobs", params={"state": "closed"}, headers=adm).json()
+    assert any(j["id"] == w["job"] for j in closed["items"])
+    assert c.patch(f"/api/admin/jobs/{w['job']}", json={"is_open": True}, headers=adm).json()["is_open"] is True
+    assert c.get("/api/admin/jobs", headers=w["rec"]).status_code == 403
+    assert c.delete("/api/admin/categories/công_nghệ_thông_tin_kỹ_thuật_số", headers=adm).status_code == 409
+    assert c.delete("/api/admin/categories/tc_nhom_thu", headers=adm).status_code == 204
+    s = c.get("/api/admin/stats", params={"days": 7}, headers=adm).json()
+    assert len(s["timeline"]) == 7 and sum(d["applications"] for d in s["timeline"]) >= 3

@@ -3,7 +3,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import Job, Role, User
+from ..models import Company, Job, Role, User
 from ..schemas import JobIn, JobOut, Page
 from ..security import require
 
@@ -11,19 +11,41 @@ router = APIRouter(prefix="/api/jobs", tags=["jobs"])
 
 
 @router.get("", response_model=Page)
-def list_jobs(q: str | None = None, category: str | None = None, mine: bool = False,
-              page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=100),
-              db: Session = Depends(get_db)):
-    """Danh sách tin đang mở (công khai). Lọc từ khóa đơn giản ở đây; gợi ý theo CV nằm ở /api/match."""
+def list_jobs(q: str | None = None, category: str | None = None, location: str | None = None,
+              salary_min: float | None = Query(None, ge=0), exp_max: int | None = Query(None, ge=0),
+              sort: str = Query("new", pattern="^(new|salary)$"),
+              page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=100), db: Session = Depends(get_db)):
+    """Danh sách tin đang mở (công khai), lọc từ khóa/nhóm ngành/địa điểm/lương/kinh nghiệm.
+    Đây là tìm kiếm thường; gợi ý theo CV (thuật toán so khớp) nằm ở /api/match."""
     stmt = select(Job).where(Job.is_open.is_(True))
     if q:
         like = f"%{q.strip()}%"
         stmt = stmt.where(or_(Job.title.ilike(like), Job.requirements.ilike(like)))
     if category:
         stmt = stmt.where(Job.category == category)
+    if location:
+        stmt = stmt.where(Job.location.ilike(f"%{location.strip()}%"))
+    if salary_min is not None:  # tin có mức lương (tối đa, hoặc tối thiểu nếu không ghi tối đa) đạt mức mong muốn
+        stmt = stmt.where(func.coalesce(Job.salary_max, Job.salary_min) >= salary_min)
+    if exp_max is not None:
+        stmt = stmt.where(Job.exp_months <= exp_max)
     total = db.scalar(select(func.count()).select_from(stmt.subquery()))
-    rows = db.scalars(stmt.order_by(Job.created_at.desc(), Job.id.desc()).offset((page - 1) * size).limit(size)).all()
+    order = ((func.coalesce(Job.salary_max, Job.salary_min).desc().nulls_last(), Job.id.desc()) if sort == "salary"
+             else (Job.created_at.desc(), Job.id.desc()))
+    rows = db.scalars(stmt.order_by(*order).offset((page - 1) * size).limit(size)).all()
     return Page(total=total, items=[JobOut.model_validate(r) for r in rows])
+
+
+@router.get("/overview")
+def overview(db: Session = Depends(get_db)):
+    """Số liệu công khai cho trang chủ: số tin đang mở, số công ty, số tin theo nhóm ngành."""
+    open_ = Job.is_open.is_(True)
+    by_cat = db.execute(select(Job.category, func.count()).where(open_).group_by(Job.category)
+                        .order_by(func.count().desc())).all()
+    return {"jobs_open": db.scalar(select(func.count()).where(open_)),
+            "companies": db.scalar(select(func.count(Company.id))),
+            "candidates": db.scalar(select(func.count()).where(User.role == Role.candidate)),
+            "by_category": [{"category": c, "count": n} for c, n in by_cat if c]}
 
 
 @router.get("/mine", response_model=list[JobOut])
@@ -37,6 +59,18 @@ def get_job(job_id: int, db: Session = Depends(get_db)):
     if not job:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Không tìm thấy tin tuyển dụng")
     return job
+
+
+@router.get("/{job_id}/similar", response_model=list[JobOut])
+def similar_jobs(job_id: int, k: int = Query(6, ge=1, le=20), db: Session = Depends(get_db)):
+    """Việc làm tương tự: láng giềng gần nhất theo embedding (pgvector), cùng cách với gợi ý theo CV."""
+    from ..services.recommend import nearest_jobs
+    job = db.get(Job, job_id)
+    if not job:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Không tìm thấy tin tuyển dụng")
+    if job.embedding is None:
+        return []
+    return [j for j, _ in nearest_jobs(db, job.embedding, n=k + 1) if j.id != job.id][:k]
 
 
 @router.post("", response_model=JobOut, status_code=201)

@@ -83,6 +83,11 @@ class Job(TimestampMixin, Base):
     source: Mapped[str] = mapped_column(String(20), default="user")  # user | vietjobs
     source_id: Mapped[str | None] = mapped_column(String(40), unique=True)  # jd_id VietJobs khi nạp sẵn
     embedding: Mapped[list[float] | None] = mapped_column(Vector(settings.embed_dim))
+    company: Mapped["Company | None"] = relationship(lazy="joined")
+
+    @property
+    def company_name(self) -> str | None:
+        return self.company.name if self.company else None
 
 
 class CV(TimestampMixin, Base):
@@ -111,6 +116,15 @@ class Application(TimestampMixin, Base):
     score: Mapped[float | None] = mapped_column(Float)
     score_breakdown: Mapped[dict | None] = mapped_column(JSON)  # điểm từng đặc trưng + kỹ năng khớp/thiếu
     note: Mapped[str | None] = mapped_column(Text)              # ghi chú của nhà tuyển dụng
+    job: Mapped[Job] = relationship(lazy="joined")
+
+    @property
+    def job_title(self) -> str:
+        return self.job.title
+
+    @property
+    def company_name(self) -> str | None:
+        return self.job.company_name
 
 
 class ChatMessage(Base):
@@ -122,3 +136,14 @@ class ChatMessage(Base):
     role: Mapped[str] = mapped_column(String(10))  # user | assistant
     content: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Notification(Base):
+    """Thông báo lưu lại (Socket.IO chỉ đẩy khi đang mở trang) — chuông thông báo đọc từ đây."""
+    __tablename__ = "notifications"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    type: Mapped[str] = mapped_column(String(40))
+    data: Mapped[dict] = mapped_column(JSON, default=dict)
+    read: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)

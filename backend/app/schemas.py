@@ -64,6 +64,7 @@ class JobOut(ORM):
     salary_max: float | None
     is_open: bool
     source: str
+    company_name: str | None = None
     created_at: datetime
 
 
@@ -99,9 +100,30 @@ class ApplicationOut(ORM):
     score: float | None
     score_breakdown: dict | None
     note: str | None
+    job_title: str | None = None
+    company_name: str | None = None
     created_at: datetime
 
 
 class ApplicationUpdate(BaseModel):
     status: AppStatus | None = None
     note: str | None = None
+
+
+class ProfileIn(BaseModel):
+    full_name: str = Field(min_length=1, max_length=255)
+    company_name: str | None = Field(None, max_length=255)   # chỉ nhà tuyển dụng
+    company_description: str | None = Field(None, max_length=5000)
+
+
+class PasswordIn(BaseModel):
+    old_password: str
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class NotificationOut(ORM):
+    id: int
+    type: str
+    data: dict
+    read: bool
+    created_at: datetime

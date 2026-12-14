@@ -10,3 +10,4 @@ pydantic-settings
 email-validator
 python-socketio
 anthropic
+tzdata
