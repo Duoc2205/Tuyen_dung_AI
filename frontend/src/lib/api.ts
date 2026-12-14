@@ -26,9 +26,10 @@ export interface Job {
   salary_max: number | null
   is_open: boolean
   source: string
+  company_name: string | null
   created_at: string
 }
-export type JobInput = Omit<Job, "id" | "company_id" | "source" | "created_at">
+export type JobInput = Omit<Job, "id" | "company_id" | "source" | "created_at" | "company_name">
 
 export interface ParsedCV {
   title: string | null
@@ -87,7 +88,69 @@ export interface Application {
   score: number | null
   score_breakdown: ScoreBreakdown | null
   note: string | null
+  job_title: string | null
+  company_name: string | null
   created_at: string
+}
+
+export interface ApplicantDetail {
+  application: Application
+  job: Job
+  cv_text: string | null
+  parsed: ParsedCV | null
+  parse_method: string | null
+  category_suggestions: { category: string; score: number }[] | null
+  contact: { full_name: string; email: string } | null
+  rank: number
+  total_applicants: number
+}
+
+export interface RecruiterSummary {
+  jobs_open: number
+  jobs_total: number
+  applicants: number
+  new_7d: number
+  by_status: Record<AppStatus, number>
+  per_job: { job_id: number; title: string; is_open: boolean; applicants: number; new_7d: number
+    by_status: Record<AppStatus, number>; avg_score: number | null; top_score: number | null }[]
+  recent: Application[]
+}
+
+export interface Notification {
+  id: number
+  type: "cv_parsed" | "new_application" | "application_status" | string
+  data: Record<string, unknown>
+  read: boolean
+  created_at: string
+}
+
+export interface Overview {
+  jobs_open: number
+  companies: number
+  candidates: number
+  by_category: { category: string; count: number }[]
+}
+
+export interface AdminStats {
+  users_by_role: Record<string, number>
+  jobs_open: number
+  jobs_total: number
+  jobs_by_category: Record<string, number>
+  cvs_by_status: Record<string, number>
+  cvs_by_method: Record<string, number>
+  applications_by_status: Record<string, number>
+  avg_score: number | null
+  timeline: { date: string; users: number; cvs: number; applications: number }[]
+}
+
+export interface JobQuery {
+  q?: string
+  category?: string
+  location?: string
+  salary_min?: number
+  exp_max?: number
+  sort?: "new" | "salary"
+  page?: number
 }
 
 export interface Category {
@@ -127,6 +190,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 const json = (body: unknown) => JSON.stringify(body)
+const qs = (p: object) =>
+  new URLSearchParams(Object.entries(p).filter(([, v]) => v !== undefined && v !== "" && v !== null).map(([k, v]) => [k, String(v)]))
 
 export const api = {
   login: (email: string, password: string) =>
@@ -138,11 +203,16 @@ export const api = {
     request<User>("/api/auth/register", { method: "POST", body: json(b) }),
   me: () => request<User>("/api/auth/me"),
 
-  jobs: (p: { q?: string; category?: string; page?: number }) => {
-    const qs = new URLSearchParams(Object.entries(p).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]))
-    return request<{ total: number; items: Job[] }>(`/api/jobs?${qs}`)
-  },
+  updateProfile: (b: { full_name: string; company_name?: string; company_description?: string }) =>
+    request<User>("/api/auth/me", { method: "PATCH", body: json(b) }),
+  company: () => request<{ id: number; name: string; description: string | null } | null>("/api/auth/company"),
+  changePassword: (old_password: string, new_password: string) =>
+    request<void>("/api/auth/password", { method: "POST", body: json({ old_password, new_password }) }),
+
+  jobs: (p: JobQuery) => request<{ total: number; items: Job[] }>(`/api/jobs?${qs(p)}`),
+  overview: () => request<Overview>("/api/jobs/overview"),
   job: (id: number) => request<Job>(`/api/jobs/${id}`),
+  similarJobs: (id: number) => request<Job[]>(`/api/jobs/${id}/similar`),
   myJobs: () => request<Job[]>("/api/jobs/mine"),
   createJob: (b: JobInput) => request<Job>("/api/jobs", { method: "POST", body: json(b) }),
   updateJob: (id: number, b: JobInput) => request<Job>(`/api/jobs/${id}`, { method: "PUT", body: json(b) }),
@@ -156,6 +226,7 @@ export const api = {
   },
 
   matchJobs: (cvId: number, k = 10) => request<JobMatch[]>(`/api/match/jobs?cv_id=${cvId}&k=${k}`),
+  matchJob: (jobId: number, cvId: number) => request<JobMatch>(`/api/match/job/${jobId}?cv_id=${cvId}`),
 
   chatHistory: (cvId: number) => request<ChatMsg[]>(`/api/chat/${cvId}`),
   chatSend: (cvId: number, message: string) => request<ChatMsg>(`/api/chat/${cvId}`, { method: "POST", body: json({ message }) }),
@@ -166,9 +237,19 @@ export const api = {
   jobApplications: (jobId: number) => request<Application[]>(`/api/applications/job/${jobId}`),
   updateApplication: (id: number, b: { status?: AppStatus; note?: string }) =>
     request<Application>(`/api/applications/${id}`, { method: "PATCH", body: json(b) }),
+  applicantDetail: (id: number) => request<ApplicantDetail>(`/api/applications/${id}/detail`),
+  recruiterSummary: () => request<RecruiterSummary>("/api/applications/recruiter/summary"),
+
+  notifications: () => request<{ unread: number; items: Notification[] }>("/api/notifications"),
+  readAllNotifications: () => request<void>("/api/notifications/read-all", { method: "POST" }),
+  readNotification: (id: number) => request<void>(`/api/notifications/${id}/read`, { method: "POST" }),
 
   categories: () => request<Category[]>("/api/admin/categories"),
-  stats: () => request<Record<string, Record<string, number> | number>>("/api/admin/stats"),
+  saveCategory: (c: Category) => request<Category>("/api/admin/categories", { method: "PUT", body: json(c) }),
+  deleteCategory: (slug: string) => request<void>(`/api/admin/categories/${encodeURIComponent(slug)}`, { method: "DELETE" }),
+  stats: (days = 30) => request<AdminStats>(`/api/admin/stats?days=${days}`),
+  adminJobs: (p: { q?: string; state?: string; page?: number }) => request<{ total: number; items: Job[] }>(`/api/admin/jobs?${qs(p)}`),
+  setJobOpen: (id: number, is_open: boolean) => request<Job>(`/api/admin/jobs/${id}`, { method: "PATCH", body: json({ is_open }) }),
   users: () => request<User[]>("/api/admin/users"),
   setUserActive: (id: number, is_active: boolean) =>
     request<User>(`/api/admin/users/${id}`, { method: "PATCH", body: json({ is_active }) }),

@@ -1,6 +1,6 @@
 # Kết quả kịch bản kiểm thử chức năng
 
-Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-15T03:35:36. Tổng 21 kịch bản: 21 đạt, 0 không đạt, 0 bỏ qua.
+Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-15T04:04:06. Tổng 26 kịch bản: 26 đạt, 0 không đạt, 0 bỏ qua.
 
 | Mã | Phân hệ | Kịch bản | Công cụ | Kết quả |
 |---|---|---|---|---|
@@ -22,6 +22,11 @@ Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-15T03:35:36. Tổng 21
 | TC14 | Quản trị | Admin thêm/sửa danh mục nhóm ngành; vai trò khác -> 403. | pytest | Đạt |
 | TC15 | Quản trị | Thống kê theo vai trò, trạng thái hồ sơ; chỉ admin xem được. | pytest | Đạt |
 | TC16 | Nhà tuyển dụng | NTD sửa kỹ năng yêu cầu của tin -> điểm và giải thích của hồ sơ đã nộp được chấm lại theo yêu cầu mới. | pytest | Đạt |
+| TC17 | Ứng viên | Lọc tin theo địa điểm/lương/kinh nghiệm, sắp xếp theo lương; chi tiết tin có tên công ty; tin tương tự; số liệu trang chủ; mức phù hợp CV với một tin. | pytest | Đạt |
+| TC18 | Nhà tuyển dụng | NTD xem hồ sơ chi tiết (CV ẩn danh, thứ hạng); họ tên/email chỉ hiện từ khi mời phỏng vấn; công ty khác -> 404; trang tổng quan NTD đếm đúng. | pytest | Đạt |
+| TC19 | Thông báo | Thông báo được lưu (ứng viên nhận khi đổi trạng thái, NTD nhận khi có ứng viên mới); đánh dấu đã đọc. | pytest | Đạt |
+| TC20 | Hồ sơ cá nhân | Sửa họ tên, thông tin công ty (NTD); đổi mật khẩu: sai mật khẩu cũ -> 400, đúng -> đăng nhập bằng mật khẩu mới. | pytest | Đạt |
+| TC21 | Quản trị | Admin xem mọi tin (kể cả đã đóng), ẩn/mở lại tin; không xóa được nhóm ngành đang có tin; thống kê theo ngày. | pytest | Đạt |
 | E2E01 | Giao diện (e2e) | Luồng tuyển dụng đầy đủ | playwright | Đạt |
 | E2E02 | Giao diện (e2e) | Phân quyền: ứng viên không vào được trang quản trị | playwright | Đạt |
 | E2E03 | Giao diện (e2e) | Quản trị: xem thống kê, khóa và mở khóa tài khoản | playwright | Đạt |

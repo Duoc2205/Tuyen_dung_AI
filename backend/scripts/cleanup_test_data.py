@@ -1,0 +1,51 @@
+"""Xóa dữ liệu do kiểm thử tự động tạo ra (e2e Playwright, Locust) khỏi CSDL dev/demo.
+
+  .venv/Scripts/python.exe -X utf8 backend/scripts/cleanup_test_data.py            # chỉ liệt kê (chạy thử)
+  .venv/Scripts/python.exe -X utf8 backend/scripts/cleanup_test_data.py --apply    # xóa thật
+
+Chỉ đụng tài khoản @example.com có tiền tố của kịch bản kiểm thử (KHÔNG xóa admin, không xóa tin VietJobs).
+Xóa kèm: tin của công ty các tài khoản đó, hồ sơ ứng tuyển, CV, tin nhắn chatbot, thông báo.
+"""
+import argparse
+import sys
+from pathlib import Path
+
+from sqlalchemy import delete, or_, select
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from app.db import SessionLocal  # noqa: E402
+from app.models import CV, Application, ChatMessage, Company, Job, Notification, User  # noqa: E402
+
+PREFIXES = ("load_", "ntd_", "uv_", "uv2_", "uv3_")  # tests/load/*.py, frontend/e2e/flow.spec.ts
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--apply", action="store_true")
+    a = ap.parse_args()
+    with SessionLocal() as db:
+        users = db.scalars(select(User).where(User.email.like("%@example.com"),
+                                              or_(*[User.email.like(p + "%") for p in PREFIXES]))).all()
+        uids = [u.id for u in users]
+        cids = sorted({u.company_id for u in users if u.company_id})
+        jids = db.scalars(select(Job.id).where(Job.company_id.in_(cids))).all() if cids else []
+        cvids = db.scalars(select(CV.id).where(CV.owner_id.in_(uids))).all() if uids else []
+        apps = select(Application.id).where(or_(Application.job_id.in_(jids), Application.candidate_id.in_(uids)))
+        n_apps = len(db.scalars(apps).all())
+        print(f"Tài khoản: {len(uids)} · công ty: {len(cids)} · tin: {len(jids)} · CV: {len(cvids)} · hồ sơ: {n_apps}")
+        if not a.apply:
+            print("Chạy thử — thêm --apply để xóa.")
+            return
+        db.execute(delete(Application).where(or_(Application.job_id.in_(jids), Application.candidate_id.in_(uids))))
+        db.execute(delete(ChatMessage).where(ChatMessage.user_id.in_(uids)))
+        db.execute(delete(Notification).where(Notification.user_id.in_(uids)))
+        db.execute(delete(CV).where(CV.id.in_(cvids)))
+        db.execute(delete(Job).where(Job.id.in_(jids)))
+        db.execute(delete(User).where(User.id.in_(uids)))
+        db.execute(delete(Company).where(Company.id.in_(cids)))
+        db.commit()
+        print("Đã xóa.")
+
+
+if __name__ == "__main__":
+    main()

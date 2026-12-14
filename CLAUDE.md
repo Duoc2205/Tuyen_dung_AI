@@ -65,6 +65,7 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build  #
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_latency.py         # thời gian phân tích CV
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_human_review.py    # sau khi người chấm data/review/review_sheet.csv
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_functional.py --e2e  # kịch bản kiểm thử 3 phân hệ -> reports/functional.md (cần db + backend :8000)
+.venv/Scripts/python.exe -X utf8 backend/scripts/cleanup_test_data.py --apply   # xóa tài khoản/tin do e2e, Locust tạo (chạy sau kiểm thử, trước demo)
 ```
 Máy dev: Windows, GPU RTX 3050 4GB nhưng driver cũ → torch đang chạy CPU. Lệnh dài (mã hóa embedding) chạy nền.
 

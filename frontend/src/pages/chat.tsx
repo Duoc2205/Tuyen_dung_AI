@@ -44,13 +44,13 @@ export function ChatPage() {
   const msgs = hist.data ?? []
   return (
     <Card className="flex h-[calc(100vh-8rem)] flex-col">
-      <CardHeader className="flex-row items-start justify-between gap-4">
+      <CardHeader className="flex items-start justify-between gap-4">
         <div className="grid gap-1">
           <CardTitle>Trợ lý AI</CardTitle>
           <CardDescription>Hỏi về CV của bạn và các việc làm được gợi ý. Điểm phù hợp do thuật toán của hệ thống tính; trợ lý chỉ giải thích. Thông tin cá nhân được ẩn danh trước khi gửi đi.</CardDescription>
         </div>
         <div className="flex gap-2">
-          <Select value={active != null ? String(active) : ""} onValueChange={(v) => v && setCvId(Number(v))}>
+          <Select items={Object.fromEntries(ready.map((c) => [String(c.id), c.filename]))} value={active != null ? String(active) : ""} onValueChange={(v) => v && setCvId(Number(v))}>
             <SelectTrigger className="w-56"><SelectValue placeholder="Chọn CV" /></SelectTrigger>
             <SelectContent>{ready.map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.filename}</SelectItem>)}</SelectContent>
           </Select>

@@ -18,7 +18,9 @@ URL = re.compile(r"(?:https?://|www\.)\S+|(?:linkedin|facebook|github|zalo|tikto
 PHONE = re.compile(r"(?<!\d)(?:\+?84|0)(?:[\s.\-]?\d){8,10}(?!\d)")
 ID_NUM = re.compile(r"(?<!\d)\d{12}(?!\d)|(?<!\d)\d{9}(?!\d)")  # CCCD 12 số, CMND 9 số
 DATE = r"\d{1,2}\s*[/.\-]\s*\d{1,2}\s*[/.\-]\s*\d{2,4}"
-DOB = re.compile(r"((?:ngày\s*sinh|sinh\s*ngày|date\s*of\s*birth|dob|birthday|born)\s*[:\-]?\s*)" + DATE, re.I)
+# ngày sinh đầy đủ hoặc chỉ năm sinh ("Năm sinh: 2004", "Year of birth: 2004")
+DOB = re.compile(r"((?:ngày\s*sinh|sinh\s*ngày|năm\s*sinh|date\s*of\s*birth|year\s*of\s*birth|dob|birthday|born)\s*[:\-]?\s*)"
+                 r"(?:" + DATE + r"|(?:19|20)\d{2}(?!\d))", re.I)
 ADDR_LINE = re.compile(r"^(\s*(?:địa\s*chỉ|address|nơi\s*ở|chỗ\s*ở|quê\s*quán)\s*[:\-]\s*).+$", re.I | re.M)
 NAME_LINE = re.compile(r"^(\s*(?:họ\s*(?:và)?\s*tên|full\s*name|name)\s*[:\-]\s*).+$", re.I | re.M)
 

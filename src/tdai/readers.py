@@ -3,6 +3,7 @@
   read_any(path) -> (text, số trang | None)      đọc lớp văn bản có sẵn
   read_cv(path)  -> (text, method)               như trên + OCR khi PDF là bản scan hoặc file là ảnh
 """
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -19,7 +20,8 @@ def read_pdf(path):
         import pdfplumber
         with pdfplumber.open(path) as pdf:
             pages = [(p.extract_text() or "") for p in pdf.pages]
-        return "\n".join(pages), len(pages)
+        # glyph không giải mã được (thường là ký tự đầu dòng của font biểu tượng) -> dấu đầu dòng chuẩn
+        return re.sub(r"\(cid:\d+\)", "•", "\n".join(pages)), len(pages)
     except ImportError:
         from pypdf import PdfReader
         r = PdfReader(str(path))

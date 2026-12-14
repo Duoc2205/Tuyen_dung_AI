@@ -1,0 +1,84 @@
+// Hồ sơ cá nhân: sửa họ tên (nhà tuyển dụng sửa thêm thông tin công ty), đổi mật khẩu.
+import { useMutation, useQuery } from "@tanstack/react-query"
+import { KeyRound, UserRound } from "lucide-react"
+import type { FormEvent } from "react"
+import { toast } from "sonner"
+
+import { PageHeader } from "@/components/common"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import { api } from "@/lib/api"
+import { useAuth } from "@/lib/auth"
+import { ROLE_LABEL } from "@/lib/labels"
+
+export function ProfilePage() {
+  const { user, refresh } = useAuth()
+  const isRec = user?.role === "recruiter"
+  const company = useQuery({ queryKey: ["company"], queryFn: api.company, enabled: isRec })
+  const save = useMutation({
+    mutationFn: api.updateProfile,
+    onSuccess: async () => { await refresh(); toast.success("Đã lưu hồ sơ") },
+    onError: (e) => toast.error(e.message),
+  })
+  const pw = useMutation({
+    mutationFn: ({ o, n }: { o: string; n: string }) => api.changePassword(o, n),
+    onSuccess: () => toast.success("Đã đổi mật khẩu"),
+    onError: (e) => toast.error(e.message),
+  })
+  const submitProfile = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>
+    save.mutate({ full_name: f.full_name, ...(isRec ? { company_name: f.company_name, company_description: f.company_description } : {}) })
+  }
+  const submitPw = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const form = e.currentTarget
+    const f = Object.fromEntries(new FormData(form)) as Record<string, string>
+    if (f.new_password !== f.confirm) return toast.error("Mật khẩu nhập lại không khớp")
+    pw.mutate({ o: f.old_password, n: f.new_password }, { onSuccess: () => form.reset() })
+  }
+  if (!user) return null
+  return (
+    <>
+      <PageHeader title="Hồ sơ cá nhân" description={`${user.email} · ${ROLE_LABEL[user.role]}`} />
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader><CardTitle className="flex items-center gap-2"><UserRound className="size-4" />Thông tin {isRec ? "tài khoản & công ty" : "tài khoản"}</CardTitle></CardHeader>
+          <CardContent>
+            {/* key: dựng lại biểu mẫu khi dữ liệu công ty tải xong để giá trị mặc định đúng */}
+            <form key={company.data?.id ?? "u"} onSubmit={submitProfile} className="grid gap-3">
+              <div className="grid gap-1.5"><Label htmlFor="full_name">Họ tên</Label><Input id="full_name" name="full_name" required defaultValue={user.full_name} /></div>
+              {isRec && (
+                <>
+                  <div className="grid gap-1.5"><Label htmlFor="company_name">Tên công ty</Label>
+                    <Input id="company_name" name="company_name" required defaultValue={company.data?.name ?? ""} /></div>
+                  <div className="grid gap-1.5"><Label htmlFor="company_description">Giới thiệu công ty</Label>
+                    <Textarea id="company_description" name="company_description" rows={4} defaultValue={company.data?.description ?? ""} /></div>
+                </>
+              )}
+              <Button type="submit" className="w-fit" disabled={save.isPending}>Lưu thay đổi</Button>
+            </form>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader><CardTitle className="flex items-center gap-2"><KeyRound className="size-4" />Đổi mật khẩu</CardTitle>
+            <CardDescription>Mật khẩu mới tối thiểu 8 ký tự</CardDescription></CardHeader>
+          <CardContent>
+            <form onSubmit={submitPw} className="grid gap-3">
+              <div className="grid gap-1.5"><Label htmlFor="old_password">Mật khẩu hiện tại</Label>
+                <Input id="old_password" name="old_password" type="password" required autoComplete="current-password" /></div>
+              <div className="grid gap-1.5"><Label htmlFor="new_password">Mật khẩu mới</Label>
+                <Input id="new_password" name="new_password" type="password" required minLength={8} autoComplete="new-password" /></div>
+              <div className="grid gap-1.5"><Label htmlFor="confirm">Nhập lại mật khẩu mới</Label>
+                <Input id="confirm" name="confirm" type="password" required minLength={8} autoComplete="new-password" /></div>
+              <Button type="submit" className="w-fit" disabled={pw.isPending}>Đổi mật khẩu</Button>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+    </>
+  )
+}

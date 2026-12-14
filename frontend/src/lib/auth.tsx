@@ -1,29 +1,29 @@
+import { useQueryClient } from "@tanstack/react-query"
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react"
 import { io, type Socket } from "socket.io-client"
 import { toast } from "sonner"
 
 import { api, getToken, setToken, type User } from "./api"
+import { notificationText } from "./labels"
 
 interface AuthCtx {
   user: User | null
   loading: boolean
   login: (email: string, password: string) => Promise<User>
   logout: () => void
+  refresh: () => Promise<void>
   socket: Socket | null
 }
 
 const Ctx = createContext<AuthCtx | null>(null)
 
-const EVENT_TEXT: Record<string, (d: Record<string, unknown>) => string> = {
-  cv_parsed: (d) => (d.status === "done" ? "CV đã phân tích xong" : `Phân tích CV lỗi: ${d.error ?? ""}`),
-  new_application: () => "Có ứng viên mới ứng tuyển",
-  application_status: (d) => `Hồ sơ ứng tuyển chuyển sang: ${d.status}`,
-}
+const EVENTS = ["cv_parsed", "new_application", "application_status"]
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(!!getToken())
   const [socket, setSocket] = useState<Socket | null>(null)
+  const qc = useQueryClient()
 
   useEffect(() => {
     if (!getToken()) return
@@ -34,13 +34,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!user) return
     const s = io({ auth: { token: getToken() } })
-    for (const [ev, text] of Object.entries(EVENT_TEXT)) s.on(ev, (d) => toast(text(d)))
+    // mỗi sự kiện: hiện toast + làm mới chuông thông báo (thông báo đã được backend lưu lại)
+    for (const ev of EVENTS) s.on(ev, (d) => {
+      toast(notificationText({ type: ev, data: d }))
+      qc.invalidateQueries({ queryKey: ["notifications"] })
+    })
     setSocket(s)
     return () => {
       s.disconnect()
       setSocket(null)
     }
-  }, [user])
+  }, [user, qc])
 
   const login = useCallback(async (email: string, password: string) => {
     const { access_token } = await api.login(email, password)
@@ -53,9 +57,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     setToken(null)
     setUser(null)
-  }, [])
+    qc.clear()  // không giữ dữ liệu của tài khoản trước khi đổi người dùng
+  }, [qc])
 
-  return <Ctx.Provider value={{ user, loading, login, logout, socket }}>{children}</Ctx.Provider>
+  const refresh = useCallback(async () => setUser(await api.me()), [])
+
+  return <Ctx.Provider value={{ user, loading, login, logout, refresh, socket }}>{children}</Ctx.Provider>
 }
 
 export function useAuth() {

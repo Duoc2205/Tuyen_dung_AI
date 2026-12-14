@@ -20,7 +20,8 @@ async function register(page: Page, role: "candidate" | "recruiter", email: stri
 }
 
 async function logout(page: Page) {
-  await page.getByRole("button", { name: "Đăng xuất" }).click()
+  await page.locator('[data-slot="dropdown-menu-trigger"]').last().click()   // menu tài khoản (góc phải)
+  await page.getByRole("menuitem", { name: "Đăng xuất" }).click()
   await expect(page).toHaveURL(/\/login/)
 }
 
@@ -30,7 +31,8 @@ test("luồng tuyển dụng đầy đủ", async ({ page }) => {
 
   await test.step("nhà tuyển dụng đăng tin", async () => {
     await register(page, "recruiter", recruiter)
-    await expect(page).toHaveURL(/\/recruiter\/jobs/)
+    await expect(page).toHaveURL(/\/recruiter$/)
+    await page.getByRole("link", { name: "Tin tuyển dụng" }).click()
     await page.getByRole("button", { name: "Đăng tin mới" }).click()
     const dlg = page.getByRole("dialog")
     await dlg.locator("input").first().fill(JOB_TITLE)
@@ -46,7 +48,8 @@ test("luồng tuyển dụng đầy đủ", async ({ page }) => {
 
   await test.step("ứng viên tải CV và chờ phân tích", async () => {
     await register(page, "candidate", `uv_${run}@example.com`)
-    await expect(page).toHaveURL(/\/cvs/)
+    await expect(page).toHaveURL(/\/candidate/)
+    await page.getByRole("link", { name: "CV của tôi" }).click()
     await page.locator('input[type="file"]').setInputFiles(CV_FILE)
     await page.getByRole("button", { name: "Tải lên" }).click()
     await expect(page.getByText("Đã phân tích", { exact: true })).toBeVisible({ timeout: 90_000 })
@@ -72,15 +75,25 @@ test("luồng tuyển dụng đầy đủ", async ({ page }) => {
     await page.getByLabel("Email").fill(recruiter)
     await page.getByLabel("Mật khẩu").fill("Passw0rd!")
     await page.getByRole("button", { name: "Đăng nhập" }).click()
-    await page.locator("div").filter({ hasText: JOB_TITLE }).getByRole("link", { name: "Ứng viên" }).first().click()
+    await expect(page.getByText("Tổng quan tuyển dụng")).toBeVisible()
+    await page.getByRole("link", { name: "Tin tuyển dụng" }).click()
+    await page.getByRole("row").filter({ hasText: JOB_TITLE }).getByRole("link", { name: "Ứng viên" }).click()
     await expect(page.getByText(/#1 · Ứng viên/)).toBeVisible()
     await expect(page.getByText(/\d+%/).first()).toBeVisible()
+  })
+
+  await test.step("hồ sơ chi tiết: ẩn danh khi sàng lọc, hiện liên hệ khi mời phỏng vấn", async () => {
+    await page.getByRole("link", { name: "Chi tiết" }).first().click()
+    await expect(page.getByText("Vì sao có điểm này?")).toBeVisible()
+    await expect(page.getByText("Nội dung CV (đã ẩn danh)")).toBeVisible()
+    await page.getByRole("button", { name: "Mời phỏng vấn" }).click()
+    await expect(page.getByText(`uv_${run}@example.com`)).toBeVisible()
   })
 })
 
 test("phân quyền: ứng viên không vào được trang quản trị", async ({ page }) => {
   await register(page, "candidate", `uv2_${run}@example.com`)
-  await expect(page).toHaveURL(/\/cvs/)
+  await expect(page).toHaveURL(/\/candidate/)
   await page.goto("/admin")
   await expect(page).not.toHaveURL(/\/admin/)
 })
@@ -88,7 +101,7 @@ test("phân quyền: ứng viên không vào được trang quản trị", async
 test("quản trị: xem thống kê, khóa và mở khóa tài khoản", async ({ page }) => {
   const email = `uv3_${run}@example.com`
   await register(page, "candidate", email)
-  await expect(page).toHaveURL(/\/cvs/)
+  await expect(page).toHaveURL(/\/candidate/)
   await logout(page)
 
   const login = async (e: string, pw: string) => {

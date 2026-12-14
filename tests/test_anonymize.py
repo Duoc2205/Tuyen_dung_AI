@@ -16,3 +16,8 @@ def test_canva_detached_diacritics_are_masked():
     # dấu thanh rời kiểu PDF Canva không được làm lọt tên
     out = _clean("Người tham chiếu\nNguyễn ̃ Thị ̣Thúy: Trường X", ["Nguyễn Thị Thúy"])
     assert "Thúy" not in out
+
+
+def test_birth_year_only_is_masked():
+    out, _ = anonymize("Năm sinh: 2004\nNgày sinh: 12/03/2003\nTốt nghiệp năm 2024")
+    assert "2004" not in out and "12/03/2003" not in out and "2024" in out  # năm tốt nghiệp giữ nguyên

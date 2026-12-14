@@ -35,3 +35,45 @@ export const categoryName = (slug: string | null | undefined) => {
 }
 
 export const months = (m: number) => (m >= 12 ? `${Math.floor(m / 12)} năm${m % 12 ? ` ${m % 12} tháng` : ""}` : `${m} tháng`)
+
+export const STATUS_ORDER = ["submitted", "reviewing", "interview", "offered", "hired", "rejected"] as const
+
+// màu huy hiệu trạng thái hồ sơ (Tailwind)
+export const STATUS_STYLE: Record<string, string> = {
+  submitted: "bg-slate-100 text-slate-700",
+  reviewing: "bg-blue-50 text-blue-700",
+  interview: "bg-violet-50 text-violet-700",
+  offered: "bg-amber-50 text-amber-700",
+  hired: "bg-emerald-50 text-emerald-700",
+  rejected: "bg-rose-50 text-rose-700",
+}
+
+export const salary = (min: number | null, max: number | null) => {
+  if (min == null && max == null) return "Thỏa thuận"
+  if (min != null && max != null) return min === max ? `${min} triệu` : `${min} – ${max} triệu`
+  return min != null ? `Từ ${min} triệu` : `Đến ${max} triệu`
+}
+
+export const timeAgo = (iso: string) => {
+  const s = (Date.now() - new Date(iso).getTime()) / 1000
+  if (s < 60) return "vừa xong"
+  if (s < 3600) return `${Math.floor(s / 60)} phút trước`
+  if (s < 86400) return `${Math.floor(s / 3600)} giờ trước`
+  if (s < 30 * 86400) return `${Math.floor(s / 86400)} ngày trước`
+  return new Date(iso).toLocaleDateString("vi-VN")
+}
+
+export const pct = (x: number | null | undefined) => `${Math.round((x ?? 0) * 100)}%`
+
+// tên thành phần điểm (tdai.scoring)
+export const PART_LABEL: Record<string, string> = {
+  skills: "Kỹ năng", semantic: "Tương đồng ngữ nghĩa", education: "Học vấn", experience: "Kinh nghiệm",
+}
+
+export function notificationText(n: { type: string; data: Record<string, unknown> }) {
+  const d = n.data
+  if (n.type === "cv_parsed") return d.status === "done" ? "CV của bạn đã phân tích xong" : `Phân tích CV lỗi: ${d.error ?? ""}`
+  if (n.type === "new_application") return `Ứng viên mới ứng tuyển “${d.job_title ?? "tin tuyển dụng"}” (phù hợp ${Math.round(Number(d.score ?? 0) * 100)}%)`
+  if (n.type === "application_status") return `Hồ sơ “${d.job_title ?? ""}” chuyển sang: ${STATUS_LABEL[String(d.status)] ?? d.status}`
+  return n.type
+}
