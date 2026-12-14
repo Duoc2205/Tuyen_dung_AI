@@ -1,0 +1,86 @@
+import { existsSync } from "node:fs"
+import path from "node:path"
+
+import { expect, test, type Page } from "@playwright/test"
+
+// Kịch bản chính của 3 phân hệ (đề cương mục 8.1):
+// nhà tuyển dụng đăng tin -> ứng viên tải CV, chờ phân tích, xem gợi ý, ứng tuyển -> nhà tuyển dụng thấy ứng viên đã xếp hạng.
+const CV_FILE = path.resolve(import.meta.dirname, "../../data/processed/synthetic_vi/docs/vi_00016.pdf") // Java Developer
+const run = Date.now().toString(36)
+const JOB_TITLE = `Java Backend Developer E2E ${run}`
+
+async function register(page: Page, role: "candidate" | "recruiter", email: string) {
+  await page.goto("/register")
+  await page.getByRole("button", { name: role === "candidate" ? "Tôi tìm việc" : "Tôi tuyển dụng" }).click()
+  await page.getByLabel("Họ tên").fill(role === "candidate" ? "Ứng viên E2E" : "NTD E2E")
+  if (role === "recruiter") await page.getByLabel("Tên công ty").fill(`Công ty E2E ${run}`)
+  await page.getByLabel("Email").fill(email)
+  await page.getByLabel(/Mật khẩu/).fill("Passw0rd!")
+  await page.getByRole("button", { name: "Đăng ký" }).click()
+}
+
+async function logout(page: Page) {
+  await page.getByRole("button", { name: "Đăng xuất" }).click()
+  await expect(page).toHaveURL(/\/login/)
+}
+
+test("luồng tuyển dụng đầy đủ", async ({ page }) => {
+  test.skip(!existsSync(CV_FILE), "thiếu data/processed (CV mẫu)")
+  const recruiter = `ntd_${run}@example.com`
+
+  await test.step("nhà tuyển dụng đăng tin", async () => {
+    await register(page, "recruiter", recruiter)
+    await expect(page).toHaveURL(/\/recruiter\/jobs/)
+    await page.getByRole("button", { name: "Đăng tin mới" }).click()
+    const dlg = page.getByRole("dialog")
+    await dlg.locator("input").first().fill(JOB_TITLE)
+    await dlg.getByRole("combobox").first().click()
+    await page.getByRole("option", { name: /Công nghệ thông tin/ }).click()
+    await dlg.locator("input").last().fill("java, spring boot, mysql")          // kỹ năng yêu cầu
+    await dlg.locator("textarea").nth(0).fill("Thành thạo Java, Spring Boot, MySQL; có kinh nghiệm REST API")
+    await dlg.locator("textarea").nth(1).fill("Phát triển API bằng Java Spring Boot")
+    await dlg.getByRole("button", { name: "Lưu" }).click()
+    await expect(page.getByText(JOB_TITLE)).toBeVisible()
+    await logout(page)
+  })
+
+  await test.step("ứng viên tải CV và chờ phân tích", async () => {
+    await register(page, "candidate", `uv_${run}@example.com`)
+    await expect(page).toHaveURL(/\/cvs/)
+    await page.locator('input[type="file"]').setInputFiles(CV_FILE)
+    await page.getByRole("button", { name: "Tải lên" }).click()
+    await expect(page.getByText("Đã phân tích", { exact: true })).toBeVisible({ timeout: 90_000 })
+    await expect(page.getByText("Kỹ năng:", { exact: true })).toBeVisible()
+  })
+
+  await test.step("gợi ý việc làm và ứng tuyển", async () => {
+    await page.getByRole("button", { name: "Gợi ý việc làm phù hợp" }).click()
+    await expect(page.getByText("Việc làm phù hợp nhất")).toBeVisible()
+    await page.goto("/jobs")
+    await page.getByPlaceholder("Tìm theo chức danh, yêu cầu…").fill(JOB_TITLE)
+    const card = page.locator("div").filter({ hasText: JOB_TITLE }).getByRole("button", { name: "Ứng tuyển" }).first()
+    await card.click()
+    await page.getByRole("dialog").getByRole("combobox").click()
+    await page.getByRole("option").first().click()
+    await page.getByRole("button", { name: "Gửi hồ sơ" }).click()
+    await expect(page.getByText(/Đã ứng tuyển · điểm phù hợp \d+%/)).toBeVisible()
+    await logout(page)
+  })
+
+  await test.step("nhà tuyển dụng xem ứng viên đã xếp hạng", async () => {
+    await page.goto("/login")
+    await page.getByLabel("Email").fill(recruiter)
+    await page.getByLabel("Mật khẩu").fill("Passw0rd!")
+    await page.getByRole("button", { name: "Đăng nhập" }).click()
+    await page.locator("div").filter({ hasText: JOB_TITLE }).getByRole("link", { name: "Ứng viên" }).first().click()
+    await expect(page.getByText(/#1 · Ứng viên/)).toBeVisible()
+    await expect(page.getByText(/\d+%/).first()).toBeVisible()
+  })
+})
+
+test("phân quyền: ứng viên không vào được trang quản trị", async ({ page }) => {
+  await register(page, "candidate", `uv2_${run}@example.com`)
+  await expect(page).toHaveURL(/\/cvs/)
+  await page.goto("/admin")
+  await expect(page).not.toHaveURL(/\/admin/)
+})

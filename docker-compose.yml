@@ -1,0 +1,52 @@
+# Chạy dev:  docker compose up -d db        (chỉ CSDL, backend chạy bằng uvicorn trên máy)
+# Chạy đủ:   docker compose up -d --build   -> http://localhost (frontend nginx, proxy /api sang backend)
+# Nạp tin:   docker compose exec backend python -X utf8 backend/scripts/seed_vietjobs.py --embed
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: tdai
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tdai_dev}
+      POSTGRES_DB: tdai
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tdai -d tdai"]
+      interval: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file:
+      - path: .env
+        required: false   # CI không có .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://tdai:${POSTGRES_PASSWORD:-tdai_dev}@db:5432/tdai
+      CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost"]}
+    expose:
+      - "8000"
+    volumes:
+      - uploads:/app/uploads
+      - hf_cache:/root/.cache/huggingface   # mô hình embedding tải một lần
+      - ./data/processed:/app/data/processed:ro
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "${WEB_PORT:-80}:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  uploads:
+  hf_cache:

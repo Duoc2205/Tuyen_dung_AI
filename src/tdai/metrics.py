@@ -1,0 +1,76 @@
+"""Thước đo cho matching (xếp hạng theo nhóm), phân loại và trích xuất thực thể."""
+import numpy as np
+import pandas as pd
+from scipy.stats import spearmanr
+from sklearn.metrics import accuracy_score, f1_score, ndcg_score
+
+
+def ranking_report(df, group, y="label", pred="pred", ks=(3, 5)):
+    """Trung bình theo nhóm (mỗi JD hoặc mỗi CV là một truy vấn).
+    nDCG@k dùng nhãn 0–3 làm độ liên quan; "phù hợp" = nhãn >= 2 cho P@k và MRR; Spearman bỏ nhóm nhãn hằng."""
+    res = {f"ndcg@{k}": [] for k in ks}
+    res.update({f"p@{k}": [] for k in ks})
+    res.update(mrr=[], spearman=[])
+    for _, g in df.groupby(group):
+        if len(g) < 2:
+            continue
+        t, s = g[y].to_numpy(float), g[pred].to_numpy(float)
+        for k in ks:
+            res[f"ndcg@{k}"].append(ndcg_score([t], [s], k=k))
+        rel = t[np.argsort(-s, kind="stable")] >= 2
+        for k in ks:
+            res[f"p@{k}"].append(rel[:k].mean())
+        res["mrr"].append(1 / (np.argmax(rel) + 1) if rel.any() else 0.0)
+        if np.ptp(t) > 0 and np.ptp(s) > 0:
+            res["spearman"].append(spearmanr(t, s)[0])
+    out = {k: round(float(np.mean(v)), 4) if v else None for k, v in res.items()}
+    out["n_groups"] = int(df[group].nunique())
+    out["n_pairs"] = len(df)
+    return out
+
+
+def topk_accuracy(y_true, ranked_labels, ks=(1, 3)):
+    """ranked_labels: mỗi phần tử là danh sách nhãn dự đoán xếp theo độ tin cậy giảm dần."""
+    return {f"top{k}": round(float(np.mean([t in r[:k] for t, r in zip(y_true, ranked_labels)])), 4) for k in ks} | {"n": len(y_true)}
+
+
+def classification_report(y_true, y_pred):
+    return {"accuracy": round(accuracy_score(y_true, y_pred), 4),
+            "macro_f1": round(f1_score(y_true, y_pred, average="macro"), 4),
+            "weighted_f1": round(f1_score(y_true, y_pred, average="weighted"), 4), "n": len(y_true)}
+
+
+def span_f1(gold, pred):
+    """F1 thực thể khớp chính xác. gold/pred: list (theo văn bản) các tập {(start, end, label)}."""
+    tp = fp = fn = 0
+    per = {}
+    for g, p in zip(gold, pred):
+        g, p = set(map(tuple, g)), set(map(tuple, p))
+        tp += len(g & p); fp += len(p - g); fn += len(g - p)
+        for lab in {x[2] for x in g | p}:
+            gl, pl = {x for x in g if x[2] == lab}, {x for x in p if x[2] == lab}
+            c = per.setdefault(lab, [0, 0, 0])
+            c[0] += len(gl & pl); c[1] += len(pl - gl); c[2] += len(gl - pl)
+
+    def f(t, a, b):
+        pr = t / (t + a) if t + a else 0.0
+        rc = t / (t + b) if t + b else 0.0
+        return round(2 * pr * rc / (pr + rc), 4) if pr + rc else 0.0
+    return {"micro_f1": f(tp, fp, fn), "per_label": {k: f(*v) for k, v in sorted(per.items())}}
+
+
+def field_f1(gold_lists, pred_lists):
+    """F1 theo tập giá trị một trường (vd. technical_skills) giữa gold và kết quả parser, chuẩn hóa lowercase."""
+    tp = fp = fn = 0
+    for g, p in zip(gold_lists, pred_lists):
+        g = {s.strip().lower() for s in g or []}
+        p = {s.strip().lower() for s in p or []}
+        tp += len(g & p); fp += len(p - g); fn += len(g - p)
+    pr = tp / (tp + fp) if tp + fp else 0.0
+    rc = tp / (tp + fn) if tp + fn else 0.0
+    return {"precision": round(pr, 4), "recall": round(rc, 4), "f1": round(2 * pr * rc / (pr + rc), 4) if pr + rc else 0.0}
+
+
+def summarize(rows):
+    """rows: list dict -> bảng in gọn."""
+    return pd.DataFrame(rows).set_index(["dataset", "model"])

@@ -1,0 +1,44 @@
+# Kế hoạch triển khai theo đề cương
+
+Đề cương: "Xây dựng hệ thống tuyển dụng thông minh ứng dụng AI trong phân tích hồ sơ ứng viên và hỗ trợ tuyển dụng".
+File này đối chiếu từng mục của đề cương với mã nguồn. Trạng thái: ✅ xong · 🟡 đang làm / bản đầu · ⬜ chưa làm.
+
+## 1. Mô-đun AI (`src/tdai`)
+
+| Yêu cầu trong đề cương | Thành phần | Trạng thái |
+|---|---|---|
+| Thu thập, ẩn danh dữ liệu (VietJobs, CV Kaggle, CV tổng hợp, CV thật có đồng ý) | `scripts/data/*`, `docs/data.md` | ✅ |
+| Đọc CV PDF / Word / ảnh scan | `tdai.readers.read_cv` (OCR Tesseract khi là bản scan/ảnh) | ✅ |
+| Ẩn danh trước khi xử lý và trước khi gửi LLM | `tdai.anonymize.anonymize_cv` (backend che thêm họ tên chủ tài khoản) | ✅ |
+| Trích xuất theo quy tắc (phương pháp cơ sở) | `tdai.parser` | ✅ bản đầu |
+| Trích xuất bằng LLM theo lược đồ JSON cố định **kèm câu trích dẫn**, kiểm tra trích dẫn có trong CV gốc, kiểm tra nhất quán khi chạy lại | `tdai.extract_llm` (lược đồ `SCHEMA`, `verify`, `consistency`), backend tự quay về quy tắc khi LLM lỗi; so sánh: `scripts/eval/eval_extraction.py` | 🟡 xong mã + test (LLM giả); chờ ANTHROPIC_API_KEY để chạy thật → `reports/extraction.json` |
+| So khớp: BM25 | `tdai.retrieval.BM25` (+ underthesea tách từ) | ✅ (`reports/matching.json`) |
+| So khớp: Sentence Transformers | `tdai.embed` | ✅ |
+| So khớp: kết hợp BM25 + ST, xếp hạng bằng thuật toán trên đặc trưng (kỹ năng, kinh nghiệm, học vấn, ngữ nghĩa) | `tdai.retrieval`, `tdai.embed`, `backend/app/services/scoring.py` | ✅ (so sánh: `reports/matching.json`) |
+| Giải thích xếp hạng (kỹ năng khớp/thiếu, học vấn, kinh nghiệm) | `backend/app/services/scoring.py` (kỹ năng, học vấn, kinh nghiệm, ngữ nghĩa) | ✅ |
+| Gợi ý nhóm ngành theo độ tương đồng với JD đã biết (kNN) — Top-1/Top-3 | `tdai.industry` | ✅ (`reports/industry.json`) |
+| Thước đo: P/R/F1, Precision@K, nDCG, Top-k accuracy | `tdai.metrics` | ✅ |
+| **Chatbot hỗ trợ ứng viên** hỏi đáp về CV và việc làm đã gợi ý (LLM chỉ diễn giải dữ liệu đã ẩn danh + kết quả thuật toán, không chấm điểm) | `backend/app/services/chat.py`, `services/llm.py`, `frontend/src/pages/chat.tsx` | 🟡 xong mã + test (LLM giả); chờ ANTHROPIC_API_KEY để chạy thật (lịch 16–24/01) |
+
+## 2. Hệ thống web
+
+| Hạng mục | Công nghệ (đề cương 5.2) | Thư mục | Trạng thái |
+|---|---|---|---|
+| API nghiệp vụ + AI, xác thực JWT, phân quyền 3 vai trò | FastAPI, SQLAlchemy, JWT | `backend/` | 🟡 auth, tin, CV, ứng tuyển, quản trị; test tích hợp pass |
+| CSDL + vector CV/JD | PostgreSQL + pgvector | `docker-compose.yml` | ✅ 3.542 tin đã có embedding |
+| Thông báo thời gian thực (CV phân tích xong, có xếp hạng mới) | python-socketio | `backend/app/realtime.py`, `frontend/src/lib/auth.tsx` | ✅ |
+| Giao diện ứng viên / nhà tuyển dụng / quản trị | React + TypeScript + Tailwind + shadcn/ui + Recharts | `frontend/` | 🟡 đủ 3 phân hệ + gợi ý việc làm + trợ lý AI |
+| Kiểm thử | Pytest, Playwright, Locust | `tests/`, `frontend/e2e`, `tests/load` | 🟡 pytest 21 test; Playwright 2 kịch bản (chạy cả trên bản Docker); Locust chạy thử 30 người dùng/60s (`reports/load/`) — đo chính thức ở 08–14/02 |
+| Đóng gói, CI | Docker Compose, GitHub Actions | gốc repo, `.github/workflows` | 🟡 compose đủ db + backend + frontend (nginx) đã build và chạy thử; CI `.github/workflows/ci.yml` (chưa đẩy lên GitHub); demo trên VPS (15–18/02) |
+
+## 3. Thứ tự làm (theo lịch đề cương, đi trước lịch ở phần dữ liệu)
+
+1. Thiết kế (chương 3): kiến trúc, CSDL, lược đồ JSON trích xuất kèm bằng chứng → `docs/design.md`.
+2. Khung hệ thống: docker-compose (Postgres+pgvector), backend FastAPI (auth, hồ sơ, tin tuyển dụng, upload CV), frontend khung + đăng nhập theo vai trò.
+3. Có ANTHROPIC_API_KEY -> chạy `eval_extraction.py` (P/R/F1, nhất quán) và thử chatbot thật.
+4. Ghép AI vào API (phân tích CV bất đồng bộ + Socket.IO), giao diện ứng viên → nhà tuyển dụng → quản trị.
+5. Thực nghiệm so sánh (chương 4.3), kiểm thử, triển khai.
+
+## Ghi chú cho báo cáo
+- VietJobs gốc 48.092 tin; sau khử trùng còn 35.440 (xem `docs/data.md`) — nêu rõ trong chương 4.1.
+- Đề cương nói "ba bộ CV tiếng Anh trên Kaggle": DataTurks không ghi giấy phép → chỉ dùng đánh giá nội bộ.

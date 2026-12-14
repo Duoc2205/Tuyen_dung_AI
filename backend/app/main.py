@@ -1,0 +1,59 @@
+"""Điểm vào backend.  Chạy dev:  uvicorn app.main:asgi --reload --app-dir backend
+
+`asgi` = FastAPI + Socket.IO (đường dẫn /socket.io).
+"""
+from contextlib import asynccontextmanager
+
+import socketio
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import select
+
+from .config import settings
+from .db import SessionLocal, init_db
+from .models import Category, Role, User
+from .realtime import sio
+from .routers import admin, applications, auth, chat, cvs, jobs, match
+from .security import hash_password
+
+CATEGORIES = [  # 16 nhóm ngành VietJobs
+    "công_nghệ_thông_tin_kỹ_thuật_số", "kinh_doanh_bán_hàng_chăm_sóc_khách_hàng", "marketing_truyền_thông_quảng_cáo_nội_dung",
+    "tài_chính_kế_toán_ngân_hàng_bảo_hiểm", "nhân_sự_hành_chính_pháp_chế_tư_vấn", "sản_xuất_lao_động_phổ_thông_cơ_khí",
+    "thiết_kế_nghệ_thuật_giải_trí_truyền_hình_báo_chí", "xây_dựng_kiến_trúc_bất_động_sản", "du_lịch_nhà_hàng_khách_sạn_dịch_vụ",
+    "logistics_vận_tải_chuỗi_cung_ứng", "kỹ_thuật_điện_điện_tử_viễn_thông", "giáo_dục_đào_tạo_nghiên_cứu",
+    "y_tế_dược_chăm_sóc_sức_khỏe_công_nghệ_sinh_học", "ngôn_ngữ_dịch_thuật", "nông_nghiệp_năng_lượng_môi_trường", "nhóm_nghề_khác",
+]
+
+
+def seed():
+    with SessionLocal() as db:
+        for slug in CATEGORIES:
+            if not db.get(Category, slug):
+                name = slug.replace("_", " ")
+                db.add(Category(slug=slug, name=name[0].upper() + name[1:]))
+        email, pw = settings.admin_email, settings.admin_password  # đọc cả từ .env (os.getenv thì không)
+        if email and pw and not db.scalar(select(User).where(User.role == Role.admin)):
+            db.add(User(email=email.lower(), password_hash=hash_password(pw), full_name="Quản trị viên", role=Role.admin))
+        db.commit()
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    init_db()
+    seed()
+    yield
+
+
+app = FastAPI(title="Hệ thống tuyển dụng thông minh", version="0.1.0", lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=True,
+                   allow_methods=["*"], allow_headers=["*"])
+for r in (auth, jobs, cvs, applications, admin, match, chat):
+    app.include_router(r.router)
+
+
+@app.get("/api/health")
+def health():
+    return {"status": "ok"}
+
+
+asgi = socketio.ASGIApp(sio, other_asgi_app=app)

@@ -1,0 +1,17 @@
+pandas
+pdfplumber
+python-docx
+pyarrow
+numpy
+scipy
+scikit-learn
+beautifulsoup4
+ftfy
+reportlab
+pypdfium2
+pypdf
+rank-bm25
+underthesea
+pytest
+torch          # CPU: --index-url https://download.pytorch.org/whl/cpu ; GPU: cần driver NVIDIA mới (>= 528) rồi cài bản cu12x
+sentence-transformers

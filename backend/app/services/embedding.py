@@ -1,0 +1,54 @@
+"""Embedding CV/JD cho hệ thống (cùng mô hình và cách dựng văn bản với thực nghiệm: tdai.embed).
+
+Mô hình nạp lười (lần gọi đầu) vì tốn RAM/thời gian; dùng chung một instance trong tiến trình.
+"""
+import threading
+
+from sqlalchemy import select
+
+from tdai.embed import Encoder, cv_struct_text, jd_struct_text
+
+from ..config import settings
+from ..models import Job
+
+_enc = None
+_lock = threading.Lock()
+
+
+def encoder() -> Encoder:
+    global _enc
+    with _lock:
+        if _enc is None:
+            _enc = Encoder(settings.embed_model)
+    return _enc
+
+
+def job_struct(job: Job) -> dict:
+    return {"title": job.title, "skills": [s.lower() for s in job.skills or []],
+            "text": f"{job.title}. {job.requirements} {job.description}"}
+
+
+def embed_cv(parsed: dict, summary: str = "") -> list[float]:
+    rec = {"title": parsed.get("title"), "technical_skills": parsed.get("technical_skills") or [],
+           "experience": [], "education": [], "summary": summary}
+    return encoder().encode([cv_struct_text(rec)], "cv")[0].tolist()
+
+
+def embed_jobs(jobs: list[Job]):
+    if not jobs:
+        return
+    vecs = encoder().encode([jd_struct_text(job_struct(j)) for j in jobs], "jd")
+    for j, v in zip(jobs, vecs):
+        j.embedding = v.tolist()
+
+
+def embed_missing_jobs(db, batch=256) -> int:
+    n = 0
+    while True:
+        jobs = db.scalars(select(Job).where(Job.embedding.is_(None)).limit(batch)).all()
+        if not jobs:
+            return n
+        embed_jobs(jobs)
+        db.commit()
+        n += len(jobs)
+        print(f"  ... {n}", flush=True)

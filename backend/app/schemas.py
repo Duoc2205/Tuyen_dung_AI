@@ -1,0 +1,107 @@
+"""Schema vào/ra của API (Pydantic v2)."""
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+from .models import AppStatus, ParseStatus, Role
+
+
+class ORM(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+# ---- tài khoản ----
+class RegisterIn(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
+    full_name: str = Field(min_length=1, max_length=255)
+    role: Role = Role.candidate          # tự đăng ký: candidate hoặc recruiter (admin bị chặn ở router)
+    company_name: str | None = None      # bắt buộc khi role = recruiter
+
+
+class TokenOut(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+
+class UserOut(ORM):
+    id: int
+    email: str
+    full_name: str
+    role: Role
+    is_active: bool
+    company_id: int | None
+    created_at: datetime
+
+
+# ---- tin tuyển dụng ----
+class JobIn(BaseModel):
+    title: str = Field(min_length=2, max_length=255)
+    category: str | None = None
+    description: str = ""
+    requirements: str = ""
+    skills: list[str] = []
+    edu_min: str = "khong_yeu_cau"
+    exp_months: int = Field(0, ge=0, le=600)
+    location: str | None = None
+    salary_min: float | None = Field(None, ge=0)
+    salary_max: float | None = Field(None, ge=0)
+    is_open: bool = True
+
+
+class JobOut(ORM):
+    id: int
+    company_id: int | None
+    title: str
+    category: str | None
+    description: str
+    requirements: str
+    skills: list[str]
+    edu_min: str
+    exp_months: int
+    location: str | None
+    salary_min: float | None
+    salary_max: float | None
+    is_open: bool
+    source: str
+    created_at: datetime
+
+
+class Page(BaseModel):
+    total: int
+    items: list
+
+
+# ---- CV ----
+class CVOut(ORM):
+    id: int
+    filename: str
+    parse_status: ParseStatus
+    parse_method: str | None
+    parse_error: str | None
+    parsed: dict | None
+    category_suggestions: list | None
+    created_at: datetime
+
+
+# ---- ứng tuyển ----
+class ApplyIn(BaseModel):
+    job_id: int
+    cv_id: int
+
+
+class ApplicationOut(ORM):
+    id: int
+    job_id: int
+    cv_id: int
+    candidate_id: int
+    status: AppStatus
+    score: float | None
+    score_breakdown: dict | None
+    note: str | None
+    created_at: datetime
+
+
+class ApplicationUpdate(BaseModel):
+    status: AppStatus | None = None
+    note: str | None = None

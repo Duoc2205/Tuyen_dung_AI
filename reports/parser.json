@@ -1,0 +1,68 @@
+{
+  "synthetic/pdf": {
+    "n": 600,
+    "title_tokF1": 0.9555,
+    "tech_skills": {
+      "precision": 0.5341,
+      "recall": 0.7865,
+      "f1": 0.6362
+    },
+    "soft_skills": {
+      "precision": 0.4304,
+      "recall": 0.5067,
+      "f1": 0.4654
+    },
+    "languages": {
+      "precision": 0.6026,
+      "recall": 0.8256,
+      "f1": 0.6967
+    },
+    "edu_acc": 0.9933,
+    "exp_MAE_months": 0.23,
+    "exp_within_6m": 0.9917
+  },
+  "synthetic/docx": {
+    "n": 600,
+    "title_tokF1": 0.9555,
+    "tech_skills": {
+      "precision": 0.69,
+      "recall": 0.8362,
+      "f1": 0.7561
+    },
+    "soft_skills": {
+      "precision": 0.457,
+      "recall": 0.5321,
+      "f1": 0.4917
+    },
+    "languages": {
+      "precision": 0.5995,
+      "recall": 0.8256,
+      "f1": 0.6946
+    },
+    "edu_acc": 1.0,
+    "exp_MAE_months": 0.0,
+    "exp_within_6m": 1.0
+  },
+  "real_vi": {
+    "n": 14,
+    "title_tokF1": 0.5612,
+    "tech_skills": {
+      "precision": 0.3964,
+      "recall": 0.5259,
+      "f1": 0.4521
+    },
+    "soft_skills": {
+      "precision": 0.0448,
+      "recall": 0.1071,
+      "f1": 0.0632
+    },
+    "languages": {
+      "precision": 1.0,
+      "recall": 0.9167,
+      "f1": 0.9565
+    },
+    "edu_acc": 1.0,
+    "exp_MAE_months": 5.79,
+    "exp_within_6m": 0.6429
+  }
+}

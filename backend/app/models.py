@@ -1,0 +1,124 @@
+"""Mô hình dữ liệu. Vector (pgvector) lưu embedding CV/JD để tìm kiếm ngữ nghĩa."""
+import enum
+from datetime import datetime
+
+from pgvector.sqlalchemy import Vector
+from sqlalchemy import (JSON, Boolean, DateTime, Enum, Float, ForeignKey, Integer, String, Text,
+                        UniqueConstraint, func)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from .config import settings
+from .db import Base
+
+
+class Role(str, enum.Enum):
+    candidate = "candidate"
+    recruiter = "recruiter"
+    admin = "admin"
+
+
+class ParseStatus(str, enum.Enum):
+    pending = "pending"
+    processing = "processing"
+    done = "done"
+    failed = "failed"
+
+
+class AppStatus(str, enum.Enum):
+    submitted = "submitted"
+    reviewing = "reviewing"
+    interview = "interview"
+    offered = "offered"
+    rejected = "rejected"
+    hired = "hired"
+
+
+class TimestampMixin:
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class User(TimestampMixin, Base):
+    __tablename__ = "users"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+    full_name: Mapped[str] = mapped_column(String(255))
+    role: Mapped[Role] = mapped_column(Enum(Role, name="role"), index=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    company_id: Mapped[int | None] = mapped_column(ForeignKey("companies.id"))
+    company: Mapped["Company | None"] = relationship(back_populates="members")
+
+
+class Company(TimestampMixin, Base):
+    __tablename__ = "companies"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(255))
+    description: Mapped[str | None] = mapped_column(Text)
+    members: Mapped[list[User]] = relationship(back_populates="company")
+
+
+class Category(Base):
+    """16 nhóm ngành (theo VietJobs) — quản trị viên quản lý danh mục."""
+    __tablename__ = "categories"
+    slug: Mapped[str] = mapped_column(String(80), primary_key=True)
+    name: Mapped[str] = mapped_column(String(255))
+
+
+class Job(TimestampMixin, Base):
+    __tablename__ = "jobs"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int | None] = mapped_column(ForeignKey("companies.id"), index=True)
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    title: Mapped[str] = mapped_column(String(255))
+    category: Mapped[str | None] = mapped_column(ForeignKey("categories.slug"), index=True)
+    description: Mapped[str] = mapped_column(Text, default="")
+    requirements: Mapped[str] = mapped_column(Text, default="")
+    skills: Mapped[list] = mapped_column(JSON, default=list)
+    edu_min: Mapped[str] = mapped_column(String(20), default="khong_yeu_cau")
+    exp_months: Mapped[int] = mapped_column(Integer, default=0)
+    location: Mapped[str | None] = mapped_column(String(255))
+    salary_min: Mapped[float | None] = mapped_column(Float)  # triệu VND/tháng
+    salary_max: Mapped[float | None] = mapped_column(Float)
+    is_open: Mapped[bool] = mapped_column(Boolean, default=True, index=True)
+    source: Mapped[str] = mapped_column(String(20), default="user")  # user | vietjobs
+    source_id: Mapped[str | None] = mapped_column(String(40), unique=True)  # jd_id VietJobs khi nạp sẵn
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(settings.embed_dim))
+
+
+class CV(TimestampMixin, Base):
+    __tablename__ = "cvs"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    filename: Mapped[str] = mapped_column(String(255))
+    file_path: Mapped[str] = mapped_column(String(500))
+    text_anonymized: Mapped[str | None] = mapped_column(Text)  # chỉ bản ẩn danh được lưu để xử lý
+    parsed: Mapped[dict | None] = mapped_column(JSON)          # kết quả trích xuất kèm trích dẫn
+    parse_method: Mapped[str | None] = mapped_column(String(20))  # rule | llm
+    parse_status: Mapped[ParseStatus] = mapped_column(Enum(ParseStatus, name="parse_status"), default=ParseStatus.pending)
+    parse_error: Mapped[str | None] = mapped_column(Text)
+    category_suggestions: Mapped[list | None] = mapped_column(JSON)  # [{slug, score}] top-3
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(settings.embed_dim))
+
+
+class Application(TimestampMixin, Base):
+    __tablename__ = "applications"
+    __table_args__ = (UniqueConstraint("job_id", "candidate_id", name="uq_application_job_candidate"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    job_id: Mapped[int] = mapped_column(ForeignKey("jobs.id"), index=True)
+    cv_id: Mapped[int] = mapped_column(ForeignKey("cvs.id"))
+    candidate_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    status: Mapped[AppStatus] = mapped_column(Enum(AppStatus, name="app_status"), default=AppStatus.submitted)
+    score: Mapped[float | None] = mapped_column(Float)
+    score_breakdown: Mapped[dict | None] = mapped_column(JSON)  # điểm từng đặc trưng + kỹ năng khớp/thiếu
+    note: Mapped[str | None] = mapped_column(Text)              # ghi chú của nhà tuyển dụng
+
+
+class ChatMessage(Base):
+    """Lịch sử chatbot hỗ trợ ứng viên, gắn với một CV (ngữ cảnh hội thoại)."""
+    __tablename__ = "chat_messages"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    cv_id: Mapped[int] = mapped_column(ForeignKey("cvs.id", ondelete="CASCADE"), index=True)
+    role: Mapped[str] = mapped_column(String(10))  # user | assistant
+    content: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

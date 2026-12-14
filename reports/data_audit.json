@@ -1,0 +1,81 @@
+{
+  "vietjobs.test_near_dup_of_train@0.9": 0.0559,
+  "vietjobs.test_near_dup_of_train@0.8": 0.0926,
+  "vietjobs.category_counts_test": {
+    "kinh_doanh_bán_hàng_chăm_sóc_khách_hàng": 828,
+    "sản_xuất_lao_động_phổ_thông_cơ_khí": 564,
+    "marketing_truyền_thông_quảng_cáo_nội_dung": 519,
+    "tài_chính_kế_toán_ngân_hàng_bảo_hiểm": 429,
+    "nhân_sự_hành_chính_pháp_chế_tư_vấn": 210,
+    "thiết_kế_nghệ_thuật_giải_trí_truyền_hình_báo_chí": 210,
+    "xây_dựng_kiến_trúc_bất_động_sản": 165,
+    "du_lịch_nhà_hàng_khách_sạn_dịch_vụ": 162,
+    "công_nghệ_thông_tin_kỹ_thuật_số": 111,
+    "logistics_vận_tải_chuỗi_cung_ứng": 108,
+    "kỹ_thuật_điện_điện_tử_viễn_thông": 63,
+    "giáo_dục_đào_tạo_nghiên_cứu": 57,
+    "y_tế_dược_chăm_sóc_sức_khỏe_công_nghệ_sinh_học": 54,
+    "ngôn_ngữ_dịch_thuật": 25,
+    "nhóm_nghề_khác": 23,
+    "nông_nghiệp_năng_lượng_môi_trường": 14
+  },
+  "vietjobs.short_requirements(<50 chars)": 15,
+  "synthetic.test_near_dup_of_train@0.9": 0.0,
+  "synthetic.8gram_overlap_with_anchor_jd(mean)": 0.0018,
+  "synthetic.8gram_overlap_with_random_same_cat_jd(mean)": 0.0001,
+  "synthetic.text_len_words(p5,p50,p95)": [
+    131.0,
+    204.0,
+    320.0
+  ],
+  "livecareer.test_near_dup_of_train@0.9": 0.004,
+  "livecareer.short_text(<100 words)": 0,
+  "livecareer.no_skills": 23,
+  "livecareer.class_min_max_train": [
+    18,
+    95
+  ],
+  "bitfest.cv_in_multiple_splits": 0,
+  "pii_docs_with_hits": {
+    "real_vi.email": 0,
+    "real_vi.phone": 0,
+    "bitfest.email": 0,
+    "bitfest.phone": 0,
+    "livecareer.email": 0,
+    "livecareer.phone": 0
+  },
+  "pairs.synthetic_vi.label_by_split": {
+    "demo": {
+      "0": 300,
+      "1": 223,
+      "2": 46,
+      "3": 31
+    },
+    "test": {
+      "0": 1053,
+      "1": 767,
+      "2": 144,
+      "3": 142
+    },
+    "train": {
+      "0": 11154,
+      "1": 8273,
+      "2": 1378,
+      "3": 1503
+    },
+    "val": {
+      "0": 1272,
+      "1": 942,
+      "2": 163,
+      "3": 167
+    }
+  },
+  "pairs.real_vi.label_by_split": {
+    "test": {
+      "0": 56,
+      "1": 95,
+      "2": 53,
+      "3": 6
+    }
+  }
+}

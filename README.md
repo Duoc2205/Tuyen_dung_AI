@@ -1,0 +1,92 @@
+# tuyen-dung-ai — Hệ thống tuyển dụng ứng dụng AI cho thị trường Việt Nam
+
+Đồ án tốt nghiệp: trích xuất thông tin CV (parsing), phân loại ngành nghề CV và ghép CV–JD (matching).
+
+## Cấu trúc
+
+```
+src/tdai/          thư viện lõi: nạp dữ liệu (data.py), thước đo (metrics.py), baseline (baseline.py)
+scripts/data/      pipeline dữ liệu: tải Kaggle, xử lý VietJobs/LiveCareer/Bitfest/DataTurks,
+                   sinh CV tiếng Việt, nạp + ẩn danh CV thật, kiểm tra (validate_processed.py)
+scripts/eval/      chấm mô hình trên các tập đánh giá -> reports/
+backend/           API FastAPI (làm sau khi có mô hình)
+frontend/          giao diện demo React + Vite (làm sau khi có mô hình)
+notebooks/         EDA, thử nghiệm
+tests/             pytest
+reports/           kết quả đánh giá (JSON, hình) dùng cho báo cáo
+docs/              data.md (thẻ dữ liệu), data_schema.md (hợp đồng schema)
+data/              dữ liệu (không commit); data/private/ chứa CV thật — tuyệt đối không chia sẻ
+```
+
+## Cài đặt
+
+```bash
+python -m venv .venv
+.venv/Scripts/python.exe -m pip install -r requirements.txt   # Windows
+```
+OCR CV scan cần Tesseract với gói ngôn ngữ `vie` + `eng`.
+
+## Chạy
+
+```bash
+python -X utf8 scripts/data/run_all.py            # dựng lại toàn bộ data/processed (xem docs/data.md)
+python -X utf8 scripts/data/validate_processed.py # kiểm tra schema, split, rò rỉ
+python -X utf8 scripts/eval/eval_baselines.py     # baseline -> reports/baselines.json
+python -m pytest                                  # test
+```
+
+### Hệ thống web
+
+```bash
+cp .env.example .env    # hoặc tự tạo: ADMIN_EMAIL, ADMIN_PASSWORD, JWT_SECRET, ANTHROPIC_API_KEY (tùy chọn)
+docker compose up -d --build                                                   # db + backend + frontend -> http://localhost
+docker compose exec backend python -X utf8 backend/scripts/seed_vietjobs.py --embed   # nạp tin tuyển dụng mẫu + vector
+```
+Dev không dùng Docker cho backend/frontend: `docker compose up -d db`, rồi
+`uvicorn app.main:asgi --app-dir backend --port 8000` và `cd frontend && npm run dev` (http://localhost:5173).
+Không có `ANTHROPIC_API_KEY`: CV được phân tích bằng bộ quy tắc, chatbot báo tạm thời không khả dụng.
+
+Kiểm thử: `pytest` (đơn vị + tích hợp API), `cd frontend && npx playwright test` (e2e),
+`locust -f tests/load/locustfile.py` (hiệu năng, cài bằng `pip install -r requirements-dev.txt`).
+
+## Baseline hiện tại (`reports/baselines.json`)
+
+| Tập | Mô hình | nDCG@3 | MRR | Spearman |
+|---|---|---|---|---|
+| synthetic_vi/test (351 CV) | rule | 0.726 | 0.675 | 0.394 |
+| synthetic_vi/test | gbdt | 0.810 | 0.773 | 0.550 |
+| real_vi (14 CV thật × 15 JD) | rule | 0.788 | 0.836 | 0.623 |
+| real_vi | gbdt (học từ synthetic) | 0.762 | 0.762 | 0.585 |
+| bitfest/test (EN, 28 JD) | rule | 0.621 | 0.866 | 0.119 |
+| bitfest/test | gbdt | 0.719 | 0.878 | 0.227 |
+
+Spearman toàn cục trên 300 cặp gán tay (synthetic_vi/manual): rule 0.687.
+Phân loại ngành (TF-IDF + LinearSVC): synthetic_vi macro-F1 0.990 (dễ vì sinh từ JD cùng ngành), LiveCareer macro-F1 0.657.
+
+
+## So khớp CV–JD (`reports/matching.json`, `scripts/eval/eval_matching.py`)
+
+nDCG@3 / P@3 / Spearman (nhãn do LLM gán, xem `docs/data.md`):
+
+| Phương pháp | synthetic_vi/test | real_vi (CV thật) | bitfest/test (EN) |
+|---|---|---|---|
+| keyword (độ phủ kỹ năng) | .694 / .266 / .433 | .684 / .571 / .545 | .595 / .738 / −.014 |
+| TF-IDF | .785 / .269 / .511 | .774 / .524 / .676 | .767 / .881 / .311 |
+| BM25 | .783 / .270 / .492 | .787 / .619 / .661 | .763 / .845 / .312 |
+| Sentence Transformers (e5-small) | .802 / .271 / .550 | **.839 / .691 / .764** | **.818 / .917** / .330 |
+| Kết hợp BM25 + ST (α=0.5) | .807 / .271 / .552 | .812 / .667 / .760 | .800 / .893 / **.370** |
+| GBDT trên toàn bộ đặc trưng | **.823 / .270 / .586** | .755 / .548 / .694 | .743 / .821 / .299 |
+
+Nhận xét: mọi phương pháp ngữ nghĩa đều hơn lọc từ khóa. GBDT tốt nhất trên dữ liệu cùng phân phối với tập học (synthetic) nhưng tụt trên CV thật → quá khớp với dữ liệu tổng hợp; ST/kết hợp ổn định hơn nên hệ thống dùng điểm kết hợp có trọng số giải thích được (`backend/app/services/scoring.py`).
+
+
+## Gợi ý nhóm ngành (`reports/industry.json`, `scripts/eval/eval_industry.py`)
+
+Top-1 / Top-3 accuracy:
+
+| Phương pháp | synthetic_vi/test (351) | livecareer/test (EN, 248) | real_vi (14, đều IT) |
+|---|---|---|---|
+| kNN embedding trên JD VietJobs train (đề xuất) | .684 / .926 | **.432 / .625** | 1.0 / 1.0 |
+| TF-IDF + LinearSVC học trên CV synthetic train | **.989 / 1.0** | .052 / .254 | 1.0 / 1.0 |
+
+Nhận xét: bộ phân loại học trên CV tổng hợp gần như "thuộc lòng" phân phối synthetic nhưng sụp đổ khi gặp CV khác nguồn/ngôn ngữ; kNN theo JD đã biết không cần CV có nhãn và tổng quát hóa tốt hơn hẳn (Top-3 .625 so với .254 trên LiveCareer). real_vi chỉ có 14 CV cùng một ngành nên chưa đủ để kết luận.

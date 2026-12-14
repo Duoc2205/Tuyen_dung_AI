@@ -1,0 +1,77 @@
+# CLAUDE.md — tuyen-dung-ai (đồ án tốt nghiệp)
+
+Hệ thống tuyển dụng thông minh ứng dụng AI phân tích hồ sơ ứng viên và hỗ trợ tuyển dụng (ĐH Đại Nam; đề cương nộp 15/12/2026, bảo vệ 03–08/03/2027).
+**Bám sát đề cương** (bản sửa có chatbot) — đối chiếu từng mục ở `docs/plan.md`. Muốn đổi phạm vi/công nghệ thì hỏi người dùng trước.
+
+## Phạm vi (đề cương mục 4)
+- Web 3 phân hệ, mỗi vai trò chỉ thấy dữ liệu của mình:
+  - **Ứng viên**: tải CV (PDF/Word/ảnh scan), nhận gợi ý việc làm + nhóm ngành, ứng tuyển, **hỏi đáp chatbot** về CV và việc đã gợi ý.
+  - **Nhà tuyển dụng**: đăng tin, xem ứng viên đã xếp hạng kèm giải thích, quản lý quá trình tuyển dụng.
+  - **Quản trị**: người dùng, danh mục, thống kê.
+- Ngoài phạm vi: ứng dụng di động, kết nối trang tuyển dụng bên ngoài. Hệ thống chỉ **hỗ trợ** sàng lọc/gợi ý — không tự quyết định tuyển hay loại.
+- Dữ liệu: VietJobs (đề cương ghi 48.092 tin, 16 nhóm ngành; sau khử trùng 35.440), 3 bộ CV Kaggle, CV tổng hợp từ VietJobs, CV thật có đồng ý. CV tiếng Việt + tiếng Anh, JD tiếng Việt.
+
+## Nguyên tắc thiết kế (không vi phạm)
+- LLM **chỉ** đọc CV (trích xuất theo lược đồ JSON cố định) và diễn giải kết quả. So khớp/xếp hạng là **thuật toán** trên đặc trưng đã trích xuất (kỹ năng, kinh nghiệm, học vấn, tương đồng ngữ nghĩa) — không để LLM chấm điểm CV.
+- Mỗi trường LLM trích xuất phải kèm **câu trích dẫn** từ CV; kiểm tra trích dẫn có thật trong văn bản gốc, loại trường không có bằng chứng; kiểm tra nhất quán khi chạy lại trên cùng CV.
+- **Ẩn danh** (tên, email, SĐT, URL, ngày sinh, MSSV, số nhà) trước khi xử lý và **trước** khi gửi LLM (tham chiếu NĐ 13/2023/NĐ-CP).
+- **Chatbot**: chỉ trả lời dựa trên CV đã ẩn danh + kết quả thuật toán (điểm, kỹ năng khớp/thiếu, nhóm ngành); không tự chấm/sửa điểm; câu hỏi người dùng cũng ẩn danh trước khi gửi.
+- Gợi ý nhóm ngành = độ tương đồng CV với các JD đã biết (kNN).
+- Thông báo thời gian thực (Socket.IO) khi CV phân tích xong và khi có xếp hạng mới.
+
+## Tiêu chí đánh giá (đề cương mục 8) — số liệu phải đo được
+1. Chức năng 3 phân hệ đúng theo kịch bản kiểm thử.
+2. Trích xuất: P/R/F1 trên CV có nhãn (quy tắc vs LLM có kiểm tra trích dẫn) + độ nhất quán khi chạy lại.
+3. Gợi ý việc làm/xếp hạng: Precision@K, nDCG; BM25 vs Sentence Transformers vs kết hợp; **phải hơn lọc từ khóa**.
+4. Nhóm ngành: Top-1/Top-3 accuracy.
+5. Thời gian phân tích CV, thời gian phản hồi đáp ứng demo; ẩn danh trước khi gửi LLM.
+
+## Công nghệ (đề cương 5.2)
+- AI: Python 3.12, sentence-transformers (mặc định `intfloat/multilingual-e5-small`), BM25, underthesea, scikit-learn. LLM: **Claude API** (SDK `anthropic`, key trong `.env` → `ANTHROPIC_API_KEY`, không commit; model/effort cấu hình ở `backend/app/config.py`). Dùng structured output/tool use cho JSON.
+- Đọc CV: pdfplumber, python-docx, Tesseract OCR (`tdai.readers`).
+- Backend: FastAPI + SQLAlchemy + JWT, python-socketio; PostgreSQL + pgvector. Frontend: React + TypeScript + Tailwind + shadcn/ui (trên Base UI) + Recharts.
+- Thiết kế: Figma, draw.io (sơ đồ ca sử dụng, trình tự). Kiểm thử: pytest, Playwright, Locust.
+- Triển khai: Docker Compose lên VPS để demo; Git/GitHub, CI GitHub Actions.
+
+## Cấu trúc
+```
+src/tdai/        thư viện AI dùng chung (readers, anonymize, parser, embed, retrieval, industry, metrics, ...) — backend import từ đây
+scripts/data/    pipeline dữ liệu (run_all.py, validate_processed.py, audit_data.py)
+scripts/eval/    thực nghiệm -> reports/*.json (số liệu cho chương 4)
+backend/app/     FastAPI: routers/ (auth, jobs, cvs, applications, admin, match, chat), services/ (cv_pipeline, scoring, recommend, embedding, llm, chat)
+frontend/src/    React: pages/ (candidate, recruiter, admin, chat), lib/api.ts
+tests/           pytest (pytest.ini đặt pythonpath = src, scripts/data); tests/backend cần Postgres
+docs/            plan.md, data.md (thẻ dữ liệu), data_schema.md (hợp đồng schema), references.md
+data/            KHÔNG commit. data/private/ = CV thật + bảng ánh xạ id: tuyệt đối không đọc ra ngoài, không gửi đi đâu
+```
+
+## Lệnh
+```bash
+.venv/Scripts/python.exe -X utf8 <script>               # luôn -X utf8 (Windows, tiếng Việt)
+.venv/Scripts/python.exe -m pytest -q                   # tests/backend cần: docker compose up -d db
+.venv/Scripts/python.exe -X utf8 scripts/data/validate_processed.py   # sau mọi thay đổi dữ liệu
+.venv/Scripts/python.exe -X utf8 scripts/eval/eval_matching.py        # so khớp
+.venv/Scripts/python.exe -X utf8 scripts/eval/eval_industry.py        # nhóm ngành
+.venv/Scripts/python.exe -X utf8 scripts/eval/eval_parser.py          # trích xuất theo quy tắc
+.venv/Scripts/python.exe -X utf8 scripts/eval/eval_extraction.py --limit 50 --runs 2   # quy tắc vs LLM (TỐN PHÍ API, có cache)
+.venv/Scripts/python.exe -X utf8 -m uvicorn app.main:asgi --app-dir backend --port 8000   # backend
+cd frontend && npm run dev                                            # frontend :5173 (proxy /api)
+cd frontend && npx playwright test                                    # e2e (cần backend :8000); bản Docker: E2E_BASE_URL=http://localhost
+.venv/Scripts/locust -f tests/load/locustfile.py --host http://localhost --headless -u 30 -r 5 -t 60s --csv reports/load/locust
+docker compose up -d --build                                          # cả hệ thống -> http://localhost
+```
+Máy dev: Windows, GPU RTX 3050 4GB nhưng driver cũ → torch đang chạy CPU. Lệnh dài (mã hóa embedding) chạy nền.
+
+## Lịch (đề cương mục 9)
+28/12–03/01 API + đọc CV · 04–10/01 trích xuất LLM kèm trích dẫn · 11–15/01 giữa kỳ (50–60%) · 16–24/01 so khớp + giao diện ứng viên + chatbot · 25–31/01 xếp hạng + giải thích + nhóm ngành + giao diện NTD · 01–07/02 quản trị + thực nghiệm · 08–14/02 kiểm thử · 15–18/02 triển khai VPS · 22/02 nộp kiểm soát chất lượng.
+Báo cáo 5 chương: 1 Tổng quan · 2 Cơ sở lý thuyết · 3 Phân tích thiết kế · 4 Xây dựng, thực nghiệm, triển khai · 5 Kết luận.
+
+## Quy ước
+- Docstring, comment, tài liệu viết **tiếng Việt**; tên biến/hàm tiếng Anh.
+- Split train/val/test cố định (seed 42); không fit gì trên test. Nhãn 0–3. Các nhóm chống rò rỉ: `desc_group_id` (JD), `person_group` (CV thật); JD test gần trùng train có cờ `near_dup_train`.
+- Số liệu đưa vào báo cáo phải sinh từ script trong `scripts/eval/` và lưu ở `reports/`, không ghi tay.
+- Nhãn hiện có (`label_source = llm_annotation`) do AI gán — khi viết báo cáo phải nói rõ và có phần người kiểm tra lại.
+- Test gọi LLM thì thay `services.llm.complete`/`complete_json` bằng hàm giả; không gọi API thật trong pytest.
+- shadcn trên Base UI: `<Button>` mặc định `type="button"` -> nút gửi form PHẢI ghi `type="submit"`.
+- Không commit trừ khi người dùng yêu cầu. Không commit `data/`, `.env`, `.venv/`.
+- Người dùng muốn tiết kiệm token: làm trực tiếp, không tạo workflow/agent nhiều tầng trừ khi được yêu cầu.

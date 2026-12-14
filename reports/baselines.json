@@ -1,0 +1,92 @@
+[
+  {
+    "dataset": "synthetic_vi/test",
+    "model": "rule",
+    "ndcg@3": 0.7255,
+    "ndcg@5": 0.8358,
+    "mrr": 0.6746,
+    "spearman": 0.3936,
+    "n_groups": 351,
+    "n_pairs": 2106
+  },
+  {
+    "dataset": "synthetic_vi/test",
+    "model": "gbdt",
+    "ndcg@3": 0.8097,
+    "ndcg@5": 0.8948,
+    "mrr": 0.7726,
+    "spearman": 0.5495,
+    "n_groups": 351,
+    "n_pairs": 2106
+  },
+  {
+    "dataset": "real_vi",
+    "model": "rule",
+    "ndcg@3": 0.7883,
+    "ndcg@5": 0.8335,
+    "mrr": 0.8357,
+    "spearman": 0.6225,
+    "n_groups": 14,
+    "n_pairs": 210
+  },
+  {
+    "dataset": "real_vi",
+    "model": "gbdt",
+    "ndcg@3": 0.7624,
+    "ndcg@5": 0.7868,
+    "mrr": 0.7619,
+    "spearman": 0.5848,
+    "n_groups": 14,
+    "n_pairs": 210
+  },
+  {
+    "dataset": "synthetic_vi/manual",
+    "model": "rule",
+    "spearman_global": 0.6873,
+    "n_pairs": 300
+  },
+  {
+    "dataset": "synthetic_vi/manual",
+    "model": "gbdt",
+    "spearman_global": 0.8567,
+    "n_pairs": 49
+  },
+  {
+    "dataset": "bitfest/test",
+    "model": "rule",
+    "ndcg@3": 0.621,
+    "ndcg@5": 0.6222,
+    "mrr": 0.8655,
+    "spearman": 0.1188,
+    "n_groups": 28,
+    "n_pairs": 972,
+    "spearman_score": 0.1345
+  },
+  {
+    "dataset": "bitfest/test",
+    "model": "gbdt",
+    "ndcg@3": 0.719,
+    "ndcg@5": 0.7117,
+    "mrr": 0.878,
+    "spearman": 0.2266,
+    "n_groups": 28,
+    "n_pairs": 972,
+    "spearman_score": 0.2472
+  },
+  {
+    "dataset": "classify/synthetic_vi",
+    "model": "svm",
+    "accuracy": 0.9886,
+    "macro_f1": 0.9898,
+    "weighted_f1": 0.9885,
+    "n": 351
+  },
+  {
+    "dataset": "classify/livecareer",
+    "model": "svm",
+    "accuracy": 0.7097,
+    "macro_f1": 0.6565,
+    "weighted_f1": 0.6895,
+    "n": 248
+  }
+]

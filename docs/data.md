@@ -1,0 +1,117 @@
+# Dữ liệu của đồ án tuyen-dung-ai
+
+Tài liệu này mô tả nguồn dữ liệu, cách xử lý và cách dựng lại. Định dạng cột chi tiết ở [data_schema.md](data_schema.md).
+Thư mục `data/` không được commit (xem `.gitignore`); mọi thứ dựng lại được bằng `python scripts/data/run_all.py`.
+
+## 1. Nguồn dữ liệu
+
+| Bộ | Nội dung | License | Dùng cho |
+|---|---|---|---|
+| **VietJobs** (HF `dinhieufam/VietJobs`) | 48.092 tin tuyển dụng tiếng Việt, 16 ngành, 07–10/2025 | MIT (repo GitHub; kiểm tra lại thẻ license trên HuggingFace trước khi nộp) | JD cho mọi bài toán |
+| **LiveCareer** (Kaggle `snehaanbhawal/resume-dataset`) | 2.484 CV tiếng Anh (text + HTML + PDF), 24 ngành | CC0 theo người đăng; nội dung thu thập từ livecareer.com | Phân loại CV, trích xuất từ PDF, demo |
+| **Bitfest** (Kaggle `saugataroyarghya/resume-dataset`) | 344 CV × 28 JD, điểm khớp `matched_score` | CC BY-NC 4.0 | Benchmark matching CV–JD |
+| **DataTurks** (Kaggle `dataturks/resume-entities-for-ner`) | 220 CV gán nhãn thực thể thủ công | Không rõ → **chỉ đánh giá nội bộ, không phân phối lại** | Đánh giá trích xuất thực thể |
+| **CV tiếng Việt giả lập** (tự sinh) | 4.593 CV sinh từ VietJobs | — | Matching tiếng Việt, demo, kiểm thử parser |
+| **CV thật xin được** (sinh viên CNTT, Đại học Đại Nam) | 14 CV PDF (10 VI, 4 EN; 1 bản scan đã OCR) của 10 người; 210 cặp CV–JD có nhãn 0–3 | Riêng tư — chỉ dùng trong đồ án, đã ẩn danh | Tập đánh giá thật (`split=test`) cho parser và matching |
+
+CV thật: `scripts/data/ingest_real_cv.py` (đọc + OCR `vie+eng` + ẩn danh: tên, email, SĐT, URL, ngày sinh, MSSV, số nhà; danh sách tên cần che ở `data/private/names.txt`) → `scripts/data/build_real_cv.py` (ghép với nhãn `real_cv/annotations_draft.json`) → `cv/real_vi.jsonl`. File gốc và ánh xạ id nằm trong `data/private/`, **không bao giờ commit**. Nhãn cấu trúc là bản nháp cần người kiểm tra; `person_group` gom các CV cùng một người (4 bản của p01) hoặc trùng dự án nhóm (p02). Cặp ghép: `scripts/data/make_real_pairs.py` chọn mỗi CV 15 JD test (8 IT giống nhất theo TF-IDF, 4 IT ngẫu nhiên, 3 ngành khác) → nhãn `real_cv/pair_labels.csv` (`label_source=llm_annotation`) → `pairs/real_vi.csv`: 210 cặp, nhãn {0: 56, 1: 95, 2: 53, 3: 6}. CV từ Canva có dấu thanh rời — ingest chuẩn hóa NFC và bỏ dấu kết hợp thừa trước khi ẩn danh.
+
+Trích dẫn VietJobs: Pham-Dinh H., Nguyen Huy H., El-Haj M. *VietJobs: A Vietnamese Job Advertisement Dataset*. LREC 2026.
+Bộ Kaggle tải ẩn danh qua `https://www.kaggle.com/api/v1/datasets/download/<owner>/<slug>` (`scripts/data/download_kaggle.py`).
+
+### Các bộ Kaggle đã xem xét nhưng loại
+
+| Bộ | Lý do loại |
+|---|---|
+| `jillanisofttech/updated-resume-dataset` (962 CV) | Bản sao không ghi nguồn; 83% dòng trùng, chỉ 166 CV khác nhau → độ chính xác ~99% trong các notebook là do rò rỉ |
+| `surendra365/recruitement-dataset` | CV 1 câu theo mẫu; nhãn "Best Match" không liên quan nội dung (AUC 0,49) nhưng lệch theo giới tính (61% vs 35%) |
+| `amaymishra11/...ats-and-nlp-ready`, `sonalshinde123/...`, `rhythmghai/...200k` | Synthetic theo công thức hoặc nhãn gần như ngẫu nhiên; không có văn bản CV thật |
+| `haidermaseeh/resume-dataset` | Nhãn ngành sai ở 7/9 lớp; 36% văn bản trùng |
+| `palaksood97/resume-dataset`, `amineipad/resumecv-dataset` | CV thật nhưng chứa thông tin cá nhân không ẩn danh, không rõ sự đồng ý |
+| `abneetwats24/resume-named-entity-recognizer` | Chỉ có mô hình spaCy 2, không có dữ liệu |
+
+## 2. Xử lý từng bộ
+
+**VietJobs** (`scripts/data/process_vietjobs.py`, hàm dùng chung ở `scripts/data/vj_normalize.py`)
+- Gộp tin trùng theo (tiêu đề, mô tả): 48.092 → **35.440 JD**. 22,7% bản ghi gộp mang nhiều nhãn ngành khác nhau → giữ `categories_all`, chọn nhãn đa số, gắn cờ `label_conflict`.
+- Lương "0.0 triệu"/"Thoả thuận" → `salary_negotiable` (10.340 JD), lương số để `null`; giá trị bất thường được gắn cờ, không xoá.
+- Kinh nghiệm → số tháng (parse 100%); bậc học tối thiểu suy ra từ yêu cầu (enum 8 bậc).
+- Địa điểm → 34 tỉnh/thành sau sáp nhập 2025 (138 JD không xác định được).
+- Chuẩn hoá kỹ năng (chữ thường, bỏ tiền tố "thành thạo…", gộp bí danh): 28.613 → 23.473 kỹ năng khác nhau.
+- Chia train/val/test 80/10/10 phân tầng theo ngành; các tin có mô tả giống nhau luôn nằm cùng split.
+
+**LiveCareer** (`scripts/data/process_livecareer.py`)
+- Parse HTML gốc thành các mục; bỏ 8 CV (2 trùng, 5 gần trùng, 1 quá ngắn) → **2.476 CV**.
+- Trích được: chức danh 99%, kinh nghiệm 98% (có ngày 97%), học vấn 99%, kỹ năng 99%.
+- Ánh xạ 24 ngành LiveCareer → 16 ngành VietJobs ở `scripts/data/mappings/livecareer_to_vj.json`.
+- `livecareer/parse_gold.jsonl`: nhãn chuẩn lấy từ HTML để chấm bộ trích xuất PDF.
+- Hạn chế: tiếng Anh, một mẫu trình bày duy nhất; tên công ty và thành phố đã bị che sẵn.
+
+**Bitfest** (`scripts/data/process_bitfest.py`)
+- 9.544 dòng thực chất là 344 CV × 28 JD. Bỏ cột `responsibilities` phía CV (trùng 100% với JD → rò rỉ nhãn) và cột địa chỉ.
+- Chia theo CV (275/34/35) để không CV nào nằm ở hai split. Thêm `score_rank_in_jd`, `score_z_in_jd` để đánh giá xếp hạng theo từng JD (điểm trung bình mỗi JD lệch 0,49–0,80).
+- **165/344 CV (48%) nghi trùng với LiveCareer** → `bitfest/overlap_livecareer.csv`. Loại chúng khỏi tập test khi dùng cả hai bộ.
+
+**DataTurks** (`scripts/data/process_dataturks.py`)
+- Sửa offset (end inclusive → exclusive, căn lại 218 span lệch), bỏ span chồng lấn, nhãn rác; bỏ 4 văn bản trùng → **216 văn bản, 3.374 span**.
+- Ẩn danh tên, email, URL, SĐT và tính lại offset (đã kiểm tra 0 span lệch).
+
+## 3. CV tiếng Việt giả lập
+
+`scripts/data/synth_cv_vi.py` + `scripts/data/render_cv_docs.py`. **Toàn bộ thông tin cá nhân là bịa** (email `@example.com`, SĐT `0900 000 xxx`, công ty ghép từ danh sách từ trung tính).
+
+- Mỗi ngành tối đa 300 JD "neo"; CV kế thừa split của JD neo → không rò rỉ sang test. 100 CV tách riêng làm split `demo`.
+- Ba mức phù hợp, gán ngẫu nhiên, không phụ thuộc giới tính:
+
+| Mức | Số CV | Phủ kỹ năng JD (TB) | Mô tả |
+|---|---|---|---|
+| strong | 1.843 | 96% | đủ bậc học, kinh nghiệm |
+| partial | 1.590 | 25% | thiếu kỹ năng / một bậc học / kinh nghiệm |
+| weak | 1.160 | 2% | trái ngành |
+
+- Gạch đầu dòng kinh nghiệm lấy từ mô tả của JD **khác** cùng ngành, không bao giờ lấy từ JD neo.
+- 27.558 cặp CV–JD, mỗi CV 6 cặp. Nhãn:
+  - JD neo: strong = 3, partial = 2, weak = 1.
+  - 2 JD cùng ngành: 2 nếu tiêu đề giống và CV đáp ứng yêu cầu, ngược lại 1.
+  - 3 JD khác ngành: 0, trong đó có 1 "hard negative" trùng từ trong tiêu đề.
+- **Đây là nhãn yếu theo cách sinh.** Đánh giá cuối cùng nên dùng `pairs/synthetic_vi_manual_sample.csv` (300 cặp, cột `manual_label` đã gán theo thang 0–3, `llm_annotation`; bản gọn: `pairs/synthetic_vi_manual_labels.csv`). Phân bố {0: 95, 1: 47, 2: 67, 3: 91}; so với nhãn sinh: khớp đúng 64%, lệch ≤1 bậc 99,3%, Spearman 0,86 — nhãn sinh hay chấm 1 cho cặp thực tế là 0 (33 cặp) và 2 cho cặp đáng 3 (29 cặp).
+- 600 CV (gồm 100 demo) được xuất ra DOCX + PDF với 3 mẫu (classic / sidebar / modern) kèm gold JSON. Đọc ngược bằng `readers.py` phủ 97,5% token; phần thiếu chỉ là tên tiêu đề mục, dấu tiếng Việt giữ nguyên.
+
+## 4. Dùng cho bài toán nào
+
+| Bài toán | Huấn luyện | Đánh giá |
+|---|---|---|
+| Trích xuất thông tin CV | — | LiveCareer `parse_gold`, DataTurks NER, gold JSON của CV giả lập (DOCX/PDF tiếng Việt) |
+| Phân loại ngành CV | LiveCareer (24 hoặc 16 ngành) | LiveCareer test |
+| Matching / xếp hạng CV–JD | CV giả lập + VietJobs, Bitfest | Bitfest test (Spearman/NDCG theo JD), tập gán tay tiếng Việt |
+| Demo | — | 100 CV `demo` (DOCX/PDF) |
+
+## 5. Cấu trúc thư mục và dựng lại
+
+```
+data/raw/kaggle/<owner>__<slug>/   dữ liệu Kaggle gốc (không sửa)
+data/jd/VietJobs.csv               VietJobs gốc
+data/processed/
+  vietjobs/    jobs_clean.parquet, skills_by_category.csv, province_map.csv, *_stats.json
+  cv/          livecareer.jsonl, bitfest.jsonl, synthetic_vi.jsonl
+  pairs/       bitfest.csv, synthetic_vi.csv, synthetic_vi_manual_sample.csv, synthetic_vi_manual_labels.csv, real_vi.csv
+  livecareer/  parse_gold.jsonl     bitfest/ jds.parquet, overlap_livecareer.csv
+  ner/         dataturks.jsonl      synthetic_vi/ docs/*.docx|pdf|json, *_stats.json
+```
+
+```
+pip install -r requirements.txt
+python scripts/data/run_all.py              # tải → xử lý → sinh CV → xuất DOCX/PDF → kiểm tra
+python scripts/data/validate_processed.py   # chỉ kiểm tra schema, tham chiếu chéo, rò rỉ split
+```
+
+Mọi script dùng seed 42; chạy lại cho cùng kết quả. Riêng `render_cv_docs.py` cần font Windows (Arial/Times/Tahoma); trên máy khác truyền `--font-dir`.
+
+## Kiểm tra chất lượng (`scripts/data/audit_data.py` -> `reports/data_audit.json`)
+
+- VietJobs: 198/3.542 JD test (5,6%) gần trùng một JD train (TF-IDF cosine >= 0,9, tin đăng lại với lời văn khác). Danh sách ở `vietjobs/test_near_dup_train.csv`; `tdai.data.load_jds()` có cột `near_dup_train`. **Loại các JD này khi chấm phân loại JD.** Ảnh hưởng tới matching nhỏ: 108/2.106 cặp synthetic test và 8/210 cặp real_vi.
+- CV synthetic: test không trùng train (0%); CV không chép nguyên câu từ JD neo (trùng 8-gram trung bình 0,18%), tức là không có lối tắt sao chép.
+- LiveCareer: 0,4% CV test gần trùng train; 23 CV không trích được kỹ năng; lớp nhỏ nhất có 18 CV train.
+- Bitfest: không CV nào nằm ở hai split.
+- PII: không còn email hay SĐT nào trong văn bản CV thật, Bitfest và LiveCareer đã xử lý.
+- Lớp hiếm: VietJobs test có ngành chỉ 14–25 JD (nông nghiệp, nhóm khác, ngôn ngữ), nên macro-F1 sẽ dao động. Nhãn 3 ở real_vi chỉ có 6 cặp, nên báo cáo nDCG/Spearman thay vì độ chính xác từng nhãn.

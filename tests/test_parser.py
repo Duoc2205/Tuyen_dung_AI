@@ -1,0 +1,33 @@
+from tdai.parser import date_ranges, find_terms, heading_of, union_months, unspace
+
+
+def test_find_terms_longest_match_and_symbols():
+    terms = {"java", "java spring boot", "c++", "c#", "node.js", "ai"}
+    text = "Kỹ năng: Java Spring Boot, C++, C#, Node.js. Ai cũng biết AI."
+    assert find_terms(text, terms, case_text=text) == ["java spring boot", "c++", "c#", "node.js", "ai"]
+
+
+def test_short_skill_requires_uppercase():
+    text = "ai là người phù hợp"
+    assert find_terms(text, {"ai"}, case_text=text) == []
+
+
+def test_heading_variants():
+    assert heading_of("KINH NGHIỆM LÀM VIỆC")[0] == "experience"
+    assert heading_of("H Ọ C V Ấ N")[0] == "education"
+    assert heading_of("HỌC VẤN Đại học Đại Nam") == ("education", "Đại học Đại Nam")
+    assert heading_of("Kỹ năng giao tiếp tốt với khách hàng") is None  # câu thường, không phải tiêu đề
+
+
+def test_date_ranges_formats():
+    ref = (2026, 12)
+    assert union_months(date_ranges("01/2026 – 30/04/2026", ref)) == 4
+    assert union_months(date_ranges("T1/2026 - Hiện tại", ref)) == 12
+    assert union_months(date_ranges("2023 - 2024", ref)) == 24
+    # khoảng chồng nhau chỉ tính một lần
+    assert union_months(date_ranges("01/2025 - 06/2025\n03/2025 - 08/2025", ref)) == 8
+
+
+def test_unspace():
+    assert unspace("M Ụ C T I Ê U") == "MỤCTIÊU"
+    assert unspace("Java Developer") == "Java Developer"
