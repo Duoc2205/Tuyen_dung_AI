@@ -93,6 +93,18 @@ Mốc co giãn cosine lấy từ train, trọng số dò lưới trên val; test
 
 Trọng số đặt tay còn kém lọc từ khóa trên CV thật; sau hiệu chỉnh bộ chấm điểm vượt lọc từ khóa theo nDCG@3 và Spearman trên mọi tập (P@3 trên synthetic gần như bằng nhau vì mỗi CV chỉ có ít tin phù hợp), đạt yêu cầu của đề cương. Nhãn do LLM gán — xem `docs/data.md`.
 
+## Thời gian phân tích CV (`reports/latency.json`, `scripts/eval/eval_latency.py`)
+
+30 CV tổng hợp mỗi định dạng, CPU (không GPU); trung vị mili-giây mỗi bước, chưa gồm trích xuất LLM:
+
+| Định dạng | Đọc file | Ẩn danh | Trích xuất (quy tắc) | Embedding | Nhóm ngành (kNN 28k tin) | Tổng (p50 / p95) |
+|---|---|---|---|---|---|---|
+| PDF | 63 | 1 | 2 | 131 | 3 | 218 / 297 |
+| DOCX | 27 | 1 | 2 | 129 | 3 | 159 / 230 |
+| Ảnh scan (OCR Tesseract) | 1 704 | 1 | 2 | 134 | 3 | 1 842 / 2 781 |
+
+Khởi động một lần (nạp mô hình, từ điển): khoảng 16 giây. Phân tích chạy nền và báo kết quả qua Socket.IO, nên người dùng không phải chờ trên trang.
+
 ## Gợi ý nhóm ngành (`reports/industry.json`, `scripts/eval/eval_industry.py`)
 
 Top-1 / Top-3 accuracy:

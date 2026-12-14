@@ -59,6 +59,9 @@ cd frontend && npm run dev                                            # frontend
 cd frontend && npx playwright test                                    # e2e (cần backend :8000); bản Docker: E2E_BASE_URL=http://localhost
 .venv/Scripts/locust -f tests/load/locustfile.py --host http://localhost --headless -u 30 -r 5 -t 60s --csv reports/load/locust
 docker compose up -d --build                                          # cả hệ thống -> http://localhost
+.venv/Scripts/python.exe -X utf8 scripts/eval/tune_scoring.py         # hiệu chỉnh trọng số chấm điểm (train/val) -> reports/scoring.json
+.venv/Scripts/python.exe -X utf8 scripts/eval/eval_latency.py         # thời gian phân tích CV
+.venv/Scripts/python.exe -X utf8 scripts/eval/eval_human_review.py    # sau khi người chấm data/review/review_sheet.csv
 ```
 Máy dev: Windows, GPU RTX 3050 4GB nhưng driver cũ → torch đang chạy CPU. Lệnh dài (mã hóa embedding) chạy nền.
 

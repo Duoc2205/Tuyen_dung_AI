@@ -15,10 +15,11 @@ File này đối chiếu từng mục của đề cương với mã nguồn. Tr�
 | So khớp: BM25 | `tdai.retrieval.BM25` (+ underthesea tách từ) | ✅ (`reports/matching.json`) |
 | So khớp: Sentence Transformers | `tdai.embed` | ✅ |
 | So khớp: kết hợp BM25 + ST, xếp hạng bằng thuật toán trên đặc trưng (kỹ năng, kinh nghiệm, học vấn, ngữ nghĩa) | `tdai.retrieval`, `tdai.embed`, `backend/app/services/scoring.py` | ✅ (so sánh: `reports/matching.json`) |
-| Giải thích xếp hạng (kỹ năng khớp/thiếu, học vấn, kinh nghiệm) | `backend/app/services/scoring.py` (kỹ năng, học vấn, kinh nghiệm, ngữ nghĩa) | ✅ |
+| Giải thích xếp hạng (kỹ năng khớp/thiếu, học vấn, kinh nghiệm) | `tdai.scoring` (kỹ năng, học vấn, kinh nghiệm, ngữ nghĩa; trọng số hiệu chỉnh trên val: `reports/scoring.json`) | ✅ |
 | Gợi ý nhóm ngành theo độ tương đồng với JD đã biết (kNN) — Top-1/Top-3 | `tdai.industry` | ✅ (`reports/industry.json`) |
 | Thước đo: P/R/F1, Precision@K, nDCG, Top-k accuracy | `tdai.metrics` | ✅ |
 | **Chatbot hỗ trợ ứng viên** hỏi đáp về CV và việc làm đã gợi ý (LLM chỉ diễn giải dữ liệu đã ẩn danh + kết quả thuật toán, không chấm điểm) | `backend/app/services/chat.py`, `services/llm.py`, `frontend/src/pages/chat.tsx` | 🟡 xong mã + test (LLM giả); chờ ANTHROPIC_API_KEY để chạy thật (lịch 16–24/01) |
+| Thời gian phân tích CV (tiêu chí 5) | `scripts/eval/eval_latency.py` | ✅ `reports/latency.json` (PDF ~0.2 s, OCR ~1.8 s, chưa gồm LLM) |
 
 ## 2. Hệ thống web
 
@@ -40,5 +41,6 @@ File này đối chiếu từng mục của đề cương với mã nguồn. Tr�
 5. Thực nghiệm so sánh (chương 4.3), kiểm thử, triển khai.
 
 ## Ghi chú cho báo cáo
+- **Người kiểm tra nhãn**: `scripts/eval/make_review_sheet.py` tạo phiếu 100 cặp (60 real_vi + 40 manual, phân tầng theo nhãn AI, giấu nhãn AI) ở `data/review/`; chấm xong chạy `scripts/eval/eval_human_review.py` -> `reports/human_review.json` (khớp đúng, lệch ≤1, kappa bậc hai, Spearman; chấm lại lọc từ khóa / bộ chấm điểm trên nhãn người). ⬜ chờ người chấm.
 - VietJobs gốc 48.092 tin; sau khử trùng còn 35.440 (xem `docs/data.md`) — nêu rõ trong chương 4.1.
 - Đề cương nói "ba bộ CV tiếng Anh trên Kaggle": DataTurks không ghi giấy phép → chỉ dùng đánh giá nội bộ.
