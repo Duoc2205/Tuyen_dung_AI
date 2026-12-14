@@ -20,7 +20,7 @@ def register(body: RegisterIn, db: Session = Depends(get_db)):
     company = None
     if body.role == Role.recruiter:
         if not (body.company_name or "").strip():
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Nhà tuyển dụng cần nhập tên công ty")
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Nhà tuyển dụng cần nhập tên công ty")
         company = Company(name=body.company_name.strip())
         db.add(company)
     user = User(email=body.email.lower(), password_hash=hash_password(body.password),

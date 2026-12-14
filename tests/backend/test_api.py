@@ -61,6 +61,7 @@ def _register(c, email, role, **kw):
 
 
 def test_full_flow(client):
+    """Luồng chính qua API: NTD đăng tin -> ứng viên tải CV, phân tích, gợi ý việc làm + nhóm ngành, hỏi chatbot (ẩn danh), ứng tuyển -> NTD xem xếp hạng có giải thích, đổi trạng thái -> admin thống kê."""
     c = client
     cand = _register(c, "cand@example.com", "candidate")
     rec = _register(c, "rec@example.com", "recruiter", company_name="Công ty A")

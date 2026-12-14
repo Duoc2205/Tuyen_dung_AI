@@ -24,9 +24,9 @@ async def upload_cv(bg: BackgroundTasks, file: UploadFile = File(...),
         raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "Chỉ nhận PDF, DOCX, PNG, JPG")
     data = await file.read(settings.max_upload_mb * 1024 * 1024 + 1)
     if len(data) > settings.max_upload_mb * 1024 * 1024:
-        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, f"File vượt quá {settings.max_upload_mb} MB")
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, f"File vượt quá {settings.max_upload_mb} MB")
     if not data:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "File rỗng")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "File rỗng")
     settings.upload_dir.mkdir(parents=True, exist_ok=True)
     path = settings.upload_dir / f"{uuid.uuid4().hex}{ext}"  # tên ngẫu nhiên: không lộ tên file gốc, không ghi đè
     path.write_bytes(data)

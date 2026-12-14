@@ -48,6 +48,7 @@ Không có `ANTHROPIC_API_KEY`: CV được phân tích bằng bộ quy tắc, c
 
 Kiểm thử: `pytest` (đơn vị + tích hợp API), `cd frontend && npx playwright test` (e2e),
 `locust -f tests/load/locustfile.py` (hiệu năng, cài bằng `pip install -r requirements-dev.txt`).
+Kịch bản kiểm thử chức năng 3 phân hệ (15 TC + 2 luồng chính + 3 e2e, hiện 20/20 đạt): `scripts/eval/eval_functional.py --e2e` -> [reports/functional.md](reports/functional.md).
 
 ## Baseline hiện tại (`reports/baselines.json`)
 

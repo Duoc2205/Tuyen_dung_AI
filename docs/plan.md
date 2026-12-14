@@ -29,7 +29,7 @@ File này đối chiếu từng mục của đề cương với mã nguồn. Tr�
 | CSDL + vector CV/JD | PostgreSQL + pgvector | `docker-compose.yml` | ✅ 3.542 tin đã có embedding |
 | Thông báo thời gian thực (CV phân tích xong, có xếp hạng mới) | python-socketio | `backend/app/realtime.py`, `frontend/src/lib/auth.tsx` | ✅ |
 | Giao diện ứng viên / nhà tuyển dụng / quản trị | React + TypeScript + Tailwind + shadcn/ui + Recharts | `frontend/` | 🟡 đủ 3 phân hệ + gợi ý việc làm + trợ lý AI |
-| Kiểm thử | Pytest, Playwright, Locust | `tests/`, `frontend/e2e`, `tests/load` | 🟡 pytest 21 test; Playwright 2 kịch bản (chạy cả trên bản Docker); Locust 50 người dùng/2 phút gồm cả gợi ý việc làm: 0 lỗi, gợi ý p95 55 ms (`reports/load/`) |
+| Kiểm thử | Pytest, Playwright, Locust | `tests/`, `frontend/e2e`, `tests/load` | 🟡 kịch bản chức năng: 15 TC + 2 luồng chính (pytest) + 3 e2e (Playwright) = 20/20 đạt (`reports/functional.md`); Playwright (chạy cả trên bản Docker); Locust 50 người dùng/2 phút gồm cả gợi ý việc làm: 0 lỗi, gợi ý p95 55 ms (`reports/load/`) |
 | Đóng gói, CI | Docker Compose, GitHub Actions | gốc repo, `.github/workflows` | 🟡 compose đủ db + backend + frontend (nginx) đã build và chạy thử; CI `.github/workflows/ci.yml` (chưa đẩy lên GitHub); demo trên VPS (15–18/02) |
 
 ## 3. Thứ tự làm (theo lịch đề cương, đi trước lịch ở phần dữ liệu)
