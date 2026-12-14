@@ -7,7 +7,7 @@ from ..models import CV, Application, Job, ParseStatus, Role, User
 from ..realtime import notify
 from ..schemas import ApplicationOut, ApplicationUpdate, ApplyIn
 from ..security import require
-from ..services.scoring import score_cv_job
+from ..services.scoring import score_application
 
 router = APIRouter(prefix="/api/applications", tags=["applications"])
 
@@ -24,11 +24,7 @@ async def apply(body: ApplyIn, user: User = Depends(require(Role.candidate)), db
         raise HTTPException(status.HTTP_409_CONFLICT, "CV chưa phân tích xong")
     if db.scalar(select(Application).where(Application.job_id == job.id, Application.candidate_id == user.id)):
         raise HTTPException(status.HTTP_409_CONFLICT, "Bạn đã ứng tuyển vị trí này")
-    sem = None
-    if cv.embedding is not None and job.embedding is not None:
-        import numpy as np
-        sem = float(np.dot(np.asarray(cv.embedding), np.asarray(job.embedding)))  # vector đã chuẩn hóa L2
-    br = score_cv_job(cv.parsed, job, semantic=sem)
+    br = score_application(cv, job)
     app = Application(job_id=job.id, cv_id=cv.id, candidate_id=user.id, score=br["total"], score_breakdown=br)
     db.add(app)
     db.commit()

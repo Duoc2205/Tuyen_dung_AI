@@ -158,3 +158,15 @@ def test_tc15_admin_stats(w):
     s = w["c"].get("/api/admin/stats", headers=w["admin"]).json()
     assert s["users_by_role"]["recruiter"] >= 2 and s["applications_by_status"].get("reviewing", 0) >= 1
     assert w["c"].get("/api/admin/stats", headers=w["rec"]).status_code == 403
+
+
+def test_tc16_rescore_when_job_changes(w):
+    """TC16: NTD sửa kỹ năng yêu cầu của tin -> điểm và giải thích của hồ sơ đã nộp được chấm lại theo yêu cầu mới."""
+    c, h = w["c"], w["rec"]
+    job = c.post("/api/jobs", json={**JOB, "title": "Kỹ sư phần mềm", "skills": ["cobol", "fortran"]}, headers=h).json()["id"]
+    assert c.post("/api/applications", json={"job_id": job, "cv_id": w["cv"]}, headers=w["cand"]).status_code == 201
+    before = c.get(f"/api/applications/job/{job}", headers=h).json()[0]
+    assert before["score_breakdown"]["matched_skills"] == []
+    c.put(f"/api/jobs/{job}", json={**JOB, "title": "Kỹ sư phần mềm", "skills": ["java", "cobol"]}, headers=h)
+    after = c.get(f"/api/applications/job/{job}", headers=h).json()[0]
+    assert "java" in after["score_breakdown"]["matched_skills"] and after["score"] > before["score"]

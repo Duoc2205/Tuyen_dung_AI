@@ -67,6 +67,11 @@ def _process(cv_id: int, owner_name: str) -> tuple[int, dict]:
                 log.exception("Không tính được embedding/nhóm ngành cho CV %s", cv_id)
             cv.parse_status = ParseStatus.done
             cv.parse_error = None
+            try:  # phân tích lại CV -> cập nhật điểm các hồ sơ đã nộp bằng CV này
+                from .scoring import rescore
+                rescore(db, cv_id=cv.id)
+            except Exception:
+                log.exception("Không chấm lại được hồ sơ của CV %s", cv_id)
         except Exception as e:  # lỗi của một CV không được làm sập worker
             log.exception("Xử lý CV %s lỗi", cv_id)
             cv.parse_status = ParseStatus.failed

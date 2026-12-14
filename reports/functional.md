@@ -1,6 +1,6 @@
 # Kết quả kịch bản kiểm thử chức năng
 
-Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-15T03:13:07. Tổng 20 kịch bản: 20 đạt, 0 không đạt, 0 bỏ qua.
+Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-15T03:35:36. Tổng 21 kịch bản: 21 đạt, 0 không đạt, 0 bỏ qua.
 
 | Mã | Phân hệ | Kịch bản | Công cụ | Kết quả |
 |---|---|---|---|---|
@@ -21,6 +21,7 @@ Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-15T03:13:07. Tổng 20
 | TC13 | Quản trị | Admin khóa tài khoản -> không đăng nhập được, token cũ mất hiệu lực; mở khóa -> đăng nhập lại được; admin không tự khóa mình. | pytest | Đạt |
 | TC14 | Quản trị | Admin thêm/sửa danh mục nhóm ngành; vai trò khác -> 403. | pytest | Đạt |
 | TC15 | Quản trị | Thống kê theo vai trò, trạng thái hồ sơ; chỉ admin xem được. | pytest | Đạt |
+| TC16 | Nhà tuyển dụng | NTD sửa kỹ năng yêu cầu của tin -> điểm và giải thích của hồ sơ đã nộp được chấm lại theo yêu cầu mới. | pytest | Đạt |
 | E2E01 | Giao diện (e2e) | Luồng tuyển dụng đầy đủ | playwright | Đạt |
 | E2E02 | Giao diện (e2e) | Phân quyền: ứng viên không vào được trang quản trị | playwright | Đạt |
 | E2E03 | Giao diện (e2e) | Quản trị: xem thống kê, khóa và mở khóa tài khoản | playwright | Đạt |

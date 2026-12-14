@@ -49,13 +49,15 @@ def create_job(body: JobIn, bg: BackgroundTasks, user: User = Depends(require(Ro
 
 
 def _embed_job(job_id: int):
-    """Tính vector cho tin mới/sửa (chạy nền) để tin xuất hiện trong gợi ý việc làm."""
+    """Tính vector cho tin mới/sửa (chạy nền) để tin xuất hiện trong gợi ý việc làm; chấm lại hồ sơ của tin."""
     from ..db import SessionLocal
     from ..services.embedding import embed_jobs
+    from ..services.scoring import rescore
     with SessionLocal() as db:
         job = db.get(Job, job_id)
         if job:
             embed_jobs([job])
+            rescore(db, job_id=job.id)  # tin đã sửa -> chấm lại hồ sơ đã nộp theo yêu cầu mới
             db.commit()
 
 
