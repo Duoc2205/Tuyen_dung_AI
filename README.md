@@ -80,6 +80,19 @@ nDCG@3 / P@3 / Spearman (nhãn do LLM gán, xem `docs/data.md`):
 Nhận xét: mọi phương pháp ngữ nghĩa đều hơn lọc từ khóa. GBDT tốt nhất trên dữ liệu cùng phân phối với tập học (synthetic) nhưng tụt trên CV thật → quá khớp với dữ liệu tổng hợp; ST/kết hợp ổn định hơn nên hệ thống dùng điểm kết hợp có trọng số giải thích được (`backend/app/services/scoring.py`).
 
 
+## Bộ chấm điểm của hệ thống (`reports/scoring.json`, `scripts/eval/tune_scoring.py`)
+
+Hàm `tdai.scoring.score_cv_job` mà backend dùng: trung bình có trọng số của kỹ năng, ngữ nghĩa, học vấn, kinh nghiệm.
+Mốc co giãn cosine lấy từ train, trọng số dò lưới trên val; test và CV thật không dùng để chọn tham số.
+
+| Cấu hình | synthetic_vi/test nDCG@3 / P@3 | real_vi nDCG@3 / P@3 | manual Spearman |
+|---|---|---|---|
+| Lọc từ khóa | 0.698 / 0.270 | 0.740 / 0.595 | 0.644 |
+| Trọng số đặt tay 0.4/0.3/0.15/0.15 | 0.722 / 0.255 | 0.650 / 0.571 | 0.691 |
+| **Đã hiệu chỉnh 0.1/0.7/0.1/0.1** (đang dùng) | 0.799 / 0.271 | 0.848 / 0.714 | 0.866 |
+
+Trọng số đặt tay còn kém lọc từ khóa trên CV thật; sau hiệu chỉnh bộ chấm điểm vượt lọc từ khóa theo nDCG@3 và Spearman trên mọi tập (P@3 trên synthetic gần như bằng nhau vì mỗi CV chỉ có ít tin phù hợp), đạt yêu cầu của đề cương. Nhãn do LLM gán — xem `docs/data.md`.
+
 ## Gợi ý nhóm ngành (`reports/industry.json`, `scripts/eval/eval_industry.py`)
 
 Top-1 / Top-3 accuracy:

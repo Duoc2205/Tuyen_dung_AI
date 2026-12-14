@@ -84,3 +84,33 @@ test("phân quyền: ứng viên không vào được trang quản trị", async
   await page.goto("/admin")
   await expect(page).not.toHaveURL(/\/admin/)
 })
+
+test("quản trị: xem thống kê, khóa và mở khóa tài khoản", async ({ page }) => {
+  const email = `uv3_${run}@example.com`
+  await register(page, "candidate", email)
+  await expect(page).toHaveURL(/\/cvs/)
+  await logout(page)
+
+  const login = async (e: string, pw: string) => {
+    await page.goto("/login")
+    await page.getByLabel("Email").fill(e)
+    await page.getByLabel("Mật khẩu").fill(pw)
+    await page.getByRole("button", { name: "Đăng nhập" }).click()
+  }
+  // tài khoản admin tạo lúc khởi động từ ADMIN_EMAIL / ADMIN_PASSWORD (mặc định dev giống tests/backend)
+  await login(process.env.E2E_ADMIN_EMAIL ?? "admin@example.com", process.env.E2E_ADMIN_PASSWORD ?? "Admin@12345")
+  await expect(page.getByText("Thống kê hệ thống")).toBeVisible()
+  await page.getByRole("link", { name: "Người dùng" }).click()
+  const row = page.getByRole("row").filter({ hasText: email })
+  await row.getByRole("button", { name: "Khóa" }).click()
+  await expect(row.getByText("Đã khóa")).toBeVisible()
+  await logout(page)
+
+  await login(email, "Passw0rd!")
+  await expect(page.getByText("Tài khoản đã bị khóa")).toBeVisible()
+
+  await login(process.env.E2E_ADMIN_EMAIL ?? "admin@example.com", process.env.E2E_ADMIN_PASSWORD ?? "Admin@12345")
+  await page.getByRole("link", { name: "Người dùng" }).click()
+  await page.getByRole("row").filter({ hasText: email }).getByRole("button", { name: "Mở khóa" }).click()
+  await expect(page.getByRole("row").filter({ hasText: email }).getByText("Hoạt động")).toBeVisible()
+})

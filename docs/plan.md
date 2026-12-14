@@ -33,7 +33,7 @@ File này đối chiếu từng mục của đề cương với mã nguồn. Tr�
 
 ## 3. Thứ tự làm (theo lịch đề cương, đi trước lịch ở phần dữ liệu)
 
-1. Thiết kế (chương 3): kiến trúc, CSDL, lược đồ JSON trích xuất kèm bằng chứng → `docs/design.md`.
+1. ✅ Thiết kế (chương 3): `docs/design.md` (kiến trúc, ERD, lược đồ JSON kèm bằng chứng, sơ đồ trình tự, chấm điểm).
 2. Khung hệ thống: docker-compose (Postgres+pgvector), backend FastAPI (auth, hồ sơ, tin tuyển dụng, upload CV), frontend khung + đăng nhập theo vai trò.
 3. Có ANTHROPIC_API_KEY -> chạy `eval_extraction.py` (P/R/F1, nhất quán) và thử chatbot thật.
 4. Ghép AI vào API (phân tích CV bất đồng bộ + Socket.IO), giao diện ứng viên → nhà tuyển dụng → quản trị.
