@@ -1,0 +1,164 @@
+{
+  "n_jd": 1856,
+  "results": [
+    {
+      "tokenizer": "syllable_unigram",
+      "dataset": "synthetic_vi/test",
+      "method": "bm25",
+      "ndcg@3": 0.7632,
+      "p@1": 0.6724,
+      "mrr": 0.7188,
+      "spearman": 0.4727
+    },
+    {
+      "tokenizer": "syllable_unigram",
+      "dataset": "synthetic_vi/test",
+      "method": "hybrid",
+      "ndcg@3": 0.797,
+      "p@1": 0.735,
+      "mrr": 0.7584,
+      "spearman": 0.5374
+    },
+    {
+      "tokenizer": "syllable_unigram",
+      "dataset": "synthetic_vi/manual",
+      "method": "bm25",
+      "spearman_global": 0.7452
+    },
+    {
+      "tokenizer": "syllable_unigram",
+      "dataset": "synthetic_vi/manual",
+      "method": "hybrid",
+      "spearman_global": 0.8375
+    },
+    {
+      "tokenizer": "syllable_unigram",
+      "dataset": "real_vi",
+      "method": "bm25",
+      "ndcg@3": 0.816,
+      "p@1": 0.8571,
+      "mrr": 0.9048,
+      "spearman": 0.6737
+    },
+    {
+      "tokenizer": "syllable_unigram",
+      "dataset": "real_vi",
+      "method": "hybrid",
+      "ndcg@3": 0.8297,
+      "p@1": 0.8571,
+      "mrr": 0.9167,
+      "spearman": 0.7519
+    },
+    {
+      "tokenizer": "syllable_unigram",
+      "vocab_jd": 6316,
+      "ms_per_text": 0.16
+    },
+    {
+      "tokenizer": "syllable_bigram",
+      "dataset": "synthetic_vi/test",
+      "method": "bm25",
+      "ndcg@3": 0.7847,
+      "p@1": 0.7265,
+      "mrr": 0.7526,
+      "spearman": 0.502
+    },
+    {
+      "tokenizer": "syllable_bigram",
+      "dataset": "synthetic_vi/test",
+      "method": "hybrid",
+      "ndcg@3": 0.8088,
+      "p@1": 0.7635,
+      "mrr": 0.7726,
+      "spearman": 0.5585
+    },
+    {
+      "tokenizer": "syllable_bigram",
+      "dataset": "synthetic_vi/manual",
+      "method": "bm25",
+      "spearman_global": 0.7846
+    },
+    {
+      "tokenizer": "syllable_bigram",
+      "dataset": "synthetic_vi/manual",
+      "method": "hybrid",
+      "spearman_global": 0.8381
+    },
+    {
+      "tokenizer": "syllable_bigram",
+      "dataset": "real_vi",
+      "method": "bm25",
+      "ndcg@3": 0.8068,
+      "p@1": 0.8571,
+      "mrr": 0.9031,
+      "spearman": 0.6776
+    },
+    {
+      "tokenizer": "syllable_bigram",
+      "dataset": "real_vi",
+      "method": "hybrid",
+      "ndcg@3": 0.8099,
+      "p@1": 0.8571,
+      "mrr": 0.9107,
+      "spearman": 0.7638
+    },
+    {
+      "tokenizer": "syllable_bigram",
+      "vocab_jd": 87809,
+      "ms_per_text": 0.13
+    },
+    {
+      "tokenizer": "underthesea",
+      "dataset": "synthetic_vi/test",
+      "method": "bm25",
+      "ndcg@3": 0.7865,
+      "p@1": 0.7151,
+      "mrr": 0.7457,
+      "spearman": 0.5093
+    },
+    {
+      "tokenizer": "underthesea",
+      "dataset": "synthetic_vi/test",
+      "method": "hybrid",
+      "ndcg@3": 0.8091,
+      "p@1": 0.755,
+      "mrr": 0.7679,
+      "spearman": 0.5556
+    },
+    {
+      "tokenizer": "underthesea",
+      "dataset": "synthetic_vi/manual",
+      "method": "bm25",
+      "spearman_global": 0.7784
+    },
+    {
+      "tokenizer": "underthesea",
+      "dataset": "synthetic_vi/manual",
+      "method": "hybrid",
+      "spearman_global": 0.8351
+    },
+    {
+      "tokenizer": "underthesea",
+      "dataset": "real_vi",
+      "method": "bm25",
+      "ndcg@3": 0.775,
+      "p@1": 0.7143,
+      "mrr": 0.8125,
+      "spearman": 0.7119
+    },
+    {
+      "tokenizer": "underthesea",
+      "dataset": "real_vi",
+      "method": "hybrid",
+      "ndcg@3": 0.794,
+      "p@1": 0.7143,
+      "mrr": 0.8393,
+      "spearman": 0.7634
+    },
+    {
+      "tokenizer": "underthesea",
+      "vocab_jd": 9998,
+      "ms_per_text": 68.13
+    }
+  ]
+}

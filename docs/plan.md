@@ -12,7 +12,7 @@ File này đối chiếu từng mục của đề cương với mã nguồn. Tr�
 | Ẩn danh trước khi xử lý và trước khi gửi LLM | `tdai.anonymize.anonymize_cv` (backend che thêm họ tên chủ tài khoản) | ✅ |
 | Trích xuất theo quy tắc (phương pháp cơ sở) | `tdai.parser` | ✅ bản đầu |
 | Trích xuất bằng LLM theo lược đồ JSON cố định **kèm câu trích dẫn**, kiểm tra trích dẫn có trong CV gốc, kiểm tra nhất quán khi chạy lại | `tdai.extract_llm` (lược đồ `SCHEMA`, `verify`, `consistency`), backend tự quay về quy tắc khi LLM lỗi; so sánh: `scripts/eval/eval_extraction.py` | 🟡 xong mã + test (LLM giả); chờ ANTHROPIC_API_KEY để chạy thật → `reports/extraction.json` |
-| So khớp: BM25 | `tdai.retrieval.BM25` (+ underthesea tách từ) | ✅ (`reports/matching.json`) |
+| So khớp: BM25 | `tdai.retrieval.BM25` (+ underthesea tách từ) | ✅ (`reports/matching.json`); so sánh tách từ âm tiết/bigram/underthesea: `reports/tokenizer.json` (giữ âm tiết + bigram) |
 | So khớp: Sentence Transformers | `tdai.embed` | ✅ |
 | So khớp: kết hợp BM25 + ST, xếp hạng bằng thuật toán trên đặc trưng (kỹ năng, kinh nghiệm, học vấn, ngữ nghĩa) | `tdai.retrieval`, `tdai.embed`, `backend/app/services/scoring.py` | ✅ (so sánh: `reports/matching.json`) |
 | Giải thích xếp hạng (kỹ năng khớp/thiếu, học vấn, kinh nghiệm) | `tdai.scoring` (kỹ năng, học vấn, kinh nghiệm, ngữ nghĩa; trọng số hiệu chỉnh trên val: `reports/scoring.json`) | ✅ |

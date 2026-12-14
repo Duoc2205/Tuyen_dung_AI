@@ -120,6 +120,18 @@ Tài khoản ứng viên + CV đã phân tích cho tác vụ gợi ý được t
 | Danh mục, CV của tôi | 466 | 5–7 | 14–16 | 70 |
 | Đăng nhập / đăng ký (bcrypt) | 87 | 290–320 | 370–417 | 418 |
 
+## Tách từ tiếng Việt cho BM25 (`reports/tokenizer.json`, `scripts/eval/eval_tokenizer.py`)
+
+Chỉ mục BM25 dựng trên 1 856 JD của các tập đánh giá (cùng tập cho cả ba cách, để idf so sánh được):
+
+| Cách tách | nDCG@3 BM25 / hybrid (synthetic test) | nDCG@3 BM25 / hybrid (real_vi) | P@1 BM25 (real_vi) | Spearman BM25 / hybrid (manual) | ms/văn bản |
+|---|---|---|---|---|---|
+| Âm tiết đơn | .763 / .797 | **.816 / .830** | .857 | .745 / .838 | 0,16 |
+| Âm tiết + bigram (đang dùng) | .785 / **.809** | .807 / .810 | .857 | **.785 / .838** | 0,13 |
+| Tách từ underthesea | **.787 / .809** | .775 / .794 | .714 | .778 / .835 | 68 |
+
+Bigram âm tiết cho kết quả ngang tách từ underthesea trên synthetic, tốt hơn trên CV thật (chỉ 14 CV nên chênh lệch chưa chắc chắn), nhanh hơn khoảng 500 lần -> giữ âm tiết + bigram; underthesea dùng làm đối chứng.
+
 ## Gợi ý nhóm ngành (`reports/industry.json`, `scripts/eval/eval_industry.py`)
 
 Top-1 / Top-3 accuracy:

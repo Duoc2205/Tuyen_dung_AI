@@ -51,6 +51,7 @@ data/            KHÔNG commit. data/private/ = CV thật + bảng ánh xạ id:
 .venv/Scripts/python.exe -m pytest -q                   # tests/backend cần: docker compose up -d db
 .venv/Scripts/python.exe -X utf8 scripts/data/validate_processed.py   # sau mọi thay đổi dữ liệu
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_matching.py        # so khớp
+.venv/Scripts/python.exe -X utf8 scripts/eval/eval_tokenizer.py       # tách từ BM25: âm tiết vs bigram vs underthesea (~10 phút lần đầu)
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_industry.py        # nhóm ngành
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_parser.py          # trích xuất theo quy tắc
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_extraction.py --limit 50 --runs 2   # quy tắc vs LLM (TỐN PHÍ API, có cache)
