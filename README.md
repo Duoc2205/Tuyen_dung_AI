@@ -105,6 +105,19 @@ Trọng số đặt tay còn kém lọc từ khóa trên CV thật; sau hiệu c
 
 Khởi động một lần (nạp mô hình, từ điển): khoảng 16 giây. Phân tích chạy nền và báo kết quả qua Socket.IO, nên người dùng không phải chờ trên trang.
 
+## Kiểm thử tải (`reports/load/locust_stats.csv`, `tests/load/locustfile.py`)
+
+Bản Docker Compose trên máy dev, 50 người dùng đồng thời (tăng 5 người/giây), 2 phút, 2 585 yêu cầu, **0 lỗi**, khoảng 21,8 yêu cầu/giây.
+Tài khoản ứng viên + CV đã phân tích cho tác vụ gợi ý được tạo bằng `tests/load/prepare_candidate.py`.
+
+| API | Số yêu cầu | Trung vị (ms) | p95 (ms) | Lớn nhất (ms) |
+|---|---|---|---|---|
+| Tìm tin tuyển dụng `/api/jobs?q` | 1 144 | 59 | 79 | 407 |
+| Gợi ý việc làm `/api/match/jobs` (pgvector + chấm điểm) | 426 | 37 | 55 | 157 |
+| Chi tiết tin `/api/jobs/{id}` | 462 | 6 | 13 | 56 |
+| Danh mục, CV của tôi | 466 | 5–7 | 14–16 | 70 |
+| Đăng nhập / đăng ký (bcrypt) | 87 | 290–320 | 370–417 | 418 |
+
 ## Gợi ý nhóm ngành (`reports/industry.json`, `scripts/eval/eval_industry.py`)
 
 Top-1 / Top-3 accuracy:
