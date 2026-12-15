@@ -17,7 +17,8 @@ interface AuthCtx {
 
 const Ctx = createContext<AuthCtx | null>(null)
 
-const EVENTS = ["cv_parsed", "new_application", "application_status"]
+const EVENTS = ["cv_parsed", "new_application", "application_status", "application_withdrawn",
+  "interview_scheduled", "interview_cancelled"]
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
@@ -38,6 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     for (const ev of EVENTS) s.on(ev, (d) => {
       toast(notificationText({ type: ev, data: d }))
       qc.invalidateQueries({ queryKey: ["notifications"] })
+      if (ev.startsWith("interview") || ev === "application_status") qc.invalidateQueries({ queryKey: ["applications"] })
     })
     setSocket(s)
     return () => {

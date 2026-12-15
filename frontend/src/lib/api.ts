@@ -89,6 +89,8 @@ export interface Application {
   score: number | null
   score_breakdown: ScoreBreakdown | null
   note: string | null
+  interview_at: string | null
+  interview_location: string | null
   job_title: string | null
   company_name: string | null
   created_at: string
@@ -115,6 +117,7 @@ export interface RecruiterSummary {
   per_job: { job_id: number; title: string; is_open: boolean; applicants: number; new_7d: number
     by_status: Record<AppStatus, number>; avg_score: number | null; top_score: number | null }[]
   recent: Application[]
+  upcoming_interviews: Application[]
 }
 
 export interface Notification {
@@ -256,6 +259,9 @@ export const api = {
   withdrawApplication: (id: number) => request<void>(`/api/applications/${id}`, { method: "DELETE" }),
   jobApplications: (jobId: number) => request<Application[]>(`/api/applications/job/${jobId}`),
   exportApplicants: (jobId: number) => download(`/api/applications/job/${jobId}/export`, `ung-vien-tin-${jobId}.csv`),
+  scheduleInterview: (id: number, b: { at: string; location: string }) =>
+    request<Application>(`/api/applications/${id}/interview`, { method: "PUT", body: json(b) }),
+  cancelInterview: (id: number) => request<Application>(`/api/applications/${id}/interview`, { method: "DELETE" }),
   updateApplication: (id: number, b: { status?: AppStatus; note?: string }) =>
     request<Application>(`/api/applications/${id}`, { method: "PATCH", body: json(b) }),
   applicantDetail: (id: number) => request<ApplicantDetail>(`/api/applications/${id}/detail`),

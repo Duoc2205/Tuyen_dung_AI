@@ -161,7 +161,8 @@ function AccountMenu() {
 function notificationLink(n: Notification) {
   if (n.type === "cv_parsed") return "/cvs"
   if (n.type === "new_application") return `/recruiter/applications/${n.data.application_id}`
-  if (n.type === "application_status") return "/applications"
+  if (n.type === "application_status" || n.type.startsWith("interview")) return "/applications"
+  if (n.type === "application_withdrawn") return `/recruiter/jobs/${n.data.job_id}`
   return "/"
 }
 

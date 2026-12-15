@@ -63,6 +63,9 @@ export const timeAgo = (iso: string) => {
   return new Date(iso).toLocaleDateString("vi-VN")
 }
 
+export const fmtDateTime = (iso: string) =>
+  new Date(iso).toLocaleString("vi-VN", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })
+
 export const pct = (x: number | null | undefined) => `${Math.round((x ?? 0) * 100)}%`
 
 // tên thành phần điểm (tdai.scoring)
@@ -75,6 +78,9 @@ export function notificationText(n: { type: string; data: Record<string, unknown
   if (n.type === "cv_parsed") return d.status === "done" ? "CV của bạn đã phân tích xong" : `Phân tích CV lỗi: ${d.error ?? ""}`
   if (n.type === "new_application") return `Ứng viên mới ứng tuyển “${d.job_title ?? "tin tuyển dụng"}” (phù hợp ${Math.round(Number(d.score ?? 0) * 100)}%)`
   if (n.type === "application_withdrawn") return `Một ứng viên đã rút hồ sơ khỏi “${d.job_title ?? "tin tuyển dụng"}”`
+  if (n.type === "interview_scheduled")
+    return `${d.rescheduled ? "Lịch phỏng vấn đã đổi" : "Bạn được mời phỏng vấn"} “${d.job_title ?? ""}”: ${fmtDateTime(String(d.at))} · ${d.location ?? ""}`
+  if (n.type === "interview_cancelled") return `Lịch phỏng vấn “${d.job_title ?? ""}” đã bị hủy`
   if (n.type === "application_status") return `Hồ sơ “${d.job_title ?? ""}” chuyển sang: ${STATUS_LABEL[String(d.status)] ?? d.status}`
   return n.type
 }

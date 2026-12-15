@@ -106,9 +106,16 @@ class ApplicationOut(ORM):
     score: float | None
     score_breakdown: dict | None
     note: str | None
+    interview_at: datetime | None = None
+    interview_location: str | None = None
     job_title: str | None = None
     company_name: str | None = None
     created_at: datetime
+
+
+class InterviewIn(BaseModel):
+    at: datetime
+    location: str = Field(min_length=1, max_length=500)
 
 
 class ApplicationUpdate(BaseModel):

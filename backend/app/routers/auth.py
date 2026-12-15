@@ -104,7 +104,8 @@ def export_my_data(user: User = Depends(current_user), db: Session = Depends(get
                         "category_suggestions": c.category_suggestions} for c in cvs]
         apps = db.scalars(select(Application).where(Application.candidate_id == user.id)).all()
         data["applications"] = [{"job_title": a.job_title, "company": a.company_name, "status": a.status.value,
-                                 "score": a.score, "applied_at": _iso(a.created_at)} for a in apps]
+                                 "score": a.score, "applied_at": _iso(a.created_at),
+                                 "interview_at": _iso(a.interview_at), "interview_location": a.interview_location} for a in apps]
         msgs = db.scalars(select(ChatMessage).where(ChatMessage.user_id == user.id).order_by(ChatMessage.id)).all()
         data["chat_messages"] = [{"cv_id": m.cv_id, "role": m.role, "content": m.content, "at": _iso(m.created_at)} for m in msgs]
     notes = db.scalars(select(Notification).where(Notification.user_id == user.id).order_by(Notification.id)).all()

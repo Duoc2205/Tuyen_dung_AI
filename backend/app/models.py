@@ -117,6 +117,8 @@ class Application(TimestampMixin, Base):
     score: Mapped[float | None] = mapped_column(Float)
     score_breakdown: Mapped[dict | None] = mapped_column(JSON)  # điểm từng đặc trưng + kỹ năng khớp/thiếu
     note: Mapped[str | None] = mapped_column(Text)              # ghi chú của nhà tuyển dụng
+    interview_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # lịch phỏng vấn (NTD hẹn)
+    interview_location: Mapped[str | None] = mapped_column(String(500))             # địa chỉ hoặc link họp trực tuyến
     job: Mapped[Job] = relationship(lazy="joined")
 
     @property

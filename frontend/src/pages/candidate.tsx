@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
-  ArrowLeft, Bookmark, Bot, BriefcaseBusiness, CalendarDays, FileText, FileUp, Lightbulb, Search, Send, SlidersHorizontal, Sparkles, Target, Trash2, Undo2,
+  ArrowLeft, Bookmark, Bot, BriefcaseBusiness, CalendarClock, CalendarDays, MapPin, FileText, FileUp, Lightbulb, Search, Send, SlidersHorizontal, Sparkles, Target, Trash2, Undo2,
 } from "lucide-react"
 import { useEffect, useRef, useState, type DragEvent } from "react"
 import { openChat } from "@/components/ChatWidget"
@@ -20,7 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { api, type CV, type Job, type JobQuery, type ParsedCV, type ScoreBreakdown } from "@/lib/api"
 import { useAuth } from "@/lib/auth"
-import { EDU_LABEL, PARSE_LABEL, categoryName, months, pct, timeAgo } from "@/lib/labels"
+import { EDU_LABEL, PARSE_LABEL, categoryName, fmtDateTime, months, pct, timeAgo } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 
 const latestDoneCV = (cvs?: CV[]) => cvs?.find((c) => c.parse_status === "done")
@@ -32,6 +32,8 @@ export function CandidateDashboard() {
   const apps = useQuery({ queryKey: ["applications"], queryFn: api.myApplications })
   const cv = latestDoneCV(cvs.data)
   const recs = useQuery({ queryKey: ["match", cv?.id, 5], queryFn: () => api.matchJobs(cv!.id, 5), enabled: !!cv })
+  const upcoming = (apps.data ?? []).filter((a) => a.status === "interview" && a.interview_at && new Date(a.interview_at) > new Date())
+    .sort((a, b) => a.interview_at!.localeCompare(b.interview_at!))
   const count = (s: string[]) => apps.data?.filter((a) => s.includes(a.status)).length ?? 0
   return (
     <>
@@ -42,6 +44,13 @@ export function CandidateDashboard() {
         <StatCard icon={CalendarDays} label="Mời phỏng vấn" value={count(["interview"])} tone="amber" />
         <StatCard icon={Target} label="Đã nhận / mời nhận việc" value={count(["offered", "hired"])} tone="green" />
       </div>
+      {upcoming.map((a) => (
+        <Link key={a.id} to="/applications"
+          className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm hover:bg-amber-100 dark:border-amber-900 dark:bg-amber-950/40">
+          <CalendarClock className="size-5 shrink-0 text-amber-600" />
+          <span>Lịch phỏng vấn <b>{a.job_title}</b>: {fmtDateTime(a.interview_at!)} · {a.interview_location}</span>
+        </Link>
+      ))}
       {!cvs.isLoading && !cv ? (
         <EmptyState icon={FileUp} title="Bắt đầu bằng việc tải CV của bạn"
           description="Hệ thống sẽ ẩn danh, trích xuất kỹ năng/kinh nghiệm và gợi ý việc làm phù hợp kèm giải thích."
@@ -601,7 +610,19 @@ export function ApplicationsPage() {
                     <div className="text-xs text-muted-foreground">{a.company_name ?? "VietJobs"}</div>
                   </TableCell>
                   <TableCell><ScoreRing value={a.score} size={36} stroke={4} /></TableCell>
-                  <TableCell><StatusBadge status={a.status} /></TableCell>
+                  <TableCell>
+                    <StatusBadge status={a.status} />
+                    {a.interview_at && a.status === "interview" && (
+                      <div className="mt-1.5 grid gap-0.5 text-xs">
+                        <span className="flex items-center gap-1 font-medium"><CalendarClock className="size-3.5" />{fmtDateTime(a.interview_at)}</span>
+                        <span className="flex max-w-64 items-start gap-1 break-all text-muted-foreground"><MapPin className="mt-0.5 size-3.5 shrink-0" />
+                          {/^https?:\/\//.test(a.interview_location ?? "")
+                            ? <a href={a.interview_location!} target="_blank" rel="noreferrer" className="text-primary hover:underline">{a.interview_location}</a>
+                            : a.interview_location}
+                        </span>
+                      </div>
+                    )}
+                  </TableCell>
                   <TableCell className="text-muted-foreground">{new Date(a.created_at).toLocaleDateString("vi-VN")}</TableCell>
                   <TableCell className="pr-4 text-right">
                     {a.status !== "hired" && (

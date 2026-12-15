@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
-  ArrowLeft, BriefcaseBusiness, CalendarDays, Download, EyeOff, Info, KanbanSquare, List, Mail, Pencil, Plus, Trophy, UserRound, Users,
+  ArrowLeft, BriefcaseBusiness, CalendarClock, CalendarDays, Download, MapPin, EyeOff, Info, KanbanSquare, List, Mail, Pencil, Plus, Trophy, UserRound, Users,
 } from "lucide-react"
 import { useEffect, useState, type FormEvent } from "react"
 import { Link, useParams } from "react-router-dom"
@@ -20,7 +20,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { api, type AppStatus, type Application, type Job, type JobInput } from "@/lib/api"
 import { useAuth } from "@/lib/auth"
 import {
-  EDU_LABEL, PART_LABEL, STATUS_LABEL, STATUS_ORDER, categoryName, months, pct, salary, timeAgo,
+  EDU_LABEL, PART_LABEL, STATUS_LABEL, STATUS_ORDER, categoryName, fmtDateTime, months, pct, salary, timeAgo,
 } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 
@@ -95,6 +95,20 @@ export function RecruiterDashboard() {
                 <span className="truncate text-xs text-muted-foreground">{a.job_title} · {timeAgo(a.created_at)}</span>
               </div>
               <StatusBadge status={a.status} />
+            </Link>
+          ))}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader><CardTitle className="flex items-center gap-2"><CalendarClock className="size-4" />Lịch phỏng vấn sắp tới</CardTitle></CardHeader>
+        <CardContent className="grid gap-1">
+          {d?.upcoming_interviews.length === 0 && <p className="text-sm text-muted-foreground">Chưa có lịch hẹn nào.</p>}
+          {d?.upcoming_interviews.map((a) => (
+            <Link key={a.id} to={`/recruiter/applications/${a.id}`} className="flex items-center gap-3 rounded-lg p-2 hover:bg-muted">
+              <div className="grid min-w-0 flex-1">
+                <span className="truncate text-sm font-medium">{fmtDateTime(a.interview_at!)}</span>
+                <span className="truncate text-xs text-muted-foreground">{a.job_title} · {a.interview_location}</span>
+              </div>
             </Link>
           ))}
         </CardContent>
@@ -319,6 +333,76 @@ function Board({ apps, onMove }: { apps: Application[]; onMove: (id: number, s: 
   )
 }
 
+// ---------------- Lịch phỏng vấn của một hồ sơ ----------------
+// ISO -> giá trị cho <input type="datetime-local"> theo giờ máy người dùng
+const toLocalInput = (iso: string) => {
+  const t = new Date(iso)
+  return new Date(t.getTime() - t.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+}
+
+function InterviewCard({ app }: { app: Application }) {
+  const qc = useQueryClient()
+  const [open, setOpen] = useState(false)
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["applicant", app.id] })
+    qc.invalidateQueries({ queryKey: ["recruiter-summary"] })
+  }
+  const save = useMutation({
+    mutationFn: (b: { at: string; location: string }) => api.scheduleInterview(app.id, b),
+    onSuccess: () => { toast.success("Đã gửi lịch phỏng vấn cho ứng viên"); setOpen(false); refresh() },
+    onError: (e) => toast.error(e.message),
+  })
+  const cancel = useMutation({
+    mutationFn: () => api.cancelInterview(app.id),
+    onSuccess: () => { toast.success("Đã hủy lịch phỏng vấn"); refresh() },
+    onError: (e) => toast.error(e.message),
+  })
+  const closed = ["rejected", "hired", "offered"].includes(app.status)
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>
+    save.mutate({ at: new Date(f.at).toISOString(), location: f.location })
+  }
+  return (
+    <Card>
+      <CardHeader><CardTitle className="flex items-center gap-2"><CalendarClock className="size-4" />Lịch phỏng vấn</CardTitle></CardHeader>
+      <CardContent className="grid gap-3 text-sm">
+        {app.interview_at ? (
+          <div className="grid gap-1">
+            <span className="font-medium">{fmtDateTime(app.interview_at)}</span>
+            <span className="flex items-start gap-1 break-all text-muted-foreground"><MapPin className="mt-0.5 size-3.5 shrink-0" />{app.interview_location}</span>
+          </div>
+        ) : <p className="text-muted-foreground">{closed ? "Hồ sơ đã qua vòng phỏng vấn." : "Chưa hẹn lịch. Hẹn lịch sẽ chuyển hồ sơ sang “Phỏng vấn” và báo cho ứng viên."}</p>}
+        {!closed && (
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={() => setOpen(true)}>{app.interview_at ? "Đổi lịch" : "Hẹn phỏng vấn"}</Button>
+            {app.interview_at && <Button size="sm" variant="outline" disabled={cancel.isPending} onClick={() => cancel.mutate()}>Hủy lịch</Button>}
+          </div>
+        )}
+      </CardContent>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>{app.interview_at ? "Đổi lịch phỏng vấn" : "Hẹn phỏng vấn"}</DialogTitle></DialogHeader>
+          <form className="grid gap-4" onSubmit={submit}>
+            <div className="grid gap-2">
+              <Label htmlFor="iv_at">Thời gian</Label>
+              <Input id="iv_at" name="at" type="datetime-local" required min={toLocalInput(new Date().toISOString())}
+                defaultValue={app.interview_at ? toLocalInput(app.interview_at) : ""} />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="iv_loc">Địa điểm hoặc link họp trực tuyến</Label>
+              <Input id="iv_loc" name="location" required maxLength={500} placeholder="VD: Tầng 5, 12 Lê Lợi, Q.1 hoặc https://meet…"
+                defaultValue={app.interview_location ?? ""} />
+            </div>
+            <p className="text-xs text-muted-foreground">Ứng viên nhận thông báo ngay và thấy lịch trong mục “Việc đã ứng tuyển”.</p>
+            <Button type="submit" disabled={save.isPending}>Gửi lịch hẹn</Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </Card>
+  )
+}
+
 // ---------------- Hồ sơ chi tiết một ứng viên ----------------
 export function ApplicantDetailPage() {
   const id = Number(useParams().id)
@@ -404,6 +488,7 @@ export function ApplicantDetailPage() {
               )}
             </CardContent>
           </Card>
+          <InterviewCard app={a} />
           <Card>
             <CardHeader><CardTitle>Thông tin trích xuất</CardTitle>
               <CardDescription>{d.data.parse_method === "llm" ? "Trích xuất bằng AI, mỗi thông tin có trích dẫn từ CV" : "Trích xuất bằng bộ quy tắc"}</CardDescription></CardHeader>

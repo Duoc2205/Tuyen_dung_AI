@@ -335,3 +335,37 @@ def test_tc25_saved_jobs(w):
     assert c.get("/api/jobs/saved", headers=h).json() == []
     c.put(f"/api/jobs/{w['job']}/save", headers=h)
     assert c.request("DELETE", "/api/auth/me", json={"password": "Passw0rd!"}, headers=h).status_code == 204
+
+
+def test_tc26_interview_schedule(w):
+    """TC26: NTD hẹn lịch phỏng vấn -> hồ sơ sang "Phỏng vấn", ứng viên thấy giờ/địa điểm và nhận thông báo;
+    dời lịch, hủy lịch; không hẹn giờ quá khứ, không hẹn cho hồ sơ đã từ chối, NTD công ty khác không hẹn được."""
+    from datetime import datetime, timedelta, timezone
+    from test_api import _register
+    c = w["c"]
+    h = _register(c, "tc_interview@example.com", "candidate")
+    with open(CV_FILE, "rb") as f:
+        cv = c.post("/api/cvs", files={"file": ("cv.pdf", f, "application/pdf")}, headers=h).json()["id"]
+    app = c.post("/api/applications", json={"job_id": w["job"], "cv_id": cv}, headers=h).json()["id"]
+    at = (datetime.now(timezone.utc) + timedelta(days=2)).replace(microsecond=0)
+    body = {"at": at.isoformat(), "location": "Phòng họp tầng 3"}
+    assert c.put(f"/api/applications/{app}/interview", json=body, headers=w["rec2"]).status_code == 404
+    past = {"at": (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat(), "location": "x"}
+    assert c.put(f"/api/applications/{app}/interview", json=past, headers=w["rec"]).status_code == 422
+    r = c.put(f"/api/applications/{app}/interview", json=body, headers=w["rec"])
+    assert r.status_code == 200 and r.json()["status"] == "interview"
+    mine = next(a for a in c.get("/api/applications/mine", headers=h).json() if a["id"] == app)
+    assert datetime.fromisoformat(mine["interview_at"]) == at and mine["interview_location"] == "Phòng họp tầng 3"
+    notes = c.get("/api/notifications", headers=h).json()["items"]
+    assert any(n["type"] == "interview_scheduled" and n["data"]["location"] == "Phòng họp tầng 3" for n in notes)
+    up = c.get("/api/applications/recruiter/summary", headers=w["rec"]).json()["upcoming_interviews"]
+    assert app in [a["id"] for a in up]
+    body["location"] = "https://meet.example.com/abc"
+    c.put(f"/api/applications/{app}/interview", json=body, headers=w["rec"])
+    assert any(n["type"] == "interview_scheduled" and n["data"]["rescheduled"]
+               for n in c.get("/api/notifications", headers=h).json()["items"])
+    r = c.delete(f"/api/applications/{app}/interview", headers=w["rec"])
+    assert r.status_code == 200 and r.json()["interview_at"] is None and r.json()["status"] == "interview"
+    assert c.delete(f"/api/applications/{app}/interview", headers=w["rec"]).status_code == 404
+    c.patch(f"/api/applications/{app}", json={"status": "rejected"}, headers=w["rec"])
+    assert c.put(f"/api/applications/{app}/interview", json=body, headers=w["rec"]).status_code == 409

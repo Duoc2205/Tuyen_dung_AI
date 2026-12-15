@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from ..db import get_db
 from ..models import CV, Application, AppStatus, Job, ParseStatus, Role, User
 from ..realtime import notify
-from ..schemas import ApplicationOut, ApplicationUpdate, ApplyIn, JobOut
+from ..schemas import ApplicationOut, ApplicationUpdate, ApplyIn, InterviewIn, JobOut
 from ..security import require
 from ..services.scoring import score_application
 
@@ -83,6 +83,9 @@ def recruiter_summary(user: User = Depends(require(Role.recruiter)), db: Session
             "new_7d": sum(x.created_at >= week for x in apps),
             "by_status": {s.value: sum(x.status == s for x in apps) for s in AppStatus},
             "per_job": per_job,
+            "upcoming_interviews": [ApplicationOut.model_validate(x).model_dump(mode="json") for x in
+                                    sorted((x for x in apps if x.interview_at and x.interview_at >= datetime.now(timezone.utc)
+                                            and x.status == AppStatus.interview), key=lambda x: x.interview_at)[:8]],
             "recent": [ApplicationOut.model_validate(x).model_dump(mode="json") for x in apps[:8]]}
 
 
@@ -161,6 +164,46 @@ async def withdraw(app_id: int, user: User = Depends(require(Role.candidate)), d
     db.commit()
     if recruiter_id:
         await notify(recruiter_id, "application_withdrawn", {"job_id": job_id, "job_title": title})
+
+
+def _recruiter_app(app_id: int, user: User, db: Session) -> tuple[Application, Job]:
+    app = db.get(Application, app_id)
+    job = db.get(Job, app.job_id) if app else None
+    if not app or not job or job.company_id != user.company_id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Không tìm thấy hồ sơ ứng tuyển")
+    return app, job
+
+
+@router.put("/{app_id}/interview", response_model=ApplicationOut)
+async def schedule_interview(app_id: int, body: InterviewIn, user: User = Depends(require(Role.recruiter)),
+                             db: Session = Depends(get_db)):
+    """Hẹn (hoặc dời) lịch phỏng vấn: chuyển hồ sơ sang "Phỏng vấn" và báo ngay cho ứng viên.
+    Không hẹn cho hồ sơ đã từ chối/đã tuyển/đã gửi đề nghị."""
+    app, job = _recruiter_app(app_id, user, db)
+    if app.status in (AppStatus.rejected, AppStatus.hired, AppStatus.offered):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Hồ sơ đã qua vòng phỏng vấn hoặc đã bị từ chối")
+    at = body.at if body.at.tzinfo else body.at.replace(tzinfo=timezone.utc)
+    if at <= datetime.now(timezone.utc):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Thời gian phỏng vấn phải ở tương lai")
+    rescheduled = app.interview_at is not None
+    app.interview_at, app.interview_location, app.status = at, body.location.strip(), AppStatus.interview
+    db.commit()
+    await notify(app.candidate_id, "interview_scheduled",
+                 {"application_id": app.id, "job_id": job.id, "job_title": job.title, "at": at.isoformat(),
+                  "location": app.interview_location, "rescheduled": rescheduled})
+    return app
+
+
+@router.delete("/{app_id}/interview", response_model=ApplicationOut)
+async def cancel_interview(app_id: int, user: User = Depends(require(Role.recruiter)), db: Session = Depends(get_db)):
+    """Hủy lịch hẹn (trạng thái hồ sơ giữ nguyên), báo cho ứng viên."""
+    app, job = _recruiter_app(app_id, user, db)
+    if app.interview_at is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Hồ sơ chưa có lịch phỏng vấn")
+    app.interview_at = app.interview_location = None
+    db.commit()
+    await notify(app.candidate_id, "interview_cancelled", {"application_id": app.id, "job_id": job.id, "job_title": job.title})
+    return app
 
 
 @router.patch("/{app_id}", response_model=ApplicationOut)
