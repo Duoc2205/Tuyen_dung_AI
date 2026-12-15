@@ -1,18 +1,33 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import type { ReactNode } from "react"
+import { lazy, type ReactNode } from "react"
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom"
 
 import Layout from "@/components/Layout"
 import { Toaster } from "@/components/ui/sonner"
 import type { Role } from "@/lib/api"
 import { AuthProvider, useAuth } from "@/lib/auth"
-import { AdminCategories, AdminDashboard, AdminJobs, AdminUsers } from "@/pages/admin"
 import { HOME, LoginPage, RegisterPage } from "@/pages/Auth"
-import { ApplicationsPage, CandidateDashboard, CVsPage, JobDetailPage, JobsPage } from "@/pages/candidate"
-import { ChatPage } from "@/pages/chat"
 import { HomePage } from "@/pages/home"
-import { ProfilePage } from "@/pages/profile"
-import { ApplicantDetailPage, ApplicantsPage, MyJobsPage, RecruiterDashboard } from "@/pages/recruiter"
+
+// Tách mã theo phân hệ: trang chủ/đăng nhập tải ngay, các phân hệ (kèm Recharts) tải khi mở
+const candidate = () => import("@/pages/candidate")
+const recruiter = () => import("@/pages/recruiter")
+const admin = () => import("@/pages/admin")
+const JobsPage = lazy(() => candidate().then((m) => ({ default: m.JobsPage })))
+const JobDetailPage = lazy(() => candidate().then((m) => ({ default: m.JobDetailPage })))
+const CandidateDashboard = lazy(() => candidate().then((m) => ({ default: m.CandidateDashboard })))
+const CVsPage = lazy(() => candidate().then((m) => ({ default: m.CVsPage })))
+const ApplicationsPage = lazy(() => candidate().then((m) => ({ default: m.ApplicationsPage })))
+const ChatPage = lazy(() => import("@/pages/chat").then((m) => ({ default: m.ChatPage })))
+const ProfilePage = lazy(() => import("@/pages/profile").then((m) => ({ default: m.ProfilePage })))
+const RecruiterDashboard = lazy(() => recruiter().then((m) => ({ default: m.RecruiterDashboard })))
+const MyJobsPage = lazy(() => recruiter().then((m) => ({ default: m.MyJobsPage })))
+const ApplicantsPage = lazy(() => recruiter().then((m) => ({ default: m.ApplicantsPage })))
+const ApplicantDetailPage = lazy(() => recruiter().then((m) => ({ default: m.ApplicantDetailPage })))
+const AdminDashboard = lazy(() => admin().then((m) => ({ default: m.AdminDashboard })))
+const AdminUsers = lazy(() => admin().then((m) => ({ default: m.AdminUsers })))
+const AdminJobs = lazy(() => admin().then((m) => ({ default: m.AdminJobs })))
+const AdminCategories = lazy(() => admin().then((m) => ({ default: m.AdminCategories })))
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } })
 

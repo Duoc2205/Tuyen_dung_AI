@@ -5,9 +5,10 @@ import {
   Bell, Bot, BriefcaseBusiness, ChartColumn, CheckCheck, FileText, LayoutDashboard, LogOut, Menu, Search, Send, Sparkles,
   Tags, UserRound, Users, X,
 } from "lucide-react"
-import { useState } from "react"
+import { Suspense, useState } from "react"
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom"
 
+import { Loading } from "@/components/common"
 import { Button, buttonVariants } from "@/components/ui/button"
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -69,7 +70,7 @@ function PublicShell() {
           </div>
         </div>
       </header>
-      <main><Outlet /></main>
+      <main><Suspense fallback={<Loading />}><Outlet /></Suspense></main>
       <footer className="border-t bg-background">
         <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 px-4 py-6 text-sm text-muted-foreground">
           <span>© {new Date().getFullYear()} Hệ thống tuyển dụng thông minh ứng dụng AI — đồ án tốt nghiệp, Trường Đại học Đại Nam</span>
@@ -125,7 +126,7 @@ function AppShell() {
             <AccountMenu />
           </div>
         </header>
-        <main className="mx-auto grid max-w-6xl gap-6 px-4 py-6 md:px-8"><Outlet /></main>
+        <main className="mx-auto grid max-w-6xl gap-6 px-4 py-6 md:px-8"><Suspense fallback={<Loading />}><Outlet /></Suspense></main>
       </div>
     </div>
   )
