@@ -22,7 +22,7 @@ MODULE = {"tc01": "Xác thực", "tc02": "Xác thực", "tc03": "Xác thực", "
           "tc06": "Ứng viên", "tc07": "Ứng viên", "tc08": "Phân quyền", "tc09": "Nhà tuyển dụng",
           "tc10": "Nhà tuyển dụng", "tc11": "Nhà tuyển dụng", "tc12": "Nhà tuyển dụng", "tc13": "Quản trị",
           "tc14": "Quản trị", "tc15": "Quản trị", "tc16": "Nhà tuyển dụng", "tc17": "Ứng viên", "tc18": "Nhà tuyển dụng", "tc19": "Thông báo",
-          "tc20": "Hồ sơ cá nhân", "tc21": "Quản trị"}
+          "tc20": "Hồ sơ cá nhân", "tc22": "Nhà tuyển dụng", "tc21": "Quản trị"}
 
 
 def docstrings():

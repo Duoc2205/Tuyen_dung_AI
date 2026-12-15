@@ -117,6 +117,7 @@ export function AdminUsers() {
   const { user: me } = useAuth()
   const [q, setQ] = useState("")
   const [role, setRole] = useState<Role | "all">("all")
+  const [page, setPage] = useState(1)
   const users = useQuery({ queryKey: ["users"], queryFn: api.users })
   const toggle = useMutation({
     mutationFn: ({ id, active }: { id: number; active: boolean }) => api.setUserActive(id, active),
@@ -124,7 +125,10 @@ export function AdminUsers() {
     onError: (e) => toast.error(e.message),
   })
   const list = users.data?.filter((u) => (role === "all" || u.role === role)
-    && (!q || `${u.full_name} ${u.email}`.toLowerCase().includes(q.toLowerCase())))
+    && (!q || `${u.full_name} ${u.email}`.toLowerCase().includes(q.toLowerCase()))) ?? []
+  const PER = 20
+  const pages = Math.max(1, Math.ceil(list.length / PER))
+  const cur = Math.min(page, pages)
   return (
     <>
       <PageHeader title="Người dùng" description="Khóa tài khoản vi phạm; tài khoản bị khóa không đăng nhập được và phiên cũ mất hiệu lực." />
@@ -132,9 +136,9 @@ export function AdminUsers() {
         <div className="flex flex-wrap gap-2 border-b p-3">
           <div className="relative min-w-60 flex-1">
             <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input className="pl-9" placeholder="Tìm theo họ tên, email…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <Input className="pl-9" placeholder="Tìm theo họ tên, email…" value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }} />
           </div>
-          <Select items={{ all: "Tất cả vai trò", ...ROLE_LABEL }} value={role} onValueChange={(v) => setRole((v ?? "all") as Role | "all")}>
+          <Select items={{ all: "Tất cả vai trò", ...ROLE_LABEL }} value={role} onValueChange={(v) => { setRole((v ?? "all") as Role | "all"); setPage(1) }}>
             <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Tất cả vai trò</SelectItem>
@@ -147,7 +151,7 @@ export function AdminUsers() {
             <TableRow><TableHead className="pl-4">Họ tên</TableHead><TableHead>Email</TableHead><TableHead>Vai trò</TableHead><TableHead>Ngày tạo</TableHead><TableHead>Trạng thái</TableHead><TableHead /></TableRow>
           </TableHeader>
           <TableBody>
-            {list?.map((u) => (
+            {list.slice((cur - 1) * PER, cur * PER).map((u) => (
               <TableRow key={u.id}>
                 <TableCell className="pl-4 font-medium">{u.full_name}</TableCell>
                 <TableCell>{u.email}</TableCell>
@@ -165,7 +169,17 @@ export function AdminUsers() {
             ))}
           </TableBody>
         </Table>
-        {list?.length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">Không có người dùng phù hợp.</p>}
+        {users.isSuccess && list.length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">Không có người dùng phù hợp.</p>}
+        {list.length > 0 && (
+          <div className="flex items-center justify-between gap-2 border-t px-4 py-3 text-sm text-muted-foreground">
+            <span>{list.length} người dùng</span>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" disabled={cur <= 1} onClick={() => setPage(cur - 1)}>Trước</Button>
+              <span className="tabular-nums">Trang {cur}/{pages}</span>
+              <Button variant="outline" size="sm" disabled={cur >= pages} onClick={() => setPage(cur + 1)}>Sau</Button>
+            </div>
+          </div>
+        )}
       </Card>
     </>
   )

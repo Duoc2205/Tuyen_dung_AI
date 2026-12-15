@@ -1,6 +1,9 @@
+import csv
+import io
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import Response
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -108,6 +111,41 @@ def ranked_for_job(job_id: int, user: User = Depends(require(Role.recruiter)), d
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Không tìm thấy tin tuyển dụng")
     return db.scalars(select(Application).where(Application.job_id == job_id)
                       .order_by(Application.score.desc().nulls_last(), Application.created_at)).all()
+
+
+STATUS_VI = {AppStatus.submitted: "Đã nộp", AppStatus.reviewing: "Đang xem xét", AppStatus.interview: "Phỏng vấn",
+             AppStatus.offered: "Đã mời nhận việc", AppStatus.rejected: "Từ chối", AppStatus.hired: "Đã tuyển"}
+
+
+def _pct(v) -> str:
+    return "" if v is None else f"{round(float(v) * 100)}"
+
+
+@router.get("/job/{job_id}/export")
+def export_job_applicants(job_id: int, user: User = Depends(require(Role.recruiter)), db: Session = Depends(get_db)):
+    """Xuất danh sách ứng viên đã xếp hạng ra CSV (UTF-8 BOM để Excel đọc đúng tiếng Việt).
+    Giữ nguyên quy tắc ẩn danh: họ tên/email chỉ có khi hồ sơ đã ở vòng phỏng vấn trở đi."""
+    apps = ranked_for_job(job_id, user, db)
+    job = db.get(Job, job_id)
+    cands = {u.id: u for u in db.scalars(select(User).where(User.id.in_([a.candidate_id for a in apps])))} if apps else {}
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["Hạng", "Mã hồ sơ", "Ứng viên", "Email", "Trạng thái", "Điểm phù hợp (%)", "Kỹ năng (%)",
+                "Tương đồng ngữ nghĩa (%)", "Học vấn (%)", "Kinh nghiệm (%)", "Kỹ năng khớp", "Kỹ năng thiếu",
+                "Kinh nghiệm (tháng)", "Ngày nộp", "Ghi chú"])
+    for i, a in enumerate(apps, 1):
+        b = a.score_breakdown or {}
+        parts = b.get("parts") or {}
+        cand = cands.get(a.candidate_id)
+        show = a.status in CONTACT_STAGES and cand is not None
+        w.writerow([i, a.id, cand.full_name if show else f"Ứng viên ẩn danh #{a.id}", cand.email if show else "",
+                    STATUS_VI.get(a.status, a.status.value), _pct(a.score), _pct(parts.get("skills")),
+                    _pct(parts.get("semantic")), _pct(parts.get("education")), _pct(parts.get("experience")),
+                    ", ".join(b.get("matched_skills") or []), ", ".join(b.get("missing_skills") or []),
+                    b.get("cv_experience_months") if b.get("cv_experience_months") is not None else "",
+                    a.created_at.strftime("%d/%m/%Y"), a.note or ""])
+    return Response("\ufeff" + buf.getvalue(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="ung-vien-tin-{job.id}.csv"'})
 
 
 @router.patch("/{app_id}", response_model=ApplicationOut)

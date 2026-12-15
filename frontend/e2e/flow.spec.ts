@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import path from "node:path"
 
 import { expect, test, type Page } from "@playwright/test"
@@ -80,6 +80,13 @@ test("luồng tuyển dụng đầy đủ", async ({ page }) => {
     await page.getByRole("row").filter({ hasText: JOB_TITLE }).getByRole("link", { name: "Ứng viên" }).click()
     await expect(page.getByText(/#1 · Ứng viên/)).toBeVisible()
     await expect(page.getByText(/\d+%/).first()).toBeVisible()
+    const dl = page.waitForEvent("download")
+    await page.getByRole("button", { name: "Xuất CSV" }).click()             // xuất danh sách đã xếp hạng
+    const file = await dl
+    expect(file.suggestedFilename()).toMatch(/\.csv$/)
+    const csv = readFileSync(await file.path(), "utf-8")
+    expect(csv).toContain("Ứng viên ẩn danh #")
+    expect(csv).not.toContain(`uv_${run}@example.com`)                         // chưa mời phỏng vấn -> chưa có email
   })
 
   await test.step("hồ sơ chi tiết: ẩn danh khi sàng lọc, hiện liên hệ khi mời phỏng vấn", async () => {

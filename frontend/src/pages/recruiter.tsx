@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
-  ArrowLeft, BriefcaseBusiness, CalendarDays, EyeOff, Info, KanbanSquare, List, Mail, Pencil, Plus, Trophy, UserRound, Users,
+  ArrowLeft, BriefcaseBusiness, CalendarDays, Download, EyeOff, Info, KanbanSquare, List, Mail, Pencil, Plus, Trophy, UserRound, Users,
 } from "lucide-react"
 import { useEffect, useState, type FormEvent } from "react"
 import { Link, useParams } from "react-router-dom"
@@ -242,12 +242,14 @@ export function ApplicantsPage() {
       <Link to="/recruiter/jobs" className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Tin tuyển dụng</Link>
       <PageHeader title={job.data?.title ?? "…"}
         description="Ứng viên xếp theo mức phù hợp do thuật toán tính trên kỹ năng, học vấn, kinh nghiệm, tương đồng nội dung — AI không quyết định tuyển hay loại."
-        actions={
+        actions={<>
+          <Button variant="outline" size="sm" className="h-9" disabled={!apps.data?.length}
+            onClick={() => api.exportApplicants(id).catch((e) => toast.error(e.message))}><Download />Xuất CSV</Button>
           <div className="flex rounded-lg border bg-background p-0.5">
             <Button size="sm" variant={view === "list" ? "secondary" : "ghost"} onClick={() => setView("list")}><List />Danh sách</Button>
             <Button size="sm" variant={view === "board" ? "secondary" : "ghost"} onClick={() => setView("board")}><KanbanSquare />Kanban</Button>
           </div>
-        } />
+        </>} />
       <div className="flex items-start gap-2 rounded-lg border bg-background p-3 text-sm text-muted-foreground">
         <EyeOff className="mt-0.5 size-4 shrink-0" />
         Hồ sơ được ẩn danh khi sàng lọc để giảm thiên kiến. Họ tên và email ứng viên hiện khi bạn chuyển hồ sơ sang “Phỏng vấn”.

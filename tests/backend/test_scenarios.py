@@ -245,3 +245,23 @@ def test_tc21_admin_jobs_categories_timeline(w):
     assert c.delete("/api/admin/categories/tc_nhom_thu", headers=adm).status_code == 204
     s = c.get("/api/admin/stats", params={"days": 7}, headers=adm).json()
     assert len(s["timeline"]) == 7 and sum(d["applications"] for d in s["timeline"]) >= 3
+
+
+def test_tc22_export_ranked_applicants_csv(w):
+    """TC22: NTD xuất danh sách ứng viên đã xếp hạng ra CSV (UTF-8 BOM); vẫn ẩn danh trước vòng phỏng vấn; công ty khác -> 404."""
+    import csv
+    import io
+    c, h = w["c"], w["rec"]
+    job = c.post("/api/jobs", json={**JOB, "title": "Data Engineer"}, headers=h).json()["id"]
+    app_id = c.post("/api/applications", json={"job_id": job, "cv_id": w["cv"]}, headers=w["cand"]).json()["id"]
+    r = c.get(f"/api/applications/job/{job}/export", headers=h)
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
+    assert r.content.startswith("﻿".encode()) and "attachment" in r.headers["content-disposition"]
+    rows = list(csv.DictReader(io.StringIO(r.content.decode("utf-8-sig"))))
+    assert len(rows) == 1 and rows[0]["Hạng"] == "1" and rows[0]["Ứng viên"] == f"Ứng viên ẩn danh #{app_id}"
+    assert rows[0]["Email"] == "" and rows[0]["Điểm phù hợp (%)"].isdigit() and "@" not in r.content.decode("utf-8-sig")
+    c.patch(f"/api/applications/{app_id}", json={"status": "interview"}, headers=h)
+    rows = list(csv.DictReader(io.StringIO(c.get(f"/api/applications/job/{job}/export", headers=h).content.decode("utf-8-sig"))))
+    assert rows[0]["Email"] == "tc_cand1@example.com" and rows[0]["Trạng thái"] == "Phỏng vấn"
+    assert c.get(f"/api/applications/job/{job}/export", headers=w["rec2"]).status_code == 404
+    assert c.get(f"/api/applications/job/{job}/export", headers=w["cand"]).status_code == 403

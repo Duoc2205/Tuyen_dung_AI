@@ -189,6 +189,18 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return (res.status === 204 ? undefined : await res.json()) as T
 }
 
+// Tải file (CSV...) kèm token rồi lưu xuống máy
+async function download(path: string, fallbackName: string) {
+  const token = getToken()
+  const res = await fetch(path, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+  if (!res.ok) throw new ApiError(res.status, `Lỗi ${res.status}`)
+  const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? fallbackName
+  const url = URL.createObjectURL(await res.blob())
+  const a = Object.assign(document.createElement("a"), { href: url, download: name })
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
 const json = (body: unknown) => JSON.stringify(body)
 const qs = (p: object) =>
   new URLSearchParams(Object.entries(p).filter(([, v]) => v !== undefined && v !== "" && v !== null).map(([k, v]) => [k, String(v)]))
@@ -235,6 +247,7 @@ export const api = {
   apply: (job_id: number, cv_id: number) => request<Application>("/api/applications", { method: "POST", body: json({ job_id, cv_id }) }),
   myApplications: () => request<Application[]>("/api/applications/mine"),
   jobApplications: (jobId: number) => request<Application[]>(`/api/applications/job/${jobId}`),
+  exportApplicants: (jobId: number) => download(`/api/applications/job/${jobId}/export`, `ung-vien-tin-${jobId}.csv`),
   updateApplication: (id: number, b: { status?: AppStatus; note?: string }) =>
     request<Application>(`/api/applications/${id}`, { method: "PATCH", body: json(b) }),
   applicantDetail: (id: number) => request<ApplicantDetail>(`/api/applications/${id}/detail`),
