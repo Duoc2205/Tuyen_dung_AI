@@ -3,6 +3,7 @@ import {
   ArrowLeft, Bot, BriefcaseBusiness, CalendarDays, FileText, FileUp, Lightbulb, Search, Send, SlidersHorizontal, Sparkles, Target,
 } from "lucide-react"
 import { useEffect, useRef, useState, type DragEvent } from "react"
+import { openChat } from "@/components/ChatWidget"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
 
@@ -85,7 +86,7 @@ export function CandidateDashboard() {
                 <Bot className="size-6" />
                 <p className="font-medium">Hỏi trợ lý AI về CV của bạn</p>
                 <p className="text-sm text-primary-foreground/80">Vì sao việc làm này được gợi ý? Bạn còn thiếu kỹ năng gì?</p>
-                <Link to="/chat" className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "w-fit")}>Mở trợ lý AI</Link>
+                <Button variant="secondary" size="sm" className="w-fit" onClick={openChat}>Hỏi trợ lý ngay</Button>
               </CardContent>
             </Card>
           </div>

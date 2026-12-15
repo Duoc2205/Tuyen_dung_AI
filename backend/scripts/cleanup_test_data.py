@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.db import SessionLocal  # noqa: E402
 from app.models import CV, Application, ChatMessage, Company, Job, Notification, User  # noqa: E402
 
-PREFIXES = ("load_", "ntd_", "uv_", "uv2_", "uv3_")  # tests/load/*.py, frontend/e2e/flow.spec.ts
+PREFIXES = ("load_", "ntd_", "uv_", "uv2_", "uv3_", "uv4_")  # tests/load/*.py, frontend/e2e/flow.spec.ts
 
 
 def main():

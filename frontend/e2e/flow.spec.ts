@@ -127,3 +127,18 @@ test("quản trị: xem thống kê, khóa và mở khóa tài khoản", async (
   await page.getByRole("row").filter({ hasText: email }).getByRole("button", { name: "Mở khóa" }).click()
   await expect(page.getByRole("row").filter({ hasText: email }).getByText("Hoạt động")).toBeVisible()
 })
+
+test("ứng viên mở trợ lý AI từ nút nổi", async ({ page }) => {
+  await register(page, "candidate", `uv4_${run}@example.com`)
+  await expect(page).toHaveURL(/\/candidate/)
+  await page.getByRole("button", { name: "Mở trợ lý AI" }).click()
+  const chat = page.getByRole("dialog", { name: "Trợ lý AI" })
+  await expect(chat.getByText("Hãy tải lên một CV")).toBeVisible()          // chưa có CV -> hướng dẫn tải lên
+  await chat.getByRole("link", { name: "Tải CV lên" }).click()
+  await expect(page).toHaveURL(/\/cvs/)
+  await expect(chat).toBeHidden()                                          // bấm link -> khung tự đóng
+  await page.getByRole("button", { name: "Mở trợ lý AI" }).click()
+  await chat.getByRole("link", { name: "Mở toàn trang" }).click()
+  await expect(page).toHaveURL(/\/chat$/)
+  await expect(page.getByRole("button", { name: /trợ lý AI/ })).toHaveCount(0) // trang /chat không hiện nút nổi
+})

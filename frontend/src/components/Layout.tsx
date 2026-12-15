@@ -8,6 +8,7 @@ import {
 import { Suspense, useState } from "react"
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom"
 
+import { ChatWidget } from "@/components/ChatWidget"
 import { Loading } from "@/components/common"
 import { Button, buttonVariants } from "@/components/ui/button"
 import {
@@ -126,8 +127,9 @@ function AppShell() {
             <AccountMenu />
           </div>
         </header>
-        <main className="mx-auto grid max-w-6xl gap-6 px-4 py-6 md:px-8"><Suspense fallback={<Loading />}><Outlet /></Suspense></main>
+        <main className={cn("mx-auto grid max-w-6xl gap-6 px-4 py-6 md:px-8", user!.role === "candidate" && "pb-24")}><Suspense fallback={<Loading />}><Outlet /></Suspense></main>
       </div>
+      {user!.role === "candidate" && <ChatWidget />}
     </div>
   )
 }
