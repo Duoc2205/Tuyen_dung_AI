@@ -68,6 +68,11 @@ test("luồng tuyển dụng đầy đủ", async ({ page }) => {
     await page.getByRole("option").first().click()
     await page.getByRole("button", { name: "Gửi hồ sơ" }).click()
     await expect(page.getByText(/Đã ứng tuyển · điểm phù hợp \d+%/)).toBeVisible()
+    await page.locator("div").filter({ hasText: JOB_TITLE }).getByRole("button", { name: "Lưu tin" }).first().click()
+    await page.getByRole("link", { name: "Việc đã lưu" }).click()
+    await expect(page.getByRole("link", { name: JOB_TITLE })).toBeVisible()
+    await page.getByRole("button", { name: "Bỏ lưu tin" }).click()
+    await expect(page.getByText("Bạn chưa lưu tin nào")).toBeVisible()
     await logout(page)
   })
 

@@ -8,7 +8,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import CV, Application, ChatMessage, Company, Notification, Role, User
+from ..models import CV, Application, ChatMessage, Company, Notification, Role, SavedJob, User
 from ..schemas import DeleteAccountIn, PasswordIn, ProfileIn, RegisterIn, TokenOut, UserOut
 from ..security import create_token, current_user, hash_password, verify_password
 
@@ -109,6 +109,8 @@ def export_my_data(user: User = Depends(current_user), db: Session = Depends(get
         data["chat_messages"] = [{"cv_id": m.cv_id, "role": m.role, "content": m.content, "at": _iso(m.created_at)} for m in msgs]
     notes = db.scalars(select(Notification).where(Notification.user_id == user.id).order_by(Notification.id)).all()
     data["notifications"] = [{"type": n.type, "data": n.data, "at": _iso(n.created_at)} for n in notes]
+    saved = db.scalars(select(SavedJob).where(SavedJob.user_id == user.id).order_by(SavedJob.id)).unique().all()
+    data["saved_jobs"] = [{"job_id": r.job_id, "job_title": r.job.title, "at": _iso(r.created_at)} for r in saved]
     return JSONResponse(data, headers={"Content-Disposition": 'attachment; filename="du-lieu-cua-toi.json"'})
 
 
@@ -126,5 +128,6 @@ def delete_account(body: DeleteAccountIn, user: User = Depends(current_user), db
     for cv in db.scalars(select(CV).where(CV.owner_id == user.id)).all():
         remove_cv(db, cv)
     db.execute(delete(Notification).where(Notification.user_id == user.id))
+    db.execute(delete(SavedJob).where(SavedJob.user_id == user.id))
     db.delete(user)
     db.commit()

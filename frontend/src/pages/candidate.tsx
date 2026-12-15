@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
-  ArrowLeft, Bot, BriefcaseBusiness, CalendarDays, FileText, FileUp, Lightbulb, Search, Send, SlidersHorizontal, Sparkles, Target, Trash2, Undo2,
+  ArrowLeft, Bookmark, Bot, BriefcaseBusiness, CalendarDays, FileText, FileUp, Lightbulb, Search, Send, SlidersHorizontal, Sparkles, Target, Trash2, Undo2,
 } from "lucide-react"
 import { useEffect, useRef, useState, type DragEvent } from "react"
 import { openChat } from "@/components/ChatWidget"
@@ -184,7 +184,11 @@ export function JobsPage() {
           {jobs.data?.items.length === 0 && <EmptyState icon={Search} title="Không tìm thấy việc làm phù hợp bộ lọc" description="Thử bỏ bớt điều kiện lọc." />}
           {jobs.data?.items.map((j) => (
             <JobCard key={j.id} job={j}
-              action={user?.role === "candidate" && <Button size="sm" onClick={() => setApplyJob(j)}>Ứng tuyển</Button>} />
+              action={user?.role === "candidate" && (
+                <div className="flex shrink-0 items-center gap-1">
+                  <SaveJobButton job={j} />
+                  <Button size="sm" onClick={() => setApplyJob(j)}>Ứng tuyển</Button>
+                </div>)} />
           ))}
           {pages > 1 && (
             <div className="flex items-center justify-center gap-2 pt-2">
@@ -197,6 +201,63 @@ export function JobsPage() {
       </div>
       <ApplyDialog job={applyJob} onClose={() => setApplyJob(null)} />
     </div>
+  )
+}
+
+// ---------------- Việc đã lưu ----------------
+// Danh sách lưu dùng chung một query ["saved"] cho nút lưu ở mọi nơi.
+function useSavedJobs() {
+  const { user } = useAuth()
+  return useQuery({ queryKey: ["saved"], queryFn: api.savedJobs, enabled: user?.role === "candidate" })
+}
+
+export function SaveJobButton({ job, withLabel }: { job: Job; withLabel?: boolean }) {
+  const qc = useQueryClient()
+  const saved = useSavedJobs()
+  const isSaved = !!saved.data?.some((s) => s.id === job.id)
+  const toggle = useMutation({
+    mutationFn: () => (isSaved ? api.unsaveJob(job.id) : api.saveJob(job.id)),
+    onSuccess: () => {
+      toast.success(isSaved ? "Đã bỏ lưu tin" : "Đã lưu tin — xem lại ở mục Việc đã lưu")
+      qc.invalidateQueries({ queryKey: ["saved"] })
+    },
+    onError: (e) => toast.error(e.message),
+  })
+  const label = isSaved ? "Bỏ lưu tin" : "Lưu tin"
+  return (
+    <Button variant={withLabel ? "outline" : "ghost"} size={withLabel ? "lg" : "icon-sm"} aria-label={label} aria-pressed={isSaved}
+      title={label} disabled={toggle.isPending || saved.isLoading} onClick={() => toggle.mutate()}>
+      <Bookmark className={cn(isSaved && "fill-primary text-primary")} />
+      {withLabel && (isSaved ? "Đã lưu" : "Lưu tin")}
+    </Button>
+  )
+}
+
+export function SavedJobsPage() {
+  const saved = useSavedJobs()
+  const [applyJob, setApplyJob] = useState<Job | null>(null)
+  return (
+    <>
+      <PageHeader title="Việc đã lưu" description="Các tin bạn đánh dấu để xem lại. Lưu tin không gửi hồ sơ cho nhà tuyển dụng." />
+      {saved.isLoading && <Loading />}
+      {saved.data?.length === 0 && (
+        <EmptyState icon={Bookmark} title="Bạn chưa lưu tin nào" description="Bấm biểu tượng dấu trang trên tin tuyển dụng để lưu lại."
+          action={<Link to="/jobs" className={buttonVariants()}>Tìm việc làm</Link>} />
+      )}
+      <div className="grid gap-3">
+        {saved.data?.map((j) => (
+          <JobCard key={j.id} job={j}
+            action={
+              <div className="flex shrink-0 items-center gap-1">
+                <SaveJobButton job={j} />
+                {j.is_open
+                  ? <Button size="sm" onClick={() => setApplyJob(j)}>Ứng tuyển</Button>
+                  : <Badge variant="destructive">Đã đóng</Badge>}
+              </div>} />
+        ))}
+      </div>
+      <ApplyDialog job={applyJob} onClose={() => setApplyJob(null)} />
+    </>
   )
 }
 
@@ -238,9 +299,13 @@ export function JobDetailPage() {
                 {!j.is_open && <Badge variant="destructive">Đã đóng</Badge>}
                 <span className="text-xs text-muted-foreground">Đăng {timeAgo(j.created_at)}</span>
               </div>
-              {user?.role === "candidate" && (applied
-                ? <div className="flex items-center gap-2 text-sm">Bạn đã ứng tuyển · <StatusBadge status={applied.status} /></div>
-                : <Button className="w-fit" size="lg" disabled={!j.is_open} onClick={() => setApplying(true)}>Ứng tuyển ngay</Button>)}
+              {user?.role === "candidate" && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {applied
+                    ? <div className="flex items-center gap-2 text-sm">Bạn đã ứng tuyển · <StatusBadge status={applied.status} /></div>
+                    : <Button size="lg" disabled={!j.is_open} onClick={() => setApplying(true)}>Ứng tuyển ngay</Button>}
+                  <SaveJobButton job={j} withLabel />
+                </div>)}
               {!user && <Link to="/login" className={cn(buttonVariants({ size: "lg" }), "w-fit")}>Đăng nhập để ứng tuyển</Link>}
             </CardContent>
           </Card>

@@ -315,3 +315,23 @@ def test_tc24_export_and_delete_account(w):
     assert c.request("DELETE", "/api/auth/me", json={"password": "Passw0rd!"}, headers=h).status_code == 204
     assert c.post("/api/auth/login", data={"username": "tc_delete_me@example.com", "password": "Passw0rd!"}).status_code == 401
     assert c.get("/api/auth/me", headers=h).status_code == 401
+
+
+def test_tc25_saved_jobs(w):
+    """TC25: ứng viên lưu/bỏ lưu tin (lưu lặp không nhân bản), xem danh sách đã lưu; NTD/khách không dùng được;
+    tin đã lưu có trong dữ liệu tải về và bị xóa theo tài khoản."""
+    from test_api import _register
+    c = w["c"]
+    h = _register(c, "tc_saved@example.com", "candidate")
+    assert c.put(f"/api/jobs/{w['job']}/save", headers=h).status_code == 204
+    assert c.put(f"/api/jobs/{w['job']}/save", headers=h).status_code == 204
+    saved = c.get("/api/jobs/saved", headers=h).json()
+    assert [j["id"] for j in saved] == [w["job"]]
+    assert c.put("/api/jobs/999999/save", headers=h).status_code == 404
+    assert c.put(f"/api/jobs/{w['job']}/save", headers=w["rec2"]).status_code == 403
+    assert c.get("/api/jobs/saved").status_code == 401
+    assert c.get("/api/auth/me/data", headers=h).json()["saved_jobs"][0]["job_id"] == w["job"]
+    assert c.delete(f"/api/jobs/{w['job']}/save", headers=h).status_code == 204
+    assert c.get("/api/jobs/saved", headers=h).json() == []
+    c.put(f"/api/jobs/{w['job']}/save", headers=h)
+    assert c.request("DELETE", "/api/auth/me", json={"password": "Passw0rd!"}, headers=h).status_code == 204

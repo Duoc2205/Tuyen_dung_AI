@@ -1,6 +1,6 @@
 # Kết quả kịch bản kiểm thử chức năng
 
-Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-16T00:01:21. Tổng 31 kịch bản: 31 đạt, 0 không đạt, 0 bỏ qua.
+Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-16T01:14:53. Tổng 32 kịch bản: 32 đạt, 0 không đạt, 0 bỏ qua.
 
 | Mã | Phân hệ | Kịch bản | Công cụ | Kết quả |
 |---|---|---|---|---|
@@ -30,6 +30,7 @@ Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-16T00:01:21. Tổng 31
 | TC22 | Nhà tuyển dụng | NTD xuất danh sách ứng viên đã xếp hạng ra CSV (UTF-8 BOM); vẫn ẩn danh trước vòng phỏng vấn; công ty khác -> 404. | pytest | Đạt |
 | TC23 | Ứng viên | Đăng ký phải đồng ý xử lý dữ liệu (thiếu -> 422); ứng viên rút hồ sơ (NTD nhận thông báo); không xóa được CV đang gắn hồ sơ (409), rút xong thì xóa được, file gốc bị xóa khỏi đĩa; người khác -> 404. | pytest | Đạt |
 | TC24 | Ứng viên | Tải về dữ liệu của tôi (JSON: tài khoản, thời điểm đồng ý, CV, hồ sơ, hội thoại); xóa tài khoản cần đúng mật khẩu, xóa sạch CV/hồ sơ; sau đó không đăng nhập được; NTD không tự xóa được. | pytest | Đạt |
+| TC25 | Ứng viên | Ứng viên lưu/bỏ lưu tin (lưu lặp không nhân bản), xem danh sách đã lưu; NTD/khách không dùng được; tin đã lưu có trong dữ liệu tải về và bị xóa theo tài khoản. | pytest | Đạt |
 | E2E01 | Giao diện (e2e) | Luồng tuyển dụng đầy đủ | playwright | Đạt |
 | E2E02 | Giao diện (e2e) | Phân quyền: ứng viên không vào được trang quản trị | playwright | Đạt |
 | E2E03 | Giao diện (e2e) | Quản trị: xem thống kê, khóa và mở khóa tài khoản | playwright | Đạt |

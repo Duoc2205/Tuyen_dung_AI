@@ -3,7 +3,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import Company, Job, Role, User
+from ..models import Company, Job, Role, SavedJob, User
 from ..schemas import JobIn, JobOut, Page
 from ..security import require
 
@@ -51,6 +51,33 @@ def overview(db: Session = Depends(get_db)):
 @router.get("/mine", response_model=list[JobOut])
 def my_jobs(user: User = Depends(require(Role.recruiter)), db: Session = Depends(get_db)):
     return db.scalars(select(Job).where(Job.company_id == user.company_id).order_by(Job.created_at.desc())).all()
+
+
+@router.get("/saved", response_model=list[JobOut])
+def saved_jobs(user: User = Depends(require(Role.candidate)), db: Session = Depends(get_db)):
+    """Việc làm ứng viên đã lưu, mới lưu trước (gồm cả tin đã đóng để ứng viên biết)."""
+    rows = db.scalars(select(SavedJob).where(SavedJob.user_id == user.id)
+                      .order_by(SavedJob.created_at.desc(), SavedJob.id.desc())).unique().all()
+    return [r.job for r in rows]
+
+
+@router.put("/{job_id}/save", status_code=204)
+def save_job(job_id: int, user: User = Depends(require(Role.candidate)), db: Session = Depends(get_db)):
+    """Lưu tin (gọi lại nhiều lần vẫn chỉ lưu một bản)."""
+    if not db.get(Job, job_id):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Không tìm thấy tin tuyển dụng")
+    if not db.scalar(select(SavedJob.id).where(SavedJob.user_id == user.id, SavedJob.job_id == job_id)):
+        db.add(SavedJob(user_id=user.id, job_id=job_id))
+        db.commit()
+
+
+@router.delete("/{job_id}/save", status_code=204)
+def unsave_job(job_id: int, user: User = Depends(require(Role.candidate)), db: Session = Depends(get_db)):
+    """Bỏ lưu tin."""
+    row = db.scalar(select(SavedJob).where(SavedJob.user_id == user.id, SavedJob.job_id == job_id))
+    if row:
+        db.delete(row)
+        db.commit()
 
 
 @router.get("/{job_id}", response_model=JobOut)

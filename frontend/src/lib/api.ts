@@ -232,6 +232,9 @@ export const api = {
   createJob: (b: JobInput) => request<Job>("/api/jobs", { method: "POST", body: json(b) }),
   updateJob: (id: number, b: JobInput) => request<Job>(`/api/jobs/${id}`, { method: "PUT", body: json(b) }),
   closeJob: (id: number) => request<void>(`/api/jobs/${id}`, { method: "DELETE" }),
+  savedJobs: () => request<Job[]>("/api/jobs/saved"),
+  saveJob: (id: number) => request<void>(`/api/jobs/${id}/save`, { method: "PUT" }),
+  unsaveJob: (id: number) => request<void>(`/api/jobs/${id}/save`, { method: "DELETE" }),
 
   myCVs: () => request<CV[]>("/api/cvs"),
   uploadCV: (file: File) => {
