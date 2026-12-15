@@ -95,7 +95,7 @@ export function RegisterPage() {
     const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>
     setBusy(true)
     try {
-      await api.register({ email: f.email, password: f.password, full_name: f.full_name, role, company_name: f.company_name })
+      await api.register({ email: f.email, password: f.password, full_name: f.full_name, role, company_name: f.company_name, consent: f.consent === "on" })
       const u = await login(f.email, f.password)
       nav(HOME[u.role])
     } catch (err) {
@@ -118,6 +118,13 @@ export function RegisterPage() {
           {role === "recruiter" && <Field id="company_name" label="Tên công ty" />}
           <Field id="email" label="Email" type="email" autoComplete="email" />
           <Field id="password" label="Mật khẩu (tối thiểu 8 ký tự)" type="password" minLength={8} autoComplete="new-password" />
+          <label className="flex items-start gap-2 text-sm text-muted-foreground">
+            <input type="checkbox" name="consent" required className="mt-0.5 size-4 shrink-0 accent-primary" />
+            <span>
+              Tôi đồng ý để hệ thống xử lý dữ liệu cá nhân {role === "candidate" ? "trong CV (được ẩn danh trước khi phân tích bằng AI) " : ""}
+              theo <Link to="/privacy" target="_blank" className="font-medium text-primary hover:underline">Chính sách dữ liệu</Link>.
+            </span>
+          </label>
           <Button type="submit" disabled={busy}>{busy ? "Đang tạo…" : "Đăng ký"}</Button>
           <p className="text-center text-sm text-muted-foreground">
             Đã có tài khoản? <Link className="font-medium text-primary hover:underline" to="/login">Đăng nhập</Link>

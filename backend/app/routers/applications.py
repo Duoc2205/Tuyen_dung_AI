@@ -148,6 +148,21 @@ def export_job_applicants(job_id: int, user: User = Depends(require(Role.recruit
                     headers={"Content-Disposition": f'attachment; filename="ung-vien-tin-{job.id}.csv"'})
 
 
+@router.delete("/{app_id}", status_code=204)
+async def withdraw(app_id: int, user: User = Depends(require(Role.candidate)), db: Session = Depends(get_db)):
+    """Ứng viên rút hồ sơ ứng tuyển (xóa hẳn khỏi hệ thống); không rút được khi đã được tuyển."""
+    app = db.get(Application, app_id)
+    if not app or app.candidate_id != user.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Không tìm thấy hồ sơ ứng tuyển")
+    if app.status == AppStatus.hired:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Hồ sơ đã được tuyển, không thể rút")
+    recruiter_id, job_id, title = app.job.created_by, app.job_id, app.job_title
+    db.delete(app)
+    db.commit()
+    if recruiter_id:
+        await notify(recruiter_id, "application_withdrawn", {"job_id": job_id, "job_title": title})
+
+
 @router.patch("/{app_id}", response_model=ApplicationOut)
 async def update_application(app_id: int, body: ApplicationUpdate, user: User = Depends(require(Role.recruiter)),
                              db: Session = Depends(get_db)):

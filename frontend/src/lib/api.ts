@@ -9,6 +9,7 @@ export interface User {
   is_active: boolean
   company_id: number | null
   created_at: string
+  consent_at?: string | null
 }
 
 export interface Job {
@@ -177,7 +178,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (init.body && !(init.body instanceof FormData) && !(init.body instanceof URLSearchParams))
     headers.set("Content-Type", "application/json")
   const res = await fetch(path, { ...init, headers })
-  if (res.status === 401 && token) {
+  if (res.status === 401 && token && getToken() === token) {   // bỏ qua request cũ trả về sau khi đã đăng xuất/xóa tài khoản
     setToken(null)
     window.location.assign("/login")
   }
@@ -211,13 +212,15 @@ export const api = {
       method: "POST",
       body: new URLSearchParams({ username: email, password }),
     }),
-  register: (b: { email: string; password: string; full_name: string; role: Role; company_name?: string }) =>
+  register: (b: { email: string; password: string; full_name: string; role: Role; company_name?: string; consent: boolean }) =>
     request<User>("/api/auth/register", { method: "POST", body: json(b) }),
   me: () => request<User>("/api/auth/me"),
 
   updateProfile: (b: { full_name: string; company_name?: string; company_description?: string }) =>
     request<User>("/api/auth/me", { method: "PATCH", body: json(b) }),
   company: () => request<{ id: number; name: string; description: string | null } | null>("/api/auth/company"),
+  exportMyData: () => download("/api/auth/me/data", "du-lieu-cua-toi.json"),
+  deleteAccount: (password: string) => request<void>("/api/auth/me", { method: "DELETE", body: json({ password }) }),
   changePassword: (old_password: string, new_password: string) =>
     request<void>("/api/auth/password", { method: "POST", body: json({ old_password, new_password }) }),
 
@@ -236,6 +239,7 @@ export const api = {
     fd.append("file", file)
     return request<CV>("/api/cvs", { method: "POST", body: fd })
   },
+  deleteCV: (id: number) => request<void>(`/api/cvs/${id}`, { method: "DELETE" }),
 
   matchJobs: (cvId: number, k = 10) => request<JobMatch[]>(`/api/match/jobs?cv_id=${cvId}&k=${k}`),
   matchJob: (jobId: number, cvId: number) => request<JobMatch>(`/api/match/job/${jobId}?cv_id=${cvId}`),
@@ -246,6 +250,7 @@ export const api = {
 
   apply: (job_id: number, cv_id: number) => request<Application>("/api/applications", { method: "POST", body: json({ job_id, cv_id }) }),
   myApplications: () => request<Application[]>("/api/applications/mine"),
+  withdrawApplication: (id: number) => request<void>(`/api/applications/${id}`, { method: "DELETE" }),
   jobApplications: (jobId: number) => request<Application[]>(`/api/applications/job/${jobId}`),
   exportApplicants: (jobId: number) => download(`/api/applications/job/${jobId}/export`, `ung-vien-tin-${jobId}.csv`),
   updateApplication: (id: number, b: { status?: AppStatus; note?: string }) =>

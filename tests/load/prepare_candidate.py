@@ -25,7 +25,7 @@ def main():
     email, pw = f"load_cand_{uuid.uuid4().hex[:8]}@example.com", "Passw0rd!"
     with httpx.Client(base_url=a.host, timeout=60) as c:
         c.post("/api/auth/register", json={"email": email, "password": pw, "full_name": "Load Candidate",
-                                           "role": "candidate"}).raise_for_status()
+                                           "role": "candidate", "consent": True}).raise_for_status()
         tok = c.post("/api/auth/login", data={"username": email, "password": pw}).raise_for_status().json()["access_token"]
         h = {"Authorization": f"Bearer {tok}"}
         cv = c.post("/api/cvs", files={"file": (pdf.name, pdf.read_bytes(), "application/pdf")}, headers=h)

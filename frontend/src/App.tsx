@@ -19,6 +19,7 @@ const CandidateDashboard = lazy(() => candidate().then((m) => ({ default: m.Cand
 const CVsPage = lazy(() => candidate().then((m) => ({ default: m.CVsPage })))
 const ApplicationsPage = lazy(() => candidate().then((m) => ({ default: m.ApplicationsPage })))
 const ChatPage = lazy(() => import("@/pages/chat").then((m) => ({ default: m.ChatPage })))
+const PrivacyPage = lazy(() => import("@/pages/privacy").then((m) => ({ default: m.PrivacyPage })))
 const ProfilePage = lazy(() => import("@/pages/profile").then((m) => ({ default: m.ProfilePage })))
 const RecruiterDashboard = lazy(() => recruiter().then((m) => ({ default: m.RecruiterDashboard })))
 const MyJobsPage = lazy(() => recruiter().then((m) => ({ default: m.MyJobsPage })))
@@ -56,6 +57,7 @@ export default function App() {
               <Route index element={<Home />} />
               <Route path="login" element={<LoginPage />} />
               <Route path="register" element={<RegisterPage />} />
+              <Route path="privacy" element={<PrivacyPage />} />
               <Route path="jobs" element={<JobsPage />} />
               <Route path="jobs/:id" element={<JobDetailPage />} />
               <Route path="profile" element={<Guard roles={["candidate", "recruiter", "admin"]}><ProfilePage /></Guard>} />

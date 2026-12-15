@@ -44,6 +44,8 @@ def _process(cv_id: int, owner_name: str) -> tuple[int, dict]:
     db = SessionLocal()
     try:
         cv = db.get(CV, cv_id)
+        if cv is None:                      # CV đã bị chủ sở hữu xóa trước khi kịp xử lý
+            return None, {}
         cv.parse_status = ParseStatus.processing
         db.commit()
         try:
@@ -84,4 +86,5 @@ def _process(cv_id: int, owner_name: str) -> tuple[int, dict]:
 
 async def process_cv(cv_id: int, owner_name: str):
     owner_id, payload = await run_in_threadpool(_process, cv_id, owner_name)
-    await notify(owner_id, "cv_parsed", payload)
+    if owner_id is not None:
+        await notify(owner_id, "cv_parsed", payload)

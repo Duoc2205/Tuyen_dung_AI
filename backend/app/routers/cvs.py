@@ -2,12 +2,12 @@ import uuid
 from pathlib import Path
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile, status
-from sqlalchemy import select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..db import get_db
-from ..models import CV, Role, User
+from ..models import CV, Application, ChatMessage, ParseStatus, Role, User
 from ..schemas import CVOut
 from ..security import require
 from ..services.cv_pipeline import process_cv
@@ -48,6 +48,27 @@ def get_cv(cv_id: int, user: User = Depends(require(Role.candidate)), db: Sessio
     if not cv or cv.owner_id != user.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Không tìm thấy CV")
     return cv
+
+
+def remove_cv(db: Session, cv: CV) -> None:
+    """Xóa CV khỏi CSDL và xóa file gốc trên đĩa (không commit)."""
+    db.execute(delete(ChatMessage).where(ChatMessage.cv_id == cv.id))
+    Path(cv.file_path).unlink(missing_ok=True)
+    db.delete(cv)
+
+
+@router.delete("/{cv_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_cv(cv_id: int, user: User = Depends(require(Role.candidate)), db: Session = Depends(get_db)):
+    """Ứng viên xóa CV của mình (cả file gốc, văn bản, kết quả trích xuất, hội thoại trợ lý).
+    Không xóa khi CV đang phân tích hoặc đang gắn với hồ sơ ứng tuyển (phải rút hồ sơ trước)."""
+    cv = get_cv(cv_id, user, db)
+    if cv.parse_status in (ParseStatus.pending, ParseStatus.processing):
+        raise HTTPException(status.HTTP_409_CONFLICT, "CV đang được phân tích, hãy thử lại sau ít giây")
+    n = db.scalar(select(func.count(Application.id)).where(Application.cv_id == cv.id))
+    if n:
+        raise HTTPException(status.HTTP_409_CONFLICT, f"CV đang dùng cho {n} hồ sơ ứng tuyển — hãy rút hồ sơ trước khi xóa")
+    remove_cv(db, cv)
+    db.commit()
 
 
 @router.post("/{cv_id}/reparse", response_model=CVOut)

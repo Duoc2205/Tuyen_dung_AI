@@ -75,7 +75,7 @@ function PublicShell() {
       <footer className="border-t bg-background">
         <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 px-4 py-6 text-sm text-muted-foreground">
           <span>© {new Date().getFullYear()} Hệ thống tuyển dụng thông minh ứng dụng AI — đồ án tốt nghiệp, Trường Đại học Đại Nam</span>
-          <span>AI chỉ hỗ trợ sàng lọc, gợi ý — không thay con người quyết định tuyển dụng</span>
+          <span>AI chỉ hỗ trợ sàng lọc, gợi ý — không thay con người quyết định tuyển dụng · <Link to="/privacy" className="hover:text-foreground hover:underline">Chính sách dữ liệu</Link></span>
         </div>
       </footer>
     </div>
@@ -105,7 +105,8 @@ function AppShell() {
         <div className="px-6 pt-4 text-xs font-medium tracking-wider text-muted-foreground uppercase">{ROLE_LABEL[user!.role]}</div>
         {sidebar}
         <div className="mt-auto border-t p-4 text-xs text-muted-foreground">
-          Thông tin cá nhân trong CV được ẩn danh trước khi AI xử lý (NĐ 13/2023/NĐ-CP).
+          Thông tin cá nhân trong CV được ẩn danh trước khi AI xử lý (NĐ 13/2023/NĐ-CP).{" "}
+          <Link to="/privacy" className="text-primary hover:underline">Chính sách dữ liệu</Link>
         </div>
       </aside>
       {/* thanh bên trượt (điện thoại) */}

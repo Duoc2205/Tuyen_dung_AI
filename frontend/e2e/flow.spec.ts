@@ -16,6 +16,7 @@ async function register(page: Page, role: "candidate" | "recruiter", email: stri
   if (role === "recruiter") await page.getByLabel("Tên công ty").fill(`Công ty E2E ${run}`)
   await page.getByLabel("Email").fill(email)
   await page.getByLabel(/Mật khẩu/).fill("Passw0rd!")
+  await page.getByRole("checkbox").check()                                  // đồng ý xử lý dữ liệu (bắt buộc)
   await page.getByRole("button", { name: "Đăng ký" }).click()
 }
 
@@ -148,4 +149,26 @@ test("ứng viên mở trợ lý AI từ nút nổi", async ({ page }) => {
   await chat.getByRole("link", { name: "Mở toàn trang" }).click()
   await expect(page).toHaveURL(/\/chat$/)
   await expect(page.getByRole("button", { name: /trợ lý AI/ })).toHaveCount(0) // trang /chat không hiện nút nổi
+})
+
+test("ứng viên tải dữ liệu của mình và tự xóa tài khoản", async ({ page }) => {
+  const email = `uv5_${run}@example.com`
+  await register(page, "candidate", email)
+  await expect(page).toHaveURL(/\/candidate/)
+  await page.goto("/profile")
+  const dl = page.waitForEvent("download")
+  await page.getByRole("button", { name: /Tải dữ liệu của tôi/ }).click()
+  const data = JSON.parse(readFileSync(await (await dl).path(), "utf-8"))
+  expect(data.account.email).toBe(email)
+  expect(data.account.consent_at).toBeTruthy()
+  await page.getByRole("button", { name: "Xóa tài khoản" }).click()
+  const dlg = page.getByRole("dialog")
+  await dlg.getByLabel("Mật khẩu").fill("Passw0rd!")
+  await dlg.getByRole("button", { name: "Xóa tài khoản" }).click()
+  await expect(page).toHaveURL(/\/$/)
+  await page.goto("/login")
+  await page.getByLabel("Email").fill(email)
+  await page.getByLabel("Mật khẩu").fill("Passw0rd!")
+  await page.getByRole("button", { name: "Đăng nhập" }).click()
+  await expect(page.getByText("Sai email hoặc mật khẩu")).toBeVisible()
 })

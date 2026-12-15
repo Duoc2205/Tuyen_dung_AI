@@ -265,3 +265,53 @@ def test_tc22_export_ranked_applicants_csv(w):
     assert rows[0]["Email"] == "tc_cand1@example.com" and rows[0]["Trạng thái"] == "Phỏng vấn"
     assert c.get(f"/api/applications/job/{job}/export", headers=w["rec2"]).status_code == 404
     assert c.get(f"/api/applications/job/{job}/export", headers=w["cand"]).status_code == 403
+
+
+# ---------- Quyền của chủ thể dữ liệu (NĐ 13/2023) ----------
+def test_tc23_consent_withdraw_delete_cv(w):
+    """TC23: đăng ký phải đồng ý xử lý dữ liệu (thiếu -> 422); ứng viên rút hồ sơ (NTD nhận thông báo);
+    không xóa được CV đang gắn hồ sơ (409), rút xong thì xóa được, file gốc bị xóa khỏi đĩa; người khác -> 404."""
+    from pathlib import Path
+
+    from app.db import SessionLocal
+    from app.models import CV as CVModel
+    c, h = w["c"], w["cand"]
+    r = c.post("/api/auth/register", json={"email": "tc_noconsent@example.com", "password": "Passw0rd!", "full_name": "x"})
+    assert r.status_code == 422
+    with open(CV_FILE, "rb") as f:
+        cv = c.post("/api/cvs", files={"file": ("cv2.pdf", f, "application/pdf")}, headers=h).json()["id"]
+    job = c.post("/api/jobs", json={**JOB, "title": "QA Tester"}, headers=w["rec"]).json()["id"]
+    app_id = c.post("/api/applications", json={"job_id": job, "cv_id": cv}, headers=h).json()["id"]
+    assert c.delete(f"/api/cvs/{cv}", headers=h).status_code == 409
+    assert c.delete(f"/api/applications/{app_id}", headers=w["cand2"]).status_code == 404
+    assert c.delete(f"/api/applications/{app_id}", headers=h).status_code == 204
+    assert c.get(f"/api/applications/job/{job}", headers=w["rec"]).json() == []
+    notes = c.get("/api/notifications", headers=w["rec"]).json()["items"]
+    assert any(n["type"] == "application_withdrawn" and n["data"]["job_title"] == "QA Tester" for n in notes)
+    with SessionLocal() as db:
+        path = Path(db.get(CVModel, cv).file_path)
+    assert path.exists()
+    assert c.delete(f"/api/cvs/{cv}", headers=w["cand2"]).status_code == 404
+    assert c.delete(f"/api/cvs/{cv}", headers=h).status_code == 204
+    assert not path.exists() and c.get(f"/api/cvs/{cv}", headers=h).status_code == 404
+
+
+def test_tc24_export_and_delete_account(w):
+    """TC24: tải về dữ liệu của tôi (JSON: tài khoản, thời điểm đồng ý, CV, hồ sơ, hội thoại);
+    xóa tài khoản cần đúng mật khẩu, xóa sạch CV/hồ sơ; sau đó không đăng nhập được; NTD không tự xóa được."""
+    from test_api import _register
+    c = w["c"]
+    h = _register(c, "tc_delete_me@example.com", "candidate")
+    with open(CV_FILE, "rb") as f:
+        cv = c.post("/api/cvs", files={"file": ("cv.pdf", f, "application/pdf")}, headers=h).json()["id"]
+    c.post("/api/applications", json={"job_id": w["job"], "cv_id": cv}, headers=h)
+    r = c.get("/api/auth/me/data", headers=h)
+    assert r.status_code == 200 and "attachment" in r.headers["content-disposition"]
+    d = r.json()
+    assert d["account"]["email"] == "tc_delete_me@example.com" and d["account"]["consent_at"]
+    assert len(d["cvs"]) == 1 and d["cvs"][0]["parsed"] and "tc_delete_me" not in (d["cvs"][0]["text_anonymized"] or "")
+    assert c.request("DELETE", "/api/auth/me", json={"password": "sai"}, headers=h).status_code == 400
+    assert c.request("DELETE", "/api/auth/me", json={"password": "Passw0rd!"}, headers=w["rec2"]).status_code == 400
+    assert c.request("DELETE", "/api/auth/me", json={"password": "Passw0rd!"}, headers=h).status_code == 204
+    assert c.post("/api/auth/login", data={"username": "tc_delete_me@example.com", "password": "Passw0rd!"}).status_code == 401
+    assert c.get("/api/auth/me", headers=h).status_code == 401

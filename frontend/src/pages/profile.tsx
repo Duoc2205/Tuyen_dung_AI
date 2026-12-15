@@ -1,10 +1,11 @@
 // Hồ sơ cá nhân: sửa họ tên (nhà tuyển dụng sửa thêm thông tin công ty), đổi mật khẩu.
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { KeyRound, UserRound } from "lucide-react"
-import type { FormEvent } from "react"
+import { Download, KeyRound, ShieldCheck, Trash2, UserRound } from "lucide-react"
+import { useState, type FormEvent } from "react"
+import { Link } from "react-router-dom"
 import { toast } from "sonner"
 
-import { PageHeader } from "@/components/common"
+import { ConfirmButton, PageHeader } from "@/components/common"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -78,7 +79,43 @@ export function ProfilePage() {
             </form>
           </CardContent>
         </Card>
+        <PrivacyCard />
       </div>
     </>
+  )
+}
+
+// Quyền của chủ thể dữ liệu (NĐ 13/2023/NĐ-CP): tải về dữ liệu của mình, xóa tài khoản
+function PrivacyCard() {
+  const { user, logout } = useAuth()
+  const [pwd, setPwd] = useState("")
+  const isCand = user?.role === "candidate"
+  const del = useMutation({
+    mutationFn: () => api.deleteAccount(pwd),
+    // tải lại hẳn trang chủ: nếu chỉ điều hướng, Guard của /profile sẽ chuyển sang /login ngay khi user = null
+    onSuccess: () => { logout(); window.location.assign("/") },
+    onError: (e) => toast.error(e.message),
+  })
+  return (
+    <Card className="lg:col-span-2">
+      <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck className="size-4" />Dữ liệu cá nhân</CardTitle>
+        <CardDescription>
+          Theo <Link to="/privacy" className="text-primary hover:underline">Chính sách dữ liệu</Link>, bạn có quyền xem, tải về và xóa dữ liệu của mình.
+          {user?.consent_at && <> Bạn đã đồng ý xử lý dữ liệu ngày {new Date(user.consent_at).toLocaleDateString("vi-VN")}.</>}
+        </CardDescription></CardHeader>
+      <CardContent className="flex flex-wrap gap-2">
+        <Button variant="outline" onClick={() => api.exportMyData().catch((e) => toast.error(e.message))}><Download />Tải dữ liệu của tôi (JSON)</Button>
+        {isCand ? (
+          <ConfirmButton title="Xóa tài khoản vĩnh viễn?" confirmLabel="Xóa tài khoản" busy={del.isPending} onConfirm={() => del.mutate()}
+            description="Toàn bộ CV (cả file gốc), hồ sơ ứng tuyển, hội thoại với trợ lý và thông báo sẽ bị xóa, không khôi phục được. Nhập mật khẩu để xác nhận."
+            trigger={<Button variant="ghost" className="text-destructive hover:text-destructive"><Trash2 />Xóa tài khoản</Button>}>
+            <div className="grid gap-1.5"><Label htmlFor="del_password">Mật khẩu</Label>
+              <Input id="del_password" type="password" required autoComplete="current-password" value={pwd} onChange={(e) => setPwd(e.target.value)} /></div>
+          </ConfirmButton>
+        ) : (
+          <p className="self-center text-sm text-muted-foreground">Muốn xóa tài khoản {ROLE_LABEL[user?.role ?? "recruiter"].toLowerCase()}, vui lòng liên hệ quản trị viên.</p>
+        )}
+      </CardContent>
+    </Card>
   )
 }

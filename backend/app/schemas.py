@@ -17,6 +17,11 @@ class RegisterIn(BaseModel):
     full_name: str = Field(min_length=1, max_length=255)
     role: Role = Role.candidate          # tự đăng ký: candidate hoặc recruiter (admin bị chặn ở router)
     company_name: str | None = None      # bắt buộc khi role = recruiter
+    consent: bool = False                # đồng ý điều khoản + xử lý dữ liệu cá nhân (bắt buộc)
+
+
+class DeleteAccountIn(BaseModel):
+    password: str
 
 
 class TokenOut(BaseModel):
@@ -32,6 +37,7 @@ class UserOut(ORM):
     is_active: bool
     company_id: int | None
     created_at: datetime
+    consent_at: datetime | None = None
 
 
 # ---- tin tuyển dụng ----

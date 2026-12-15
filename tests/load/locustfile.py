@@ -26,7 +26,7 @@ class Visitor(HttpUser):
     def on_start(self):
         email = f"load_{uuid.uuid4().hex[:10]}@example.com"
         self.client.post("/api/auth/register", json={"email": email, "password": "Passw0rd!",
-                                                      "full_name": "Load Test", "role": "candidate"}, name="register")
+                                                      "full_name": "Load Test", "role": "candidate", "consent": True}, name="register")
         r = self.client.post("/api/auth/login", data={"username": email, "password": "Passw0rd!"}, name="login")
         self.headers = {"Authorization": f"Bearer {r.json().get('access_token', '')}"} if r.ok else {}
 

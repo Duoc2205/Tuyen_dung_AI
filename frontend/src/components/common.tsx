@@ -1,11 +1,13 @@
 // Thành phần dùng chung giữa các trang: tiêu đề trang, thẻ số liệu, trạng thái trống, vòng điểm, thẻ tin tuyển dụng.
 import type { LucideIcon } from "lucide-react"
 import { Building2, Clock, GraduationCap, Inbox, LoaderCircle, MapPin, Wallet } from "lucide-react"
-import type { ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
 
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import type { Job } from "@/lib/api"
 import { cn } from "@/lib/utils"
 import { EDU_LABEL, STATUS_LABEL, STATUS_STYLE, categoryName, months, salary, timeAgo } from "@/lib/labels"
@@ -129,5 +131,31 @@ export function JobCard({ job, action, extra }: { job: Job; action?: ReactNode; 
         </div>
       </CardContent>
     </Card>
+  )
+}
+
+// Hộp xác nhận cho thao tác không hoàn tác được (xóa CV, rút hồ sơ, xóa tài khoản...)
+export function ConfirmButton({ trigger, title, description, confirmLabel = "Xác nhận", onConfirm, busy, children }: {
+  trigger: ReactNode; title: string; description: ReactNode; confirmLabel?: string
+  onConfirm: () => void; busy?: boolean; children?: ReactNode
+}) {
+  const [open, setOpen] = useState(false)
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <span onClick={() => setOpen(true)} className="contents">{trigger}</span>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
+        </DialogHeader>
+        <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); onConfirm() }}>
+          {children}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpen(false)}>Hủy</Button>
+            <Button type="submit" variant="destructive" disabled={busy}>{busy ? "Đang xử lý…" : confirmLabel}</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }

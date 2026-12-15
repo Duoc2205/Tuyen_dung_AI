@@ -74,6 +74,7 @@ export function notificationText(n: { type: string; data: Record<string, unknown
   const d = n.data
   if (n.type === "cv_parsed") return d.status === "done" ? "CV của bạn đã phân tích xong" : `Phân tích CV lỗi: ${d.error ?? ""}`
   if (n.type === "new_application") return `Ứng viên mới ứng tuyển “${d.job_title ?? "tin tuyển dụng"}” (phù hợp ${Math.round(Number(d.score ?? 0) * 100)}%)`
+  if (n.type === "application_withdrawn") return `Một ứng viên đã rút hồ sơ khỏi “${d.job_title ?? "tin tuyển dụng"}”`
   if (n.type === "application_status") return `Hồ sơ “${d.job_title ?? ""}” chuyển sang: ${STATUS_LABEL[String(d.status)] ?? d.status}`
   return n.type
 }

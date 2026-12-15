@@ -1,12 +1,15 @@
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import Company, Role, User
-from ..schemas import PasswordIn, ProfileIn, RegisterIn, TokenOut, UserOut
+from ..models import CV, Application, ChatMessage, Company, Notification, Role, User
+from ..schemas import DeleteAccountIn, PasswordIn, ProfileIn, RegisterIn, TokenOut, UserOut
 from ..security import create_token, current_user, hash_password, verify_password
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -16,6 +19,8 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 def register(body: RegisterIn, db: Session = Depends(get_db)):
     if body.role == Role.admin:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Không thể tự đăng ký tài khoản quản trị")
+    if not body.consent:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Cần đồng ý điều khoản và việc xử lý dữ liệu cá nhân để đăng ký")
     if db.scalar(select(User).where(User.email == body.email.lower())):
         raise HTTPException(status.HTTP_409_CONFLICT, "Email đã được sử dụng")
     company = None
@@ -25,7 +30,7 @@ def register(body: RegisterIn, db: Session = Depends(get_db)):
         company = Company(name=body.company_name.strip())
         db.add(company)
     user = User(email=body.email.lower(), password_hash=hash_password(body.password),
-                full_name=body.full_name.strip(), role=body.role, company=company)
+                full_name=body.full_name.strip(), role=body.role, company=company, consent_at=datetime.now(timezone.utc))
     db.add(user)
     db.commit()
     return user
@@ -76,4 +81,50 @@ def change_password(body: PasswordIn, user: User = Depends(current_user), db: Se
     if not verify_password(body.old_password, user.password_hash):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Mật khẩu hiện tại không đúng")
     user.password_hash = hash_password(body.new_password)
+    db.commit()
+
+
+def _iso(d):
+    return d.isoformat() if d else None
+
+
+@router.get("/me/data")
+def export_my_data(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Quyền truy cập dữ liệu (NĐ 13/2023): tải về toàn bộ dữ liệu hệ thống đang lưu về tài khoản, dạng JSON."""
+    data = {"exported_at": _iso(datetime.now(timezone.utc)),
+            "account": {"email": user.email, "full_name": user.full_name, "role": user.role.value,
+                        "created_at": _iso(user.created_at), "consent_at": _iso(user.consent_at)}}
+    if user.company:
+        data["company"] = {"name": user.company.name, "description": user.company.description}
+    if user.role == Role.candidate:
+        cvs = db.scalars(select(CV).where(CV.owner_id == user.id)).all()
+        data["cvs"] = [{"id": c.id, "filename": c.filename, "uploaded_at": _iso(c.created_at),
+                        "parse_status": c.parse_status.value, "parse_method": c.parse_method,
+                        "text_anonymized": c.text_anonymized, "parsed": c.parsed,
+                        "category_suggestions": c.category_suggestions} for c in cvs]
+        apps = db.scalars(select(Application).where(Application.candidate_id == user.id)).all()
+        data["applications"] = [{"job_title": a.job_title, "company": a.company_name, "status": a.status.value,
+                                 "score": a.score, "applied_at": _iso(a.created_at)} for a in apps]
+        msgs = db.scalars(select(ChatMessage).where(ChatMessage.user_id == user.id).order_by(ChatMessage.id)).all()
+        data["chat_messages"] = [{"cv_id": m.cv_id, "role": m.role, "content": m.content, "at": _iso(m.created_at)} for m in msgs]
+    notes = db.scalars(select(Notification).where(Notification.user_id == user.id).order_by(Notification.id)).all()
+    data["notifications"] = [{"type": n.type, "data": n.data, "at": _iso(n.created_at)} for n in notes]
+    return JSONResponse(data, headers={"Content-Disposition": 'attachment; filename="du-lieu-cua-toi.json"'})
+
+
+@router.delete("/me", status_code=204)
+def delete_account(body: DeleteAccountIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Quyền xóa dữ liệu (NĐ 13/2023): ứng viên tự xóa tài khoản cùng CV (cả file gốc), hồ sơ ứng tuyển,
+    hội thoại trợ lý, thông báo. Tài khoản NTD/quản trị gắn với tin tuyển dụng của công ty -> liên hệ quản trị."""
+    from .cvs import remove_cv
+    if not verify_password(body.password, user.password_hash):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Mật khẩu không đúng")
+    if user.role != Role.candidate:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Tài khoản nhà tuyển dụng/quản trị cần liên hệ quản trị viên để xóa")
+    db.execute(delete(Application).where(Application.candidate_id == user.id))
+    db.execute(delete(ChatMessage).where(ChatMessage.user_id == user.id))
+    for cv in db.scalars(select(CV).where(CV.owner_id == user.id)).all():
+        remove_cv(db, cv)
+    db.execute(delete(Notification).where(Notification.user_id == user.id))
+    db.delete(user)
     db.commit()

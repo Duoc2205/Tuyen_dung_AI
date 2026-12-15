@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
-  ArrowLeft, Bot, BriefcaseBusiness, CalendarDays, FileText, FileUp, Lightbulb, Search, Send, SlidersHorizontal, Sparkles, Target,
+  ArrowLeft, Bot, BriefcaseBusiness, CalendarDays, FileText, FileUp, Lightbulb, Search, Send, SlidersHorizontal, Sparkles, Target, Trash2, Undo2,
 } from "lucide-react"
 import { useEffect, useRef, useState, type DragEvent } from "react"
 import { openChat } from "@/components/ChatWidget"
@@ -8,7 +8,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
 
 import {
-  CompanyLogo, EmptyState, JobCard, JobMeta, Loading, PageHeader, ScoreRing, StatCard, StatusBadge,
+  CompanyLogo, ConfirmButton, EmptyState, JobCard, JobMeta, Loading, PageHeader, ScoreRing, StatCard, StatusBadge,
 } from "@/components/common"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -412,6 +412,12 @@ export function CVsPage() {
 }
 
 function CVCard({ cv }: { cv: CV }) {
+  const qc = useQueryClient()
+  const del = useMutation({
+    mutationFn: () => api.deleteCV(cv.id),
+    onSuccess: () => { toast.success("Đã xóa CV"); qc.invalidateQueries({ queryKey: ["cvs"] }) },
+    onError: (e) => toast.error(e.message),
+  })
   const p = cv.parsed
   const tone = cv.parse_status === "failed" ? "destructive" : cv.parse_status === "done" ? "default" : "secondary"
   return (
@@ -424,7 +430,12 @@ function CVCard({ cv }: { cv: CV }) {
             <CardDescription>Tải lên {timeAgo(cv.created_at)}</CardDescription>
           </div>
         </div>
-        <Badge variant={tone}>{PARSE_LABEL[cv.parse_status]}</Badge>
+        <div className="flex shrink-0 items-center gap-1">
+          <Badge variant={tone}>{PARSE_LABEL[cv.parse_status]}</Badge>
+          <ConfirmButton title="Xóa CV này?" confirmLabel="Xóa CV" busy={del.isPending} onConfirm={() => del.mutate()}
+            description={<>File gốc “{cv.filename}”, nội dung đã trích xuất và hội thoại với trợ lý về CV này sẽ bị xóa vĩnh viễn.</>}
+            trigger={<Button size="icon-sm" variant="ghost" aria-label="Xóa CV" title="Xóa CV" className="text-muted-foreground hover:text-destructive"><Trash2 /></Button>} />
+        </div>
       </CardHeader>
       <CardContent className="grid gap-4 text-sm">
         {cv.parse_error && <p className="text-destructive">{cv.parse_error}</p>}
@@ -497,7 +508,13 @@ function quote(p: ParsedCV, field: string, value: string) {
 
 // ---------------- Việc đã ứng tuyển ----------------
 export function ApplicationsPage() {
+  const qc = useQueryClient()
   const apps = useQuery({ queryKey: ["applications"], queryFn: api.myApplications })
+  const withdraw = useMutation({
+    mutationFn: api.withdrawApplication,
+    onSuccess: () => { toast.success("Đã rút hồ sơ"); qc.invalidateQueries({ queryKey: ["applications"] }) },
+    onError: (e) => toast.error(e.message),
+  })
   return (
     <>
       <PageHeader title="Việc đã ứng tuyển" description="Trạng thái hồ sơ được cập nhật theo thời gian thực khi nhà tuyển dụng xử lý." />
@@ -509,7 +526,7 @@ export function ApplicationsPage() {
         <Card className="py-0">
           <Table>
             <TableHeader>
-              <TableRow><TableHead className="pl-4">Vị trí</TableHead><TableHead>Mức phù hợp</TableHead><TableHead>Trạng thái</TableHead><TableHead>Ngày nộp</TableHead></TableRow>
+              <TableRow><TableHead className="pl-4">Vị trí</TableHead><TableHead>Mức phù hợp</TableHead><TableHead>Trạng thái</TableHead><TableHead>Ngày nộp</TableHead><TableHead /></TableRow>
             </TableHeader>
             <TableBody>
               {apps.data.map((a) => (
@@ -521,6 +538,14 @@ export function ApplicationsPage() {
                   <TableCell><ScoreRing value={a.score} size={36} stroke={4} /></TableCell>
                   <TableCell><StatusBadge status={a.status} /></TableCell>
                   <TableCell className="text-muted-foreground">{new Date(a.created_at).toLocaleDateString("vi-VN")}</TableCell>
+                  <TableCell className="pr-4 text-right">
+                    {a.status !== "hired" && (
+                      <ConfirmButton title="Rút hồ sơ ứng tuyển?" confirmLabel="Rút hồ sơ" busy={withdraw.isPending}
+                        description={<>Hồ sơ ứng tuyển “{a.job_title}” sẽ bị xóa khỏi danh sách của nhà tuyển dụng. Bạn có thể ứng tuyển lại sau.</>}
+                        onConfirm={() => withdraw.mutate(a.id)}
+                        trigger={<Button size="sm" variant="ghost" className="text-muted-foreground"><Undo2 />Rút hồ sơ</Button>} />
+                    )}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

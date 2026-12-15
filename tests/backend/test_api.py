@@ -55,7 +55,7 @@ def _login(c, email, pw):
 
 
 def _register(c, email, role, **kw):
-    r = c.post("/api/auth/register", json={"email": email, "password": "Passw0rd!", "full_name": "Test " + role, "role": role, **kw})
+    r = c.post("/api/auth/register", json={"email": email, "password": "Passw0rd!", "full_name": "Test " + role, "role": role, "consent": True, **kw})
     assert r.status_code == 201, r.text
     return _login(c, email, "Passw0rd!")
 
@@ -70,7 +70,7 @@ def test_full_flow(client):
 
     # không tự đăng ký admin; email trùng
     assert c.post("/api/auth/register", json={"email": "x@example.com", "password": "Passw0rd!", "full_name": "x", "role": "admin"}).status_code == 403
-    assert c.post("/api/auth/register", json={"email": "cand@example.com", "password": "Passw0rd!", "full_name": "x"}).status_code == 409
+    assert c.post("/api/auth/register", json={"email": "cand@example.com", "password": "Passw0rd!", "full_name": "x", "consent": True}).status_code == 409
 
     # đăng tin: chỉ nhà tuyển dụng
     job = {"title": "Java Developer", "category": "công_nghệ_thông_tin_kỹ_thuật_số", "requirements": "Java, Spring Boot",
