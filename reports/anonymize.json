@@ -1,0 +1,440 @@
+{
+ "n_cvs": 600,
+ "note": "CV tổng hợp (biết vị trí thông tin cá nhân); stress chia dev/test theo cv_id chẵn/lẻ — quy tắc chỉ được chỉnh dựa trên lỗi ở dev, số báo cáo là test.",
+ "sets": {
+  "template/none": {
+   "n_docs": 600,
+   "n_pii": 2400,
+   "pii_recall": 1.0,
+   "docs_fully_clean": 1.0,
+   "by_type": {
+    "dob": {
+     "n": 600,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "email": {
+     "n": 600,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "name": {
+     "n": 600,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "phone": {
+     "n": 600,
+     "leaked": 0,
+     "recall": 1.0
+    }
+   },
+   "utility_kept": 0.9955,
+   "false_name_masks_per_doc": 0.0,
+   "docs_with_false_name_mask": 0.0
+  },
+  "stress_dev/none": {
+   "n_docs": 288,
+   "n_pii": 2013,
+   "pii_recall": 0.9995,
+   "docs_fully_clean": 0.9965,
+   "by_type": {
+    "cccd": {
+     "n": 136,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "dob": {
+     "n": 288,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "email": {
+     "n": 288,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "house": {
+     "n": 288,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "link": {
+     "n": 288,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "mssv": {
+     "n": 149,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "name": {
+     "n": 288,
+     "leaked": 1,
+     "recall": 0.9965
+    },
+    "phone": {
+     "n": 288,
+     "leaked": 0,
+     "recall": 1.0
+    }
+   },
+   "utility_kept": 1.0,
+   "false_name_masks_per_doc": 0.0243,
+   "docs_with_false_name_mask": 0.0243
+  },
+  "stress_test/none": {
+   "n_docs": 312,
+   "n_pii": 2158,
+   "pii_recall": 0.9986,
+   "docs_fully_clean": 0.9904,
+   "by_type": {
+    "cccd": {
+     "n": 147,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "dob": {
+     "n": 312,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "email": {
+     "n": 312,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "house": {
+     "n": 312,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "link": {
+     "n": 312,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "mssv": {
+     "n": 139,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "name": {
+     "n": 312,
+     "leaked": 3,
+     "recall": 0.9904
+    },
+    "phone": {
+     "n": 312,
+     "leaked": 0,
+     "recall": 1.0
+    }
+   },
+   "utility_kept": 1.0,
+   "false_name_masks_per_doc": 0.016,
+   "docs_with_false_name_mask": 0.016
+  },
+  "template/exact": {
+   "n_docs": 600,
+   "n_pii": 2400,
+   "pii_recall": 1.0,
+   "docs_fully_clean": 1.0,
+   "by_type": {
+    "dob": {
+     "n": 600,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "email": {
+     "n": 600,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "name": {
+     "n": 600,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "phone": {
+     "n": 600,
+     "leaked": 0,
+     "recall": 1.0
+    }
+   },
+   "utility_kept": 0.9955,
+   "false_name_masks_per_doc": 0.0,
+   "docs_with_false_name_mask": 0.0
+  },
+  "stress_dev/exact": {
+   "n_docs": 288,
+   "n_pii": 2013,
+   "pii_recall": 1.0,
+   "docs_fully_clean": 1.0,
+   "by_type": {
+    "cccd": {
+     "n": 136,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "dob": {
+     "n": 288,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "email": {
+     "n": 288,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "house": {
+     "n": 288,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "link": {
+     "n": 288,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "mssv": {
+     "n": 149,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "name": {
+     "n": 288,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "phone": {
+     "n": 288,
+     "leaked": 0,
+     "recall": 1.0
+    }
+   },
+   "utility_kept": 1.0,
+   "false_name_masks_per_doc": 0.0243,
+   "docs_with_false_name_mask": 0.0243
+  },
+  "stress_test/exact": {
+   "n_docs": 312,
+   "n_pii": 2158,
+   "pii_recall": 1.0,
+   "docs_fully_clean": 1.0,
+   "by_type": {
+    "cccd": {
+     "n": 147,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "dob": {
+     "n": 312,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "email": {
+     "n": 312,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "house": {
+     "n": 312,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "link": {
+     "n": 312,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "mssv": {
+     "n": 139,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "name": {
+     "n": 312,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "phone": {
+     "n": 312,
+     "leaked": 0,
+     "recall": 1.0
+    }
+   },
+   "utility_kept": 1.0,
+   "false_name_masks_per_doc": 0.016,
+   "docs_with_false_name_mask": 0.016
+  },
+  "template/ascii": {
+   "n_docs": 600,
+   "n_pii": 2400,
+   "pii_recall": 1.0,
+   "docs_fully_clean": 1.0,
+   "by_type": {
+    "dob": {
+     "n": 600,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "email": {
+     "n": 600,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "name": {
+     "n": 600,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "phone": {
+     "n": 600,
+     "leaked": 0,
+     "recall": 1.0
+    }
+   },
+   "utility_kept": 0.9955,
+   "false_name_masks_per_doc": 0.0,
+   "docs_with_false_name_mask": 0.0
+  },
+  "stress_dev/ascii": {
+   "n_docs": 288,
+   "n_pii": 2013,
+   "pii_recall": 1.0,
+   "docs_fully_clean": 1.0,
+   "by_type": {
+    "cccd": {
+     "n": 136,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "dob": {
+     "n": 288,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "email": {
+     "n": 288,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "house": {
+     "n": 288,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "link": {
+     "n": 288,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "mssv": {
+     "n": 149,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "name": {
+     "n": 288,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "phone": {
+     "n": 288,
+     "leaked": 0,
+     "recall": 1.0
+    }
+   },
+   "utility_kept": 1.0,
+   "false_name_masks_per_doc": 0.0243,
+   "docs_with_false_name_mask": 0.0243
+  },
+  "stress_test/ascii": {
+   "n_docs": 312,
+   "n_pii": 2158,
+   "pii_recall": 1.0,
+   "docs_fully_clean": 1.0,
+   "by_type": {
+    "cccd": {
+     "n": 147,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "dob": {
+     "n": 312,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "email": {
+     "n": 312,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "house": {
+     "n": 312,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "link": {
+     "n": 312,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "mssv": {
+     "n": 139,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "name": {
+     "n": 312,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "phone": {
+     "n": 312,
+     "leaked": 0,
+     "recall": 1.0
+    }
+   },
+   "utility_kept": 1.0,
+   "false_name_masks_per_doc": 0.016,
+   "docs_with_false_name_mask": 0.016
+  },
+  "chat/exact": {
+   "n_docs": 300,
+   "n_pii": 341,
+   "pii_recall": 1.0,
+   "docs_fully_clean": 1.0,
+   "by_type": {
+    "dob": {
+     "n": 61,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "email": {
+     "n": 57,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "link": {
+     "n": 41,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "name": {
+     "n": 99,
+     "leaked": 0,
+     "recall": 1.0
+    },
+    "phone": {
+     "n": 83,
+     "leaked": 0,
+     "recall": 1.0
+    }
+   }
+  }
+ },
+ "anonymize_ms_per_cv": 11.607,
+ "pdf_read_ms_per_cv": 78.0
+}

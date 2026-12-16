@@ -9,7 +9,7 @@ File này đối chiếu từng mục của đề cương với mã nguồn. Tr�
 |---|---|---|
 | Thu thập, ẩn danh dữ liệu (VietJobs, CV Kaggle, CV tổng hợp, CV thật có đồng ý) | `scripts/data/*`, `docs/data.md` | ✅ |
 | Đọc CV PDF / Word / ảnh scan | `tdai.readers.read_cv` (OCR Tesseract khi là bản scan/ảnh) | ✅ |
-| Ẩn danh trước khi xử lý và trước khi gửi LLM | `tdai.anonymize.anonymize_cv` (backend che thêm họ tên chủ tài khoản) | ✅ |
+| Ẩn danh trước khi xử lý và trước khi gửi LLM | `tdai.anonymize.anonymize_cv` (backend che thêm họ tên chủ tài khoản), đánh giá `scripts/eval/eval_anonymize.py` | ✅ `reports/anonymize.json` (sau) vs `anonymize_baseline.json` (trước cải tiến). Bộ stress 600 CV (SĐT +84/ngoặc, ngày sinh bằng chữ, tên trong câu/viết hoa/không dấu, link, số nhà, MSSV, CCCD), chia dev (sửa quy tắc) / test (báo cáo). Test, tên tài khoản đã biết: tỷ lệ che 93,4% -> 100%, CV sạch hoàn toàn 56,7% -> 100%, CV bị che nhầm dòng 85,9% -> 1,6%; không biết tên: 88,8% -> 99,9%; câu hỏi chat 97,1% -> 100%; ~12 ms/CV. Hạn chế: CV tổng hợp, kiểu trình bày do người viết script tạo; 1 dòng ở 1 CV thật cần người xem lại |
 | Trích xuất theo quy tắc (phương pháp cơ sở) | `tdai.parser` | ✅ bản đầu |
 | Trích xuất bằng LLM theo lược đồ JSON cố định **kèm câu trích dẫn**, kiểm tra trích dẫn có trong CV gốc, kiểm tra nhất quán khi chạy lại | `tdai.extract_llm` (lược đồ `SCHEMA`, `verify`, `consistency`), backend tự quay về quy tắc khi LLM lỗi; so sánh: `scripts/eval/eval_extraction.py` | 🟡 xong mã + test (LLM giả); chờ ANTHROPIC_API_KEY để chạy thật → `reports/extraction.json` |
 | So khớp: BM25 | `tdai.retrieval.BM25` (+ underthesea tách từ) | ✅ (`reports/matching.json`); so sánh tách từ âm tiết/bigram/underthesea: `reports/tokenizer.json` (giữ âm tiết + bigram) |

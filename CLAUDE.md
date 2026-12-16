@@ -63,6 +63,7 @@ docker compose up -d --build                                          # cả h�
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build  # VPS: HTTPS, APP_ENV=prod — xem docs/deploy.md
 .venv/Scripts/python.exe -X utf8 scripts/eval/tune_scoring.py         # hiệu chỉnh trọng số chấm điểm (train/val) -> reports/scoring.json
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_latency.py         # thời gian phân tích CV
+.venv/Scripts/python.exe -X utf8 scripts/eval/eval_anonymize.py       # tỷ lệ lọt thông tin cá nhân + che nhầm (bộ stress dev/test)
 .venv/Scripts/python.exe -X utf8 scripts/eval/label_review.py        # trang chấm nhãn cho người (127.0.0.1:8765, ghi thẳng review_sheet.csv)
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_human_review.py    # sau khi người chấm data/review/review_sheet.csv
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_functional.py --e2e  # kịch bản kiểm thử 3 phân hệ -> reports/functional.md (cần db + backend :8000)

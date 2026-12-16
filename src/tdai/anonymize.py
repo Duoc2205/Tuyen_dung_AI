@@ -15,23 +15,64 @@ from .readers import SUPPORTED, read_any
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 URL = re.compile(r"(?:https?://|www\.)\S+|(?:linkedin|facebook|github|zalo|tiktok|instagram)\.[\w./-]+", re.I)
 # số điện thoại VN: 0xxxxxxxxx, +84xxxxxxxxx, 84xxxxxxxxx (cho phép dấu cách, chấm, gạch)
-PHONE = re.compile(r"(?<!\d)(?:\+?84|0)(?:[\s.\-]?\d){8,10}(?!\d)")
+PHONE = re.compile(r"(?<!\d)\(?(?:\+?84|0)\)?(?:[\s.\-]?\d){8,10}(?!\d)")  # cả "(+84) 900-000-016"
 ID_NUM = re.compile(r"(?<!\d)\d{12}(?!\d)|(?<!\d)\d{9}(?!\d)")  # CCCD 12 số, CMND 9 số
-DATE = r"\d{1,2}\s*[/.\-]\s*\d{1,2}\s*[/.\-]\s*\d{2,4}"
+DATE = r"\d{1,2}\s*[/.\-]\s*\d{1,2}\s*[/.\-]\s*\d{2,4}|\d{1,2}\s*tháng\s*\d{1,2}\s*,?\s*năm\s*\d{4}"  # cả "22 tháng 7 năm 2003"
 # ngày sinh đầy đủ hoặc chỉ năm sinh ("Năm sinh: 2004", "Year of birth: 2004")
-DOB = re.compile(r"((?:ngày\s*sinh|sinh\s*ngày|năm\s*sinh|date\s*of\s*birth|year\s*of\s*birth|dob|birthday|born)\s*[:\-]?\s*)"
+DOB = re.compile(r"((?:ngày\s*sinh|sinh\s*ngày|năm\s*sinh|sinh\s*năm|date\s*of\s*birth|year\s*of\s*birth|dob|birthday|born)\s*[:\-]?\s*)"
                  r"(?:" + DATE + r"|(?:19|20)\d{2}(?!\d))", re.I)
 ADDR_LINE = re.compile(r"^(\s*(?:địa\s*chỉ|address|nơi\s*ở|chỗ\s*ở|quê\s*quán)\s*[:\-]\s*).+$", re.I | re.M)
 NAME_LINE = re.compile(r"^(\s*(?:họ\s*(?:và)?\s*tên|full\s*name|name)\s*[:\-]\s*).+$", re.I | re.M)
+
+
+# họ tên trong câu giới thiệu: "Tôi là Nguyễn Văn A", "Mình tên Lê Thị B", "My name is ..."
+UP = "A-ZĐÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ"
+INTRO_NAME = re.compile(r"((?i:(?:tôi|mình|em|tên tôi|tên mình|tên em)\s+(?:là|tên(?:\s+là)?)\s+|(?:my name is|i am|i'm)\s+))"
+                        rf"([{UP}][\wÀ-ỹ]*(?:\s+[{UP}][\wÀ-ỹ]*){{1,4}})")  # chỉ phần mở đầu không phân biệt hoa thường
+# tiêu đề mục viết hoa (THÔNG TIN CÁ NHÂN...) trông giống họ tên -> không che
+SECTION_WORDS = re.compile(r"\b(thông tin|liên hệ|cá nhân|kinh nghiệm|học vấn|kỹ năng|kĩ năng|mục tiêu|chứng chỉ|dự án|"
+                           r"giải thưởng|hoạt động|sở thích|người tham chiếu|tham khảo|giới thiệu|tóm tắt|"
+                           r"contact|profile|summary|experience|education|skills|objective|projects|references)\b", re.I)
+
+
+def _fold(ch: str) -> str:
+    """Bỏ dấu một ký tự (giữ độ dài chuỗi để ánh xạ vị trí): 'Ễ' -> 'e', 'đ' -> 'd'."""
+    base = unicodedata.normalize("NFD", ch)[0]
+    return {"đ": "d", "Đ": "d"}.get(ch, base).lower()
+
+
+def mask_known_name(text: str, name: str) -> tuple[str, int]:
+    """Che họ tên đã biết, không phân biệt hoa thường và có/không dấu (tài khoản gõ "Huynh Minh Binh" vẫn che được
+    "HUỲNH MINH BÌNH" trong CV và ngược lại)."""
+    key = re.sub(r"\s+", " ", "".join(_fold(c) for c in name.strip()))
+    if len(key) < 3:
+        return text, 0
+    folded = "".join(_fold(c) for c in text)
+    pat = re.compile(r"(?<![\w])" + r"\s+".join(map(re.escape, key.split(" "))) + r"(?![\w])")
+    out, last, n = [], 0, 0
+    for m in pat.finditer(folded):
+        out += [text[last:m.start()], "[NAME]"]
+        last, n = m.end(), n + 1
+    return "".join(out) + text[last:], n
 
 
 def looks_like_name(line):
     words = line.strip().split()
     if not (2 <= len(words) <= 5):
         return False
-    if any(ch.isdigit() or ch in "@/:|,()" for ch in line):
+    if any(ch.isdigit() or ch in "@/:|,().;!?&" for ch in line):
         return False
-    return all(w[0].isalpha() for w in words)
+    return all(w[0].isalpha() and w[0].isupper() for w in words)  # họ tên: mọi từ viết hoa chữ đầu
+
+
+def starts_with_surname(line):
+    """Từ đầu là họ phổ biến của người Việt (so không phân biệt hoa thường, có/không dấu)."""
+    w = line.strip().split()
+    return bool(w) and "".join(_fold(c) for c in w[0]) in SURNAMES_FOLDED
+
+
+# "Nguyễn Văn A - Java Developer", "NGUYỄN VĂN A | Kế toán"
+NAME_DASH_TITLE = re.compile(r"^(\s*)([^\-–|:]+?)(\s+[\-–|]\s+.+)$")
 
 
 # dòng chức danh viết hoa (DATA ANALYST, KỸ SƯ PHẦN MỀM) trông giống họ tên -> không che
@@ -56,24 +97,45 @@ def anonymize(text, known_names=(), header_name=True):
     text = sub(ID_NUM, "[ID]", text, "id")
     text = sub(ADDR_LINE, r"\1[ADDRESS]", text, "address")
     text = sub(NAME_LINE, r"\1[NAME]", text, "name")
-    # họ tên đã biết trước (khuyến nghị: nhập tên chủ CV vào names.txt)
+    # họ tên đã biết trước (tên tài khoản / names.txt) — không phân biệt dấu
+    owner_found = 0  # đã che được tên chủ CV (theo tên đã biết / câu giới thiệu) -> không đoán thêm
     for nm in sorted(set(known_names), key=len, reverse=True):
-        if nm.strip():
-            pat = re.compile(re.escape(nm.strip()), re.I)
-            text = sub(pat, "[NAME]", text, "name")
-    # heuristic: dòng đầu tiên có dạng họ tên
+        if nm and nm.strip():
+            text, n = mask_known_name(text, nm)
+            stats["name"] += n
+            owner_found += n
+    def intro(m):  # "Tôi là Sinh Viên Năm Cuối" không phải họ tên
+        if JOB_WORDS.search(m.group(2)):
+            return m.group(0)
+        nonlocal owner_found
+        stats["name"] += 1
+        owner_found += 1
+        return m.group(1) + "[NAME]"
+    text = INTRO_NAME.sub(intro, text)
+    # heuristic: dòng đầu có dạng họ tên — chỉ khi phần đầu CV chưa có tên nào được che
+    # (nếu không sẽ che nhầm dòng kế tiếp: chức danh, "THÔNG TIN CÁ NHÂN"...)
     lines = text.split("\n")
-    for i, ln in enumerate(lines[:6] if header_name else []):
-        if ln.strip() and "[" not in ln and not JOB_WORDS.search(ln) and looks_like_name(ln):
-            lines[i] = "[NAME]"
+    if header_name and not owner_found:
+        cand = []  # (ưu tiên, chỉ số dòng, thay thế): dòng bắt đầu bằng họ người Việt được ưu tiên hơn
+        for i, ln in enumerate(lines[:6]):
+            if not ln.strip() or "[" in ln or SECTION_WORDS.search(ln):
+                continue
+            m = NAME_DASH_TITLE.match(ln)
+            if m and looks_like_name(m.group(2)) and starts_with_surname(m.group(2)):
+                cand.append((0, i, m.group(1) + "[NAME]" + m.group(3)))
+            elif looks_like_name(ln) and not JOB_WORDS.search(ln):
+                cand.append((0 if starts_with_surname(ln) else 1, i, "[NAME]"))
+        if cand:
+            _, i, new = min(cand)
+            lines[i] = new
             stats["name"] += 1
-            break
     return "\n".join(lines), stats
 
 
 # Quy tắc bổ sung cho CV thật (chạy TRƯỚC anonymize)
-REF_NAME = re.compile(r"((?:GVCN|GVHD|Mr\.?|Mrs\.?|Ms\.?|Th\.?S\.?|TS\.?|PGS\.?|MSc\.?|Dr\.?)\s*:?\s*)"
-                      r"([A-ZĐÀ-Ỹ][\wÀ-ỹ]+(?:\s+[A-ZĐÀ-Ỹ][\wÀ-ỹ]+){1,3})")
+# (?<!\w): "TS" không khớp đuôi "IELTS"; [ \t] thay \s: không vượt sang dòng sau (tránh che "THÔNG TIN CÁ NHÂN")
+REF_NAME = re.compile(r"(?<!\w)((?:GVCN|GVHD|Mr\.?|Mrs\.?|Ms\.?|Th\.?S\.?|TS\.?|PGS\.?|MSc\.?|Dr\.?)[ \t]*:?[ \t]*)"
+                      r"([A-ZĐÀ-Ỹ][\wÀ-ỹ]+(?:[ \t]+[A-ZĐÀ-Ỹ][\wÀ-ỹ]+){1,3})")
 HOUSE = re.compile(r"\b(?:Số\s*nhà|Số|Ngõ|Ngách|Hẻm|Tổ|Kiệt)\s*\d+[A-Za-z]?\s*,?\s*", re.I)
 STREET_NO = re.compile(r"(?<![\w/.:-])\d{1,4}\s+(?=(?:đường\s+)?[A-ZĐ][a-zà-ỹ]+\s+[A-ZĐ][a-zà-ỹ]+\s*,)")
 STUDENT_ID = re.compile(r"(MSSV|Mã\s*sinh\s*viên|Student\s*ID)\s*:?\s*\d{6,12}", re.I)
@@ -82,6 +144,7 @@ BARE_DOB = re.compile(r"(?<!\d)(?:0?[1-9]|[12]\d|3[01])/(?:0?[1-9]|1[0-2])/(?:19
 
 SURNAME_ONLY = {"Nguyễn", "Trần", "Lê", "Phạm", "Hoàng", "Huỳnh", "Phan", "Vũ", "Võ", "Đặng", "Bùi", "Đỗ", "Hồ", "Ngô", "Dương", "Lý",
                 "Mạc", "Đinh", "Trịnh", "Đào", "Lương", "Mai", "Cao", "Tạ", "Lâm", "Kiều", "Chu", "Hà", "Tô", "Vương"}
+SURNAMES_FOLDED = {"".join(_fold(c) for c in x) for x in SURNAME_ONLY}
 
 
 def undouble(line):
