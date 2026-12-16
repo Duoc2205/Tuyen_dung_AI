@@ -47,3 +47,18 @@ def test_canonical_spelling():
     from tdai.parser import _canonical
     c = _canonical(Counter({"tiếng anh giao tiếp": 30, "tiếng anh: giao tiếp": 4, "excel": 9}))
     assert set(c) == {"tiếng anh giao tiếp", "excel"}
+
+
+def test_labeled_line_and_glued_headings():
+    from tdai.parser import split_sections
+    secs = split_sections("KỸ NĂNG CHUYÊN MÔN\nChuyên môn: css, php\nKỹ năng mềm: cẩn thận, đàm phán\n"
+                          "KỸ NĂNG CHUYÊN MÔN KỸ NĂNG MỀM\ntrung thực", nested=True)
+    assert secs["skills"] == "css, php"
+    assert secs["soft"] == "cẩn thận, đàm phán\ntrung thực"
+
+
+def test_term_does_not_cross_list_separator():
+    terms = {"giao tiếp", "làm việc nhóm", "giao tiếp, làm việc nhóm"}
+    text = "giao tiếp, làm việc nhóm"
+    assert find_terms(text, terms) == ["giao tiếp, làm việc nhóm"]  # hành vi cũ
+    assert find_terms(text, terms, cross_sep=False) == ["giao tiếp", "làm việc nhóm"]

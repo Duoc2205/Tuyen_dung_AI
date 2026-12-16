@@ -86,12 +86,24 @@ def heading_of(line):
     return None
 
 
-def split_sections(text):
+def split_sections(text, nested=False):
+    """nested=True: phần đuôi của tiêu đề lại là một tiêu đề (PDF hai cột: 'KỸ NĂNG CHUYÊN MÔN KỸ NĂNG MỀM')
+    -> chuyển sang mục sau, không để chữ tiêu đề lọt vào nội dung."""
     secs, cur = {"header": []}, "header"
     for line in text.split("\n"):
         if not line:
             continue
         h = heading_of(line)
+        while nested and h and h[1] and heading_of(h[1]):
+            h = heading_of(h[1])
+        if nested and not h and ":" in line[:40]:
+            # dòng có nhãn 'Kỹ năng mềm: cẩn thận, đàm phán' -> chỉ dòng này thuộc mục của nhãn, mục hiện tại giữ nguyên.
+            # Chỉ áp cho nhãn nhóm kỹ năng: 'Trình độ học vấn: ...' trong mô tả công việc không phải mục Học vấn
+            label, rest = line.split(":", 1)
+            lh = heading_of(label)
+            if lh and not lh[1] and lh[0] in ("skills", "soft", "languages", "certs") and rest.strip():
+                secs.setdefault(lh[0], []).append(rest.strip())
+                continue
         if h:
             cur, rest = h
             secs.setdefault(cur, [])
@@ -118,44 +130,64 @@ def lexicons(min_count=2, canonical=True):
     jobs = jobs[jobs.split == "train"]
     tech = Counter(s.strip().lower() for l in jobs.technical_skills for s in l)
     soft = Counter(s.strip().lower() for l in jobs.soft_skills for s in l)
-    if canonical:
-        tech, soft = _canonical(tech), _canonical(soft)
     title_vocab = Counter(w for t in jobs.job_title.str.lower() for w in set(re.findall(r"[^\W\d_]+", t)))
-    tech = {s for s, c in tech.items() if c >= min_count and 2 <= len(s) <= 40}
-    soft = {s for s, c in soft.items() if c >= min_count and 3 <= len(s) <= 40} - tech
-    return tech, soft, {w for w, c in title_vocab.items() if c >= 20}
+    vocab = {w for w, c in title_vocab.items() if c >= 20}
+    if not canonical:  # từ điển cũ (baseline): cụm có ở cả hai danh sách bị loại khỏi kỹ năng mềm
+        tech = {s for s, c in tech.items() if c >= min_count and 2 <= len(s) <= 40}
+        soft = {s for s, c in soft.items() if c >= min_count and 3 <= len(s) <= 40} - tech
+        return tech, soft, vocab
+    # VietJobs liệt kê 'giao tiếp', 'làm việc nhóm'... ở cả hai danh sách -> giữ ở cả hai từ điển,
+    # CVParser phân loại theo vị trí trong CV (soft_leaning cho trường hợp mục Kỹ năng chung)
+    tech, soft = _canonical(tech), _canonical(soft)
+    t_set = {s for s, c in tech.items() if c >= min_count and 2 <= len(s) <= 40}
+    s_set = {s for s, c in soft.items() if c >= min_count and 3 <= len(s) <= 40}
+    return t_set, s_set, vocab
+
+
+@lru_cache(maxsize=None)
+def soft_leaning():
+    """Cụm có ở cả hai từ điển nhưng được JD train liệt kê là kỹ năng mềm nhiều hơn ('giao tiếp', 'làm việc nhóm')."""
+    jobs = pd.read_parquet(PROC / "vietjobs" / "jobs_clean.parquet", columns=["technical_skills", "soft_skills", "split"])
+    jobs = jobs[jobs.split == "train"]
+    tech = _canonical(Counter(s.strip().lower() for l in jobs.technical_skills for s in l))
+    soft = _canonical(Counter(s.strip().lower() for l in jobs.soft_skills for s in l))
+    return frozenset(s for s, c in soft.items() if c > tech.get(s, 0) and s in tech)
 
 
 SPEC_FILE = PROC / "vietjobs" / "skill_specificity.json"
+SPEC_VERSION = "2:"  # đổi khi đổi cách khớp cụm -> cache tự tính lại
 
 
 @lru_cache(maxsize=None)
 def skill_specificity():
     """Độ đặc hiệu của từng kỹ năng trong từ điển, học trên JD train:
-    spec(t) = số JD liệt kê t là kỹ năng / số JD có t (liệt kê hoặc xuất hiện trong mô tả, yêu cầu).
+    spec(t) = số JD liệt kê t (đúng loại: chuyên môn / mềm) / số JD có t (liệt kê hoặc xuất hiện trong mô tả, yêu cầu).
     Cụm chung chung ('quản lý' 0,008; 'dịch vụ' 0,001) gần 0, kỹ năng thật ('autocad' 0,97; 'excel' 0,95) gần 1.
-    Tính ~40 giây nên lưu cache JSON cạnh dữ liệu VietJobs (bỏ qua nếu thư mục chỉ đọc, như trong Docker)."""
-    tech = lexicons()[0]
-    key = hashlib.md5("\n".join(sorted(tech)).encode()).hexdigest()  # đổi từ điển -> tính lại
+    Trả {"tech": {...}, "soft": {...}}. Tính ~1 phút nên lưu cache JSON cạnh dữ liệu VietJobs
+    (bỏ qua nếu thư mục chỉ đọc, như trong Docker)."""
+    tech, soft, _ = lexicons()
+    key = SPEC_VERSION + hashlib.md5(("\n".join(sorted(tech)) + "\t" + "\n".join(sorted(soft))).encode()).hexdigest()
     if SPEC_FILE.exists():
         d = json.loads(SPEC_FILE.read_text(encoding="utf-8"))
         if d.get("key") == key:
-            return d["spec"]
+            return {"tech": d["tech"], "soft": d["soft"]}
     jobs = pd.read_parquet(PROC / "vietjobs" / "jobs_clean.parquet",
-                           columns=["description", "requirements_text", "technical_skills", "split"])
+                           columns=["description", "requirements_text", "technical_skills", "soft_skills", "split"])
     jobs = jobs[jobs.split == "train"]
-    seen, listed = Counter(), Counter()
-    for d, r, ts in zip(jobs.description, jobs.requirements_text, jobs.technical_skills):
-        lst = {s.strip().lower() for s in ts} & tech
-        found = set(find_terms(normalize(f"{d or ''}\n{r or ''}"), tech))
-        listed.update(lst)
-        seen.update(found | lst)
-    spec = {t: round(listed[t] / seen[t], 4) for t in sorted(tech) if seen[t]}
+    out = {}
+    for name, terms, col in [("tech", tech, "technical_skills"), ("soft", soft, "soft_skills")]:
+        seen, listed = Counter(), Counter()
+        for d, r, ls in zip(jobs.description, jobs.requirements_text, jobs[col]):
+            lst = {x.strip().lower() for x in ls} & terms
+            found = set(find_terms(normalize(f"{d or ''}\n{r or ''}"), terms, cross_sep=False))
+            listed.update(lst)
+            seen.update(found | lst)
+        out[name] = {t: round(listed[t] / seen[t], 4) for t in sorted(terms) if seen[t]}
     try:
-        SPEC_FILE.write_text(json.dumps({"key": key, "spec": spec}, ensure_ascii=False), encoding="utf-8")
+        SPEC_FILE.write_text(json.dumps({"key": key, **out}, ensure_ascii=False), encoding="utf-8")
     except OSError:
         pass
-    return spec
+    return out
 
 
 LANG_PAT = {
@@ -174,7 +206,7 @@ TOKEN = re.compile(r"[\w+#.]*[\w+#]")  # giữ c++, c#, node.js, asp.net
 def _index(terms):
     """terms (frozenset) -> (dict chuỗi token -> term, độ dài n-gram tối đa)."""
     idx = {}
-    for t in terms:
+    for t in sorted(terms):  # thứ tự cố định: set chuỗi duyệt ngẫu nhiên theo PYTHONHASHSEED
         k = tuple(TOKEN.findall(t))
         if k:
             idx.setdefault(k, t)
@@ -191,10 +223,15 @@ def _standalone(text, start, end):
     return (not a or a[-1] in LIST_SEP) and (not b or b[0] in LIST_SEP)
 
 
-def find_terms(text, terms, case_text=None, list_ok=False):
+SEP_IN_SPAN = re.compile(r"[,;|\n]")
+
+
+def find_terms(text, terms, case_text=None, list_ok=False, cross_sep=True):
     """Khớp cụm dài nhất trước theo token (tra n-gram trong từ điển, O(số token × n));
     trả danh sách theo thứ tự xuất hiện, không trùng.
-    list_ok: trong mục Kỹ năng, nhận kỹ năng ngắn viết thường ('crm', 'seo') nếu nó đứng riêng thành một mục."""
+    list_ok: trong mục Kỹ năng, nhận kỹ năng ngắn viết thường ('crm', 'seo') nếu nó đứng riêng thành một mục.
+    cross_sep=False: cụm không được vắt qua dấu phân cách danh sách — từ điển VietJobs có mục ghép
+    'giao tiếp, làm việc nhóm' sẽ nuốt mất hai kỹ năng riêng."""
     idx, nmax = _index(frozenset(terms))
     toks = [(m.group(), m.start(), m.end()) for m in TOKEN.finditer(text)]
     low = [t[0].lower() for t in toks]
@@ -203,6 +240,8 @@ def find_terms(text, terms, case_text=None, list_ok=False):
         for n in range(min(nmax, len(toks) - i), 0, -1):
             t = idx.get(tuple(low[i:i + n]))
             if t is None:
+                continue
+            if not cross_sep and n > 1 and SEP_IN_SPAN.search(text, toks[i][1], toks[i + n - 1][2]):
                 continue
             if t in SHORT_CASE and case_text is not None and toks[i][0] != t.upper() and not (
                     list_ok and n == 1 and _standalone(text, toks[i][1], toks[i][2])):
@@ -284,17 +323,40 @@ def union_months(ranges):
 # ngưỡng độ đặc hiệu — hiệu chỉnh trên CV train+val (scripts/eval/eval_parser.py --tune), không nhìn test
 SPEC_STRONG = 0.02   # cụm nằm trong mục Kỹ năng: chỉ bỏ từ rất chung ('nhật', 'động', 'dịch vụ')
 SPEC_WEAK = 0.9      # cụm ở mục khác (mục tiêu, kinh nghiệm, dự án): phải là kỹ năng rất đặc hiệu
+SOFT_STRONG = 0.1    # kỹ năng mềm trong mục Kỹ năng mềm / Kỹ năng
+SOFT_WEAK = 0.7      # kỹ năng mềm ở mục khác (mục tiêu nghề nghiệp...)
 
 
 class CVParser:
     """skill_filter=False: hành vi cũ (baseline) — từ điển thô, không lọc độ đặc hiệu, chỉ quét một vùng."""
 
-    def __init__(self, ref=(2026, 12), skill_filter=True, spec_strong=SPEC_STRONG, spec_weak=SPEC_WEAK):
+    def __init__(self, ref=(2026, 12), skill_filter=True, spec_strong=SPEC_STRONG, spec_weak=SPEC_WEAK,
+                 soft_strong=SOFT_STRONG, soft_weak=SOFT_WEAK):
         self.ref = ref
         self.skill_filter = skill_filter
         self.tech, self.soft, self.title_vocab = lexicons(canonical=skill_filter)
-        self.spec = skill_specificity() if skill_filter else {}
+        spec = skill_specificity() if skill_filter else {}
+        self.spec, self.soft_spec = spec.get("tech", {}), spec.get("soft", {})
         self.spec_strong, self.spec_weak = spec_strong, spec_weak
+        self.soft_strong, self.soft_weak = soft_strong, soft_weak
+
+    def _soft_skills(self, secs, text, tech):
+        if not self.skill_filter:
+            zone = "\n".join(secs.get(k, "") for k in ["soft", "skills", "summary"]) or text
+            return [s for s in find_terms(zone, self.soft) if s not in tech]
+        sp = self.soft_spec.get
+        in_soft = [t for t in find_terms(secs.get("soft", ""), self.soft, cross_sep=False) if sp(t, 0) >= self.soft_strong]
+        in_skills = [t for t in find_terms(secs.get("skills", ""), self.soft, cross_sep=False)
+                     if sp(t, 0) >= self.soft_strong and t not in in_soft]
+        weak_zone = "\n".join(secs.get(k, "") for k in ["summary", "experience", "projects", "activities"])
+        weak = [t for t in find_terms(weak_zone, self.soft, cross_sep=False)
+                if sp(t, 0) >= self.soft_weak and t not in in_soft and t not in in_skills]
+        # cụm có ở cả hai loại: nằm trong mục Kỹ năng mềm -> mềm; CV đã tự tách mục Kỹ năng mềm thì cụm ở mục
+        # Kỹ năng là chuyên môn (tôn trọng cách ứng viên chia); CV gộp một mục Kỹ năng -> theo loại JD liệt kê nhiều hơn
+        lean = frozenset() if secs.get("soft", "").strip() else soft_leaning()
+        soft = in_soft + [t for t in in_skills + weak if t not in tech or t in lean]
+        tech[:] = [t for t in tech if t not in set(soft)]
+        return soft
 
     def _tech_skills(self, secs, text):
         skills = secs.get("skills", "")
@@ -303,12 +365,12 @@ class CVParser:
                 ("\n".join(secs.get(k, "") for k in ["experience", "projects", "summary"]) or text)
             return find_terms(zone, self.tech, case_text=zone)
         sp = self.spec.get
-        strong = [t for t in find_terms(skills, self.tech, case_text=skills, list_ok=True)
+        strong = [t for t in find_terms(skills, self.tech, case_text=skills, list_ok=True, cross_sep=False)
                   if sp(t, 0) >= self.spec_strong]
         weak_zone = "\n".join(secs.get(k, "") for k in ["summary", "experience", "projects", "certs", "activities"])
         if not weak_zone.strip() and len(skills) <= 30:
             weak_zone = "\n".join(v for k, v in secs.items() if k not in ("header", "contact", "skills"))
-        weak = [t for t in find_terms(weak_zone, self.tech, case_text=weak_zone)
+        weak = [t for t in find_terms(weak_zone, self.tech, case_text=weak_zone, cross_sep=False)
                 if sp(t, 0) >= self.spec_weak and t not in strong]
         return strong + weak
 
@@ -328,11 +390,10 @@ class CVParser:
 
     def parse(self, text):
         text = normalize(text)
-        secs = split_sections(text)
+        secs = split_sections(text, nested=self.skill_filter)
         header = secs.get("header", "").split("\n")
         tech = self._tech_skills(secs, text)
-        soft_zone = "\n".join(secs.get(k, "") for k in ["soft", "skills", "summary"]) or text
-        soft = [s for s in find_terms(soft_zone, self.soft) if s not in tech]
+        soft = self._soft_skills(secs, text, tech)
         lang_zone = text.lower()
         langs = [k for k, p in LANG_PAT.items() if re.search(p, lang_zone)]
         edu = education_level(secs.get("education", "")) or education_level(text)

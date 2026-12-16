@@ -1,20 +1,22 @@
 {
   "thresholds": {
     "spec_strong": 0.02,
-    "spec_weak": 0.9
+    "spec_weak": 0.9,
+    "soft_strong": 0.1,
+    "soft_weak": 0.7
   },
   "synthetic/pdf": {
     "n": 600,
     "title_tokF1": 0.9555,
     "tech_skills": {
-      "precision": 0.7844,
-      "recall": 0.7878,
-      "f1": 0.7861
+      "precision": 0.7861,
+      "recall": 0.7921,
+      "f1": 0.7891
     },
     "soft_skills": {
-      "precision": 0.4325,
-      "recall": 0.5079,
-      "f1": 0.4672
+      "precision": 0.9444,
+      "recall": 0.8999,
+      "f1": 0.9216
     },
     "languages": {
       "precision": 0.6026,
@@ -24,24 +26,34 @@
     "edu_acc": 0.9933,
     "exp_MAE_months": 0.23,
     "exp_within_6m": 0.9917,
-    "baseline_tech_skills": {
-      "precision": 0.5332,
-      "recall": 0.7851,
-      "f1": 0.6351
+    "baseline": {
+      "tech_skills": {
+        "precision": 0.5366,
+        "recall": 0.7901,
+        "f1": 0.6391
+      },
+      "soft_skills": {
+        "precision": 0.4304,
+        "recall": 0.5067,
+        "f1": 0.4654
+      },
+      "title_tokF1": 0.9555,
+      "edu_acc": 0.9933,
+      "exp_within_6m": 0.9917
     }
   },
   "synthetic/pdf/test": {
     "n": 39,
     "title_tokF1": 0.9048,
     "tech_skills": {
-      "precision": 0.7708,
-      "recall": 0.7789,
-      "f1": 0.7749
+      "precision": 0.7617,
+      "recall": 0.7737,
+      "f1": 0.7676
     },
     "soft_skills": {
-      "precision": 0.4185,
-      "recall": 0.5099,
-      "f1": 0.4597
+      "precision": 0.9595,
+      "recall": 0.9404,
+      "f1": 0.9498
     },
     "languages": {
       "precision": 0.5517,
@@ -51,24 +63,34 @@
     "edu_acc": 1.0,
     "exp_MAE_months": 0.0,
     "exp_within_6m": 1.0,
-    "baseline_tech_skills": {
-      "precision": 0.6116,
-      "recall": 0.7789,
-      "f1": 0.6852
+    "baseline": {
+      "tech_skills": {
+        "precision": 0.624,
+        "recall": 0.7947,
+        "f1": 0.6991
+      },
+      "soft_skills": {
+        "precision": 0.4162,
+        "recall": 0.5099,
+        "f1": 0.4583
+      },
+      "title_tokF1": 0.9048,
+      "edu_acc": 1.0,
+      "exp_within_6m": 1.0
     }
   },
   "synthetic/docx": {
     "n": 600,
     "title_tokF1": 0.9555,
     "tech_skills": {
-      "precision": 0.8904,
-      "recall": 0.8432,
-      "f1": 0.8662
+      "precision": 0.8875,
+      "recall": 0.8532,
+      "f1": 0.87
     },
     "soft_skills": {
-      "precision": 0.4592,
-      "recall": 0.5334,
-      "f1": 0.4935
+      "precision": 0.9765,
+      "recall": 0.9708,
+      "f1": 0.9737
     },
     "languages": {
       "precision": 0.5995,
@@ -78,24 +100,34 @@
     "edu_acc": 1.0,
     "exp_MAE_months": 0.0,
     "exp_within_6m": 1.0,
-    "baseline_tech_skills": {
-      "precision": 0.6892,
-      "recall": 0.8352,
-      "f1": 0.7552
+    "baseline": {
+      "tech_skills": {
+        "precision": 0.6933,
+        "recall": 0.8402,
+        "f1": 0.7597
+      },
+      "soft_skills": {
+        "precision": 0.457,
+        "recall": 0.5321,
+        "f1": 0.4917
+      },
+      "title_tokF1": 0.9555,
+      "edu_acc": 1.0,
+      "exp_within_6m": 1.0
     }
   },
   "synthetic/docx/test": {
     "n": 39,
     "title_tokF1": 0.9048,
     "tech_skills": {
-      "precision": 0.8287,
-      "recall": 0.7895,
-      "f1": 0.8086
+      "precision": 0.8162,
+      "recall": 0.7947,
+      "f1": 0.8053
     },
     "soft_skills": {
-      "precision": 0.4505,
-      "recall": 0.543,
-      "f1": 0.4925
+      "precision": 0.9733,
+      "recall": 0.9669,
+      "f1": 0.9701
     },
     "languages": {
       "precision": 0.5517,
@@ -105,24 +137,34 @@
     "edu_acc": 1.0,
     "exp_MAE_months": 0.0,
     "exp_within_6m": 1.0,
-    "baseline_tech_skills": {
-      "precision": 0.7426,
-      "recall": 0.7895,
-      "f1": 0.7653
+    "baseline": {
+      "tech_skills": {
+        "precision": 0.7574,
+        "recall": 0.8053,
+        "f1": 0.7806
+      },
+      "soft_skills": {
+        "precision": 0.4481,
+        "recall": 0.543,
+        "f1": 0.491
+      },
+      "title_tokF1": 0.9048,
+      "edu_acc": 1.0,
+      "exp_within_6m": 1.0
     }
   },
   "synthetic/text_test": {
     "n": 351,
     "title_tokF1": 0.9512,
     "tech_skills": {
-      "precision": 0.7318,
-      "recall": 0.8293,
-      "f1": 0.7775
+      "precision": 0.887,
+      "recall": 0.8497,
+      "f1": 0.8679
     },
     "soft_skills": {
-      "precision": 0.3403,
-      "recall": 0.5376,
-      "f1": 0.4168
+      "precision": 0.9694,
+      "recall": 0.9763,
+      "f1": 0.9729
     },
     "languages": {
       "precision": 0.5746,
@@ -132,24 +174,34 @@
     "edu_acc": 1.0,
     "exp_MAE_months": 0.0,
     "exp_within_6m": 1.0,
-    "baseline_tech_skills": {
-      "precision": 0.5119,
-      "recall": 0.8337,
-      "f1": 0.6343
+    "baseline": {
+      "tech_skills": {
+        "precision": 0.5156,
+        "recall": 0.8398,
+        "f1": 0.6389
+      },
+      "soft_skills": {
+        "precision": 0.3389,
+        "recall": 0.5369,
+        "f1": 0.4155
+      },
+      "title_tokF1": 0.9512,
+      "edu_acc": 1.0,
+      "exp_within_6m": 1.0
     }
   },
   "real_vi": {
     "n": 14,
     "title_tokF1": 0.5612,
     "tech_skills": {
-      "precision": 0.5542,
-      "recall": 0.5299,
-      "f1": 0.5418
+      "precision": 0.5955,
+      "recall": 0.5219,
+      "f1": 0.5563
     },
     "soft_skills": {
-      "precision": 0.0448,
-      "recall": 0.1071,
-      "f1": 0.0632
+      "precision": 0.52,
+      "recall": 0.4643,
+      "f1": 0.4906
     },
     "languages": {
       "precision": 1.0,
@@ -157,12 +209,22 @@
       "f1": 0.9565
     },
     "edu_acc": 1.0,
-    "exp_MAE_months": 5.79,
+    "exp_MAE_months": 6.14,
     "exp_within_6m": 0.6429,
-    "baseline_tech_skills": {
-      "precision": 0.3964,
-      "recall": 0.5259,
-      "f1": 0.4521
+    "baseline": {
+      "tech_skills": {
+        "precision": 0.3964,
+        "recall": 0.5259,
+        "f1": 0.4521
+      },
+      "soft_skills": {
+        "precision": 0.0448,
+        "recall": 0.1071,
+        "f1": 0.0632
+      },
+      "title_tokF1": 0.5612,
+      "edu_acc": 1.0,
+      "exp_within_6m": 0.6429
     }
   }
 }

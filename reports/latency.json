@@ -4,121 +4,121 @@
     "python": "3.12.6",
     "gpu": false
   },
-  "warmup_s": 18.0,
+  "warmup_s": 13.4,
   "n_per_format": 30,
   "formats": {
     "pdf": {
       "read": {
-        "mean_ms": 70.4,
-        "p50_ms": 63.2,
-        "p95_ms": 104.3,
-        "max_ms": 113.3
+        "mean_ms": 59.2,
+        "p50_ms": 53.3,
+        "p95_ms": 88.4,
+        "max_ms": 95.3
       },
       "anonymize": {
-        "mean_ms": 1.7,
-        "p50_ms": 1.5,
-        "p95_ms": 2.6,
-        "max_ms": 2.7
+        "mean_ms": 1.4,
+        "p50_ms": 1.3,
+        "p95_ms": 2.3,
+        "max_ms": 2.4
       },
       "parse": {
-        "mean_ms": 3.5,
-        "p50_ms": 3.1,
-        "p95_ms": 4.9,
-        "max_ms": 14.0
+        "mean_ms": 15.7,
+        "p50_ms": 3.3,
+        "p95_ms": 18.1,
+        "max_ms": 344.6
       },
       "embed": {
-        "mean_ms": 142.1,
-        "p50_ms": 135.8,
-        "p95_ms": 236.0,
-        "max_ms": 257.2
+        "mean_ms": 112.2,
+        "p50_ms": 105.0,
+        "p95_ms": 145.5,
+        "max_ms": 170.2
       },
       "industry": {
-        "mean_ms": 2.6,
-        "p50_ms": 2.5,
-        "p95_ms": 3.1,
-        "max_ms": 4.0
+        "mean_ms": 2.2,
+        "p50_ms": 2.2,
+        "p95_ms": 2.5,
+        "max_ms": 2.5
       },
       "total": {
-        "mean_ms": 220.3,
-        "p50_ms": 216.4,
-        "p95_ms": 302.3,
-        "max_ms": 331.0
+        "mean_ms": 190.7,
+        "p50_ms": 181.0,
+        "p95_ms": 242.2,
+        "max_ms": 499.7
       }
     },
     "docx": {
       "read": {
-        "mean_ms": 24.9,
-        "p50_ms": 17.9,
-        "p95_ms": 30.3,
-        "max_ms": 195.7
+        "mean_ms": 18.9,
+        "p50_ms": 14.4,
+        "p95_ms": 25.1,
+        "max_ms": 125.3
       },
       "anonymize": {
-        "mean_ms": 1.6,
-        "p50_ms": 1.4,
-        "p95_ms": 2.5,
-        "max_ms": 2.7
+        "mean_ms": 1.4,
+        "p50_ms": 1.3,
+        "p95_ms": 2.3,
+        "max_ms": 2.4
       },
       "parse": {
-        "mean_ms": 3.0,
-        "p50_ms": 2.8,
-        "p95_ms": 4.1,
-        "max_ms": 6.3
+        "mean_ms": 3.4,
+        "p50_ms": 3.1,
+        "p95_ms": 4.9,
+        "max_ms": 5.8
       },
       "embed": {
-        "mean_ms": 131.0,
-        "p50_ms": 117.7,
-        "p95_ms": 200.9,
-        "max_ms": 251.7
+        "mean_ms": 103.5,
+        "p50_ms": 96.7,
+        "p95_ms": 134.1,
+        "max_ms": 141.0
       },
       "industry": {
-        "mean_ms": 2.6,
-        "p50_ms": 2.5,
-        "p95_ms": 2.9,
-        "max_ms": 3.5
+        "mean_ms": 2.2,
+        "p50_ms": 2.2,
+        "p95_ms": 2.4,
+        "max_ms": 2.7
       },
       "total": {
-        "mean_ms": 163.1,
-        "p50_ms": 144.6,
-        "p95_ms": 269.5,
-        "max_ms": 359.0
+        "mean_ms": 129.4,
+        "p50_ms": 120.2,
+        "p95_ms": 170.1,
+        "max_ms": 224.0
       }
     },
     "png_ocr": {
       "read": {
-        "mean_ms": 1656.7,
-        "p50_ms": 1538.0,
-        "p95_ms": 2451.5,
-        "max_ms": 3254.8
+        "mean_ms": 1436.7,
+        "p50_ms": 1306.6,
+        "p95_ms": 2190.1,
+        "max_ms": 2358.3
       },
       "anonymize": {
-        "mean_ms": 1.3,
-        "p50_ms": 1.1,
-        "p95_ms": 2.7,
-        "max_ms": 2.9
+        "mean_ms": 1.0,
+        "p50_ms": 1.0,
+        "p95_ms": 1.9,
+        "max_ms": 2.4
       },
       "parse": {
-        "mean_ms": 3.1,
-        "p50_ms": 3.0,
-        "p95_ms": 5.3,
-        "max_ms": 7.9
+        "mean_ms": 3.2,
+        "p50_ms": 2.8,
+        "p95_ms": 5.6,
+        "max_ms": 10.4
       },
       "embed": {
-        "mean_ms": 124.0,
-        "p50_ms": 118.9,
-        "p95_ms": 160.6,
-        "max_ms": 174.9
+        "mean_ms": 98.1,
+        "p50_ms": 91.4,
+        "p95_ms": 128.0,
+        "max_ms": 196.1
       },
       "industry": {
-        "mean_ms": 2.5,
-        "p50_ms": 2.5,
-        "p95_ms": 2.8,
-        "max_ms": 2.9
+        "mean_ms": 2.2,
+        "p50_ms": 2.2,
+        "p95_ms": 2.3,
+        "max_ms": 2.5
       },
       "total": {
-        "mean_ms": 1787.7,
-        "p50_ms": 1670.7,
-        "p95_ms": 2573.1,
-        "max_ms": 3382.8
+        "mean_ms": 1541.3,
+        "p50_ms": 1402.0,
+        "p95_ms": 2284.3,
+        "max_ms": 2472.9
       }
     }
   }
