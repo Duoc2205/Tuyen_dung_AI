@@ -37,6 +37,25 @@ def recommend_jobs(db: Session, cv: CV, k=20, n=100, category: str | None = None
     return out[:k]
 
 
+def candidates_for_job(db: Session, job: Job, min_score: float, limit: int, n=300):
+    """Ứng viên phù hợp với một tin mới (chiều ngược của gợi ý việc làm): truy hồi CV gần tin nhất bằng pgvector,
+    chấm lại bằng score_cv_job, mỗi ứng viên lấy CV điểm cao nhất. Chỉ ứng viên bật báo việc và còn hoạt động."""
+    from ..models import ParseStatus, Role, User
+    if job.embedding is None:
+        return []
+    dist = CV.embedding.cosine_distance(job.embedding)
+    rows = db.execute(select(CV, (1 - dist).label("sim")).join(User, User.id == CV.owner_id)
+                      .where(CV.embedding.is_not(None), CV.parse_status == ParseStatus.done, User.role == Role.candidate,
+                             User.is_active.is_(True), User.job_alerts.is_(True))
+                      .order_by(dist).limit(n)).all()
+    best: dict[int, float] = {}
+    for cv, sim in rows:
+        total = score_cv_job(cv.parsed or {}, job, semantic=float(sim))["total"]
+        if total >= min_score and total > best.get(cv.owner_id, -1):
+            best[cv.owner_id] = total
+    return sorted(best.items(), key=lambda x: -x[1])[:limit]
+
+
 def suggest_categories(db: Session, vec, k=30, top=3):
     rows = db.execute(select(Job.source_id, Job.id, Job.category, Job.embedding)
                       .where(Job.embedding.is_not(None), Job.category.is_not(None))

@@ -47,6 +47,7 @@ class User(TimestampMixin, Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     company_id: Mapped[int | None] = mapped_column(ForeignKey("companies.id"))
     consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # thời điểm đồng ý xử lý dữ liệu (NĐ 13/2023)
+    job_alerts: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")  # ứng viên nhận báo việc mới phù hợp
     company: Mapped["Company | None"] = relationship(back_populates="members")
 
 

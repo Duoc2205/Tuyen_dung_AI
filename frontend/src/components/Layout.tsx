@@ -162,6 +162,7 @@ function notificationLink(n: Notification) {
   if (n.type === "cv_parsed") return "/cvs"
   if (n.type === "new_application") return `/recruiter/applications/${n.data.application_id}`
   if (n.type === "application_status" || n.type.startsWith("interview")) return "/applications"
+  if (n.type === "job_match") return `/jobs/${n.data.job_id}`
   if (n.type === "application_withdrawn") return `/recruiter/jobs/${n.data.job_id}`
   return "/"
 }

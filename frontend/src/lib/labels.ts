@@ -80,6 +80,7 @@ export function notificationText(n: { type: string; data: Record<string, unknown
   if (n.type === "application_withdrawn") return `Một ứng viên đã rút hồ sơ khỏi “${d.job_title ?? "tin tuyển dụng"}”`
   if (n.type === "interview_scheduled")
     return `${d.rescheduled ? "Lịch phỏng vấn đã đổi" : "Bạn được mời phỏng vấn"} “${d.job_title ?? ""}”: ${fmtDateTime(String(d.at))} · ${d.location ?? ""}`
+  if (n.type === "job_match") return `Việc làm mới phù hợp với CV của bạn (${Math.round(Number(d.score ?? 0) * 100)}%): “${d.job_title ?? ""}”`
   if (n.type === "interview_cancelled") return `Lịch phỏng vấn “${d.job_title ?? ""}” đã bị hủy`
   if (n.type === "application_status") return `Hồ sơ “${d.job_title ?? ""}” chuyển sang: ${STATUS_LABEL[String(d.status)] ?? d.status}`
   return n.type

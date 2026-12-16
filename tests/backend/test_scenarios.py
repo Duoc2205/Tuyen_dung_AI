@@ -369,3 +369,26 @@ def test_tc26_interview_schedule(w):
     assert c.delete(f"/api/applications/{app}/interview", headers=w["rec"]).status_code == 404
     c.patch(f"/api/applications/{app}", json={"status": "rejected"}, headers=w["rec"])
     assert c.put(f"/api/applications/{app}/interview", json=body, headers=w["rec"]).status_code == 409
+
+
+def test_tc27_job_alerts(w, monkeypatch):
+    """TC27: NTD đăng tin mới -> ứng viên có CV phù hợp (thuật toán chấm) nhận thông báo "job_match" kèm điểm;
+    ứng viên tắt báo việc trong hồ sơ thì không nhận; NTD không nhận."""
+    from app.config import settings
+    from test_api import _register
+    monkeypatch.setattr(settings, "job_alert_min_score", 0.0)  # kiểm tra luồng báo, không phụ thuộc mức điểm
+    c = w["c"]
+    h = _register(c, "tc_noalert@example.com", "candidate")
+    with open(CV_FILE, "rb") as f:
+        c.post("/api/cvs", files={"file": ("cv.pdf", f, "application/pdf")}, headers=h)
+    r = c.patch("/api/auth/me", json={"full_name": "Không nhận báo", "job_alerts": False}, headers=h)
+    assert r.status_code == 200 and r.json()["job_alerts"] is False
+    job = c.post("/api/jobs", json={**JOB, "title": "Tin mới cho TC27"}, headers=w["rec"]).json()["id"]
+
+    def alerts(hd):
+        return [n for n in c.get("/api/notifications", headers=hd).json()["items"]
+                if n["type"] == "job_match" and n["data"]["job_id"] == job]
+    got = alerts(w["cand"])
+    assert len(got) == 1 and 0 <= got[0]["data"]["score"] <= 1 and got[0]["data"]["job_title"] == "Tin mới cho TC27"
+    assert alerts(h) == [] and alerts(w["rec"]) == []
+    assert c.get("/api/auth/me", headers=w["cand"]).json()["job_alerts"] is True

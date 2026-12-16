@@ -33,7 +33,7 @@ export function PrivacyPage() {
             </ul>
           </Section>
           <Section title="2. Mục đích xử lý">
-            <p>Chỉ để gợi ý việc làm và nhóm ngành cho ứng viên, xếp hạng hồ sơ kèm giải thích cho nhà tuyển dụng, trả lời câu hỏi của ứng viên về CV và việc làm được gợi ý, và thống kê tổng hợp cho quản trị viên.</p>
+            <p>Chỉ để gợi ý việc làm và nhóm ngành cho ứng viên, xếp hạng hồ sơ kèm giải thích cho nhà tuyển dụng, trả lời câu hỏi của ứng viên về CV và việc làm được gợi ý, báo cho ứng viên khi có tin mới phù hợp (tắt được trong Hồ sơ cá nhân; nhà tuyển dụng không biết ai được báo), và thống kê tổng hợp cho quản trị viên.</p>
           </Section>
           <Section title="3. Ẩn danh trước khi phân tích bằng AI">
             <p>Trước khi CV được phân tích, hệ thống tự động che: họ tên, email, số điện thoại, đường link, ngày/năm sinh, mã số sinh viên, số nhà. Chỉ văn bản đã che mới được gửi tới dịch vụ mô hình ngôn ngữ (Claude API của Anthropic) để trích xuất thông tin; câu hỏi gửi trợ lý AI cũng được che theo cùng cách.</p>

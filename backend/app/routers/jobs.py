@@ -106,7 +106,28 @@ def create_job(body: JobIn, bg: BackgroundTasks, user: User = Depends(require(Ro
     db.add(job)
     db.commit()
     bg.add_task(_embed_job, job.id)
+    bg.add_task(_alert_candidates, job.id)  # chạy sau khi đã có vector của tin
     return job
+
+
+async def _alert_candidates(job_id: int):
+    """Tin mới -> báo (Socket.IO + chuông) cho ứng viên có CV đạt điểm phù hợp. Điểm do thuật toán so khớp tính."""
+    from starlette.concurrency import run_in_threadpool
+
+    from ..config import settings
+    from ..db import SessionLocal
+    from ..realtime import notify
+    from ..services.recommend import candidates_for_job
+
+    def find():
+        with SessionLocal() as db:
+            job = db.get(Job, job_id)
+            if not job or not job.is_open:
+                return None, []
+            return job.title, candidates_for_job(db, job, settings.job_alert_min_score, settings.job_alert_max)
+    title, hits = await run_in_threadpool(find)
+    for uid, score in hits:
+        await notify(uid, "job_match", {"job_id": job_id, "job_title": title, "score": round(score, 4)})
 
 
 def _embed_job(job_id: int):

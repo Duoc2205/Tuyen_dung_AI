@@ -22,7 +22,7 @@ MODULE = {"tc01": "Xác thực", "tc02": "Xác thực", "tc03": "Xác thực", "
           "tc06": "Ứng viên", "tc07": "Ứng viên", "tc08": "Phân quyền", "tc09": "Nhà tuyển dụng",
           "tc10": "Nhà tuyển dụng", "tc11": "Nhà tuyển dụng", "tc12": "Nhà tuyển dụng", "tc13": "Quản trị",
           "tc14": "Quản trị", "tc15": "Quản trị", "tc16": "Nhà tuyển dụng", "tc17": "Ứng viên", "tc18": "Nhà tuyển dụng", "tc19": "Thông báo",
-          "tc20": "Hồ sơ cá nhân", "tc22": "Nhà tuyển dụng", "tc23": "Ứng viên", "tc24": "Ứng viên", "tc25": "Ứng viên", "tc26": "Nhà tuyển dụng", "tc21": "Quản trị"}
+          "tc20": "Hồ sơ cá nhân", "tc22": "Nhà tuyển dụng", "tc23": "Ứng viên", "tc24": "Ứng viên", "tc25": "Ứng viên", "tc26": "Nhà tuyển dụng", "tc27": "Ứng viên", "tc21": "Quản trị"}
 
 
 def docstrings():
@@ -67,6 +67,8 @@ def run_playwright():
             walk(s)
     for s in json.loads(p.stdout[p.stdout.index("{"):]).get("suites", []):
         walk(s)
+    if not rows:  # Playwright không chạy được (thiếu backend/frontend...) -> dừng, không ghi báo cáo thiếu e2e
+        sys.exit(f"Playwright không chạy được kịch bản nào (mã {p.returncode}):\n{p.stderr[-2000:]}")
     return rows
 
 

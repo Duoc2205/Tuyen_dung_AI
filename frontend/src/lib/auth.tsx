@@ -18,7 +18,7 @@ interface AuthCtx {
 const Ctx = createContext<AuthCtx | null>(null)
 
 const EVENTS = ["cv_parsed", "new_application", "application_status", "application_withdrawn",
-  "interview_scheduled", "interview_cancelled"]
+  "interview_scheduled", "interview_cancelled", "job_match"]
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)

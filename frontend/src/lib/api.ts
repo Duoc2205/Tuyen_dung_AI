@@ -10,6 +10,7 @@ export interface User {
   company_id: number | null
   created_at: string
   consent_at?: string | null
+  job_alerts?: boolean
 }
 
 export interface Job {
@@ -219,7 +220,7 @@ export const api = {
     request<User>("/api/auth/register", { method: "POST", body: json(b) }),
   me: () => request<User>("/api/auth/me"),
 
-  updateProfile: (b: { full_name: string; company_name?: string; company_description?: string }) =>
+  updateProfile: (b: { full_name: string; company_name?: string; company_description?: string; job_alerts?: boolean }) =>
     request<User>("/api/auth/me", { method: "PATCH", body: json(b) }),
   company: () => request<{ id: number; name: string; description: string | null } | null>("/api/auth/company"),
   exportMyData: () => download("/api/auth/me/data", "du-lieu-cua-toi.json"),

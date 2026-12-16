@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     chat_history_turns: int = 10     # số lượt hội thoại gần nhất gửi kèm
     llm_extract: bool = True         # có khóa API -> trích xuất CV bằng LLM kèm trích dẫn; lỗi -> quay về quy tắc
     llm_extract_effort: str = "low"
+    job_alert_min_score: float = 0.6  # tin mới đạt điểm phù hợp (thuật toán) từ mức này -> báo cho ứng viên
+    job_alert_max: int = 50           # tối đa số ứng viên được báo cho một tin
     embed_model: str = "intfloat/multilingual-e5-small"
     embed_dim: int = 384
 

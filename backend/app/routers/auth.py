@@ -61,6 +61,8 @@ class CompanyOut(BaseModel):
 def update_profile(body: ProfileIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     """Cập nhật họ tên; nhà tuyển dụng sửa thêm thông tin công ty."""
     user.full_name = body.full_name.strip()
+    if user.role == Role.candidate and body.job_alerts is not None:
+        user.job_alerts = body.job_alerts
     if user.role == Role.recruiter and user.company:
         if body.company_name and body.company_name.strip():
             user.company.name = body.company_name.strip()

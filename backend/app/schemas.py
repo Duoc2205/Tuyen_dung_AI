@@ -38,6 +38,7 @@ class UserOut(ORM):
     company_id: int | None
     created_at: datetime
     consent_at: datetime | None = None
+    job_alerts: bool = True
 
 
 # ---- tin tuyển dụng ----
@@ -127,6 +128,7 @@ class ProfileIn(BaseModel):
     full_name: str = Field(min_length=1, max_length=255)
     company_name: str | None = Field(None, max_length=255)   # chỉ nhà tuyển dụng
     company_description: str | None = Field(None, max_length=5000)
+    job_alerts: bool | None = None                              # chỉ ứng viên: bật/tắt báo việc mới phù hợp
 
 
 class PasswordIn(BaseModel):

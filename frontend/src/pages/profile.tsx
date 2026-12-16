@@ -32,7 +32,11 @@ export function ProfilePage() {
   const submitProfile = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>
-    save.mutate({ full_name: f.full_name, ...(isRec ? { company_name: f.company_name, company_description: f.company_description } : {}) })
+    save.mutate({
+      full_name: f.full_name,
+      ...(isRec ? { company_name: f.company_name, company_description: f.company_description } : {}),
+      ...(user?.role === "candidate" ? { job_alerts: f.job_alerts === "on" } : {}),
+    })
   }
   const submitPw = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -59,6 +63,13 @@ export function ProfilePage() {
                   <div className="grid gap-1.5"><Label htmlFor="company_description">Giới thiệu công ty</Label>
                     <Textarea id="company_description" name="company_description" rows={4} defaultValue={company.data?.description ?? ""} /></div>
                 </>
+              )}
+              {user.role === "candidate" && (
+                <label className="flex items-start gap-2 text-sm">
+                  <input type="checkbox" name="job_alerts" defaultChecked={user.job_alerts ?? true} className="mt-0.5 size-4 shrink-0 accent-primary" />
+                  <span>Báo cho tôi khi có tin tuyển dụng mới phù hợp với CV
+                    <span className="block text-xs text-muted-foreground">Mức phù hợp do thuật toán so khớp tính trên CV đã ẩn danh.</span></span>
+                </label>
               )}
               <Button type="submit" className="w-fit" disabled={save.isPending}>Lưu thay đổi</Button>
             </form>
