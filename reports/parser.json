@@ -1,16 +1,20 @@
 {
+  "thresholds": {
+    "spec_strong": 0.02,
+    "spec_weak": 0.9
+  },
   "synthetic/pdf": {
     "n": 600,
     "title_tokF1": 0.9555,
     "tech_skills": {
-      "precision": 0.5341,
-      "recall": 0.7865,
-      "f1": 0.6362
+      "precision": 0.7844,
+      "recall": 0.7878,
+      "f1": 0.7861
     },
     "soft_skills": {
-      "precision": 0.4304,
-      "recall": 0.5067,
-      "f1": 0.4654
+      "precision": 0.4325,
+      "recall": 0.5079,
+      "f1": 0.4672
     },
     "languages": {
       "precision": 0.6026,
@@ -19,20 +23,52 @@
     },
     "edu_acc": 0.9933,
     "exp_MAE_months": 0.23,
-    "exp_within_6m": 0.9917
+    "exp_within_6m": 0.9917,
+    "baseline_tech_skills": {
+      "precision": 0.5332,
+      "recall": 0.7851,
+      "f1": 0.6351
+    }
+  },
+  "synthetic/pdf/test": {
+    "n": 39,
+    "title_tokF1": 0.9048,
+    "tech_skills": {
+      "precision": 0.7708,
+      "recall": 0.7789,
+      "f1": 0.7749
+    },
+    "soft_skills": {
+      "precision": 0.4185,
+      "recall": 0.5099,
+      "f1": 0.4597
+    },
+    "languages": {
+      "precision": 0.5517,
+      "recall": 0.8421,
+      "f1": 0.6667
+    },
+    "edu_acc": 1.0,
+    "exp_MAE_months": 0.0,
+    "exp_within_6m": 1.0,
+    "baseline_tech_skills": {
+      "precision": 0.6116,
+      "recall": 0.7789,
+      "f1": 0.6852
+    }
   },
   "synthetic/docx": {
     "n": 600,
     "title_tokF1": 0.9555,
     "tech_skills": {
-      "precision": 0.69,
-      "recall": 0.8362,
-      "f1": 0.7561
+      "precision": 0.8904,
+      "recall": 0.8432,
+      "f1": 0.8662
     },
     "soft_skills": {
-      "precision": 0.457,
-      "recall": 0.5321,
-      "f1": 0.4917
+      "precision": 0.4592,
+      "recall": 0.5334,
+      "f1": 0.4935
     },
     "languages": {
       "precision": 0.5995,
@@ -41,15 +77,74 @@
     },
     "edu_acc": 1.0,
     "exp_MAE_months": 0.0,
-    "exp_within_6m": 1.0
+    "exp_within_6m": 1.0,
+    "baseline_tech_skills": {
+      "precision": 0.6892,
+      "recall": 0.8352,
+      "f1": 0.7552
+    }
+  },
+  "synthetic/docx/test": {
+    "n": 39,
+    "title_tokF1": 0.9048,
+    "tech_skills": {
+      "precision": 0.8287,
+      "recall": 0.7895,
+      "f1": 0.8086
+    },
+    "soft_skills": {
+      "precision": 0.4505,
+      "recall": 0.543,
+      "f1": 0.4925
+    },
+    "languages": {
+      "precision": 0.5517,
+      "recall": 0.8421,
+      "f1": 0.6667
+    },
+    "edu_acc": 1.0,
+    "exp_MAE_months": 0.0,
+    "exp_within_6m": 1.0,
+    "baseline_tech_skills": {
+      "precision": 0.7426,
+      "recall": 0.7895,
+      "f1": 0.7653
+    }
+  },
+  "synthetic/text_test": {
+    "n": 351,
+    "title_tokF1": 0.9512,
+    "tech_skills": {
+      "precision": 0.7318,
+      "recall": 0.8293,
+      "f1": 0.7775
+    },
+    "soft_skills": {
+      "precision": 0.3403,
+      "recall": 0.5376,
+      "f1": 0.4168
+    },
+    "languages": {
+      "precision": 0.5746,
+      "recall": 0.8037,
+      "f1": 0.6701
+    },
+    "edu_acc": 1.0,
+    "exp_MAE_months": 0.0,
+    "exp_within_6m": 1.0,
+    "baseline_tech_skills": {
+      "precision": 0.5119,
+      "recall": 0.8337,
+      "f1": 0.6343
+    }
   },
   "real_vi": {
     "n": 14,
     "title_tokF1": 0.5612,
     "tech_skills": {
-      "precision": 0.3964,
-      "recall": 0.5259,
-      "f1": 0.4521
+      "precision": 0.5542,
+      "recall": 0.5299,
+      "f1": 0.5418
     },
     "soft_skills": {
       "precision": 0.0448,
@@ -63,6 +158,11 @@
     },
     "edu_acc": 1.0,
     "exp_MAE_months": 5.79,
-    "exp_within_6m": 0.6429
+    "exp_within_6m": 0.6429,
+    "baseline_tech_skills": {
+      "precision": 0.3964,
+      "recall": 0.5259,
+      "f1": 0.4521
+    }
   }
 }

@@ -6,6 +6,8 @@
 
 Từ điển kỹ năng lấy từ VietJobs (data/processed/vietjobs) — chỉ dùng phần train để tránh rò rỉ.
 """
+import hashlib
+import json
 import re
 import unicodedata
 from collections import Counter
@@ -101,16 +103,59 @@ def split_sections(text):
 
 
 # ---------- từ điển ----------
+def _canonical(counter):
+    """Gộp các cách viết cùng chuỗi token ('tiếng anh: giao tiếp' / 'tiếng anh giao tiếp') về dạng phổ biến nhất."""
+    best = {}
+    for s, c in counter.most_common():
+        best.setdefault(tuple(TOKEN.findall(s)), s)
+    keep = set(best.values())
+    return Counter({s: c for s, c in counter.items() if s in keep})
+
+
 @lru_cache(maxsize=None)
-def lexicons(min_count=2):
+def lexicons(min_count=2, canonical=True):
     jobs = pd.read_parquet(PROC / "vietjobs" / "jobs_clean.parquet", columns=["job_title", "technical_skills", "soft_skills", "split"])
     jobs = jobs[jobs.split == "train"]
     tech = Counter(s.strip().lower() for l in jobs.technical_skills for s in l)
     soft = Counter(s.strip().lower() for l in jobs.soft_skills for s in l)
+    if canonical:
+        tech, soft = _canonical(tech), _canonical(soft)
     title_vocab = Counter(w for t in jobs.job_title.str.lower() for w in set(re.findall(r"[^\W\d_]+", t)))
     tech = {s for s, c in tech.items() if c >= min_count and 2 <= len(s) <= 40}
     soft = {s for s, c in soft.items() if c >= min_count and 3 <= len(s) <= 40} - tech
     return tech, soft, {w for w, c in title_vocab.items() if c >= 20}
+
+
+SPEC_FILE = PROC / "vietjobs" / "skill_specificity.json"
+
+
+@lru_cache(maxsize=None)
+def skill_specificity():
+    """Độ đặc hiệu của từng kỹ năng trong từ điển, học trên JD train:
+    spec(t) = số JD liệt kê t là kỹ năng / số JD có t (liệt kê hoặc xuất hiện trong mô tả, yêu cầu).
+    Cụm chung chung ('quản lý' 0,008; 'dịch vụ' 0,001) gần 0, kỹ năng thật ('autocad' 0,97; 'excel' 0,95) gần 1.
+    Tính ~40 giây nên lưu cache JSON cạnh dữ liệu VietJobs (bỏ qua nếu thư mục chỉ đọc, như trong Docker)."""
+    tech = lexicons()[0]
+    key = hashlib.md5("\n".join(sorted(tech)).encode()).hexdigest()  # đổi từ điển -> tính lại
+    if SPEC_FILE.exists():
+        d = json.loads(SPEC_FILE.read_text(encoding="utf-8"))
+        if d.get("key") == key:
+            return d["spec"]
+    jobs = pd.read_parquet(PROC / "vietjobs" / "jobs_clean.parquet",
+                           columns=["description", "requirements_text", "technical_skills", "split"])
+    jobs = jobs[jobs.split == "train"]
+    seen, listed = Counter(), Counter()
+    for d, r, ts in zip(jobs.description, jobs.requirements_text, jobs.technical_skills):
+        lst = {s.strip().lower() for s in ts} & tech
+        found = set(find_terms(normalize(f"{d or ''}\n{r or ''}"), tech))
+        listed.update(lst)
+        seen.update(found | lst)
+    spec = {t: round(listed[t] / seen[t], 4) for t in sorted(tech) if seen[t]}
+    try:
+        SPEC_FILE.write_text(json.dumps({"key": key, "spec": spec}, ensure_ascii=False), encoding="utf-8")
+    except OSError:
+        pass
+    return spec
 
 
 LANG_PAT = {
@@ -136,9 +181,20 @@ def _index(terms):
     return idx, max(map(len, idx), default=1)
 
 
-def find_terms(text, terms, case_text=None):
+LIST_SEP = set("\n,;|:/")
+
+
+def _standalone(text, start, end):
+    """Cụm đứng riêng thành một mục danh sách: trước/sau chỉ là đầu-cuối dòng hoặc dấu phân cách."""
+    a = text[:start].rstrip(" \t")
+    b = text[end:].lstrip(" \t")
+    return (not a or a[-1] in LIST_SEP) and (not b or b[0] in LIST_SEP)
+
+
+def find_terms(text, terms, case_text=None, list_ok=False):
     """Khớp cụm dài nhất trước theo token (tra n-gram trong từ điển, O(số token × n));
-    trả danh sách theo thứ tự xuất hiện, không trùng."""
+    trả danh sách theo thứ tự xuất hiện, không trùng.
+    list_ok: trong mục Kỹ năng, nhận kỹ năng ngắn viết thường ('crm', 'seo') nếu nó đứng riêng thành một mục."""
     idx, nmax = _index(frozenset(terms))
     toks = [(m.group(), m.start(), m.end()) for m in TOKEN.finditer(text)]
     low = [t[0].lower() for t in toks]
@@ -148,7 +204,8 @@ def find_terms(text, terms, case_text=None):
             t = idx.get(tuple(low[i:i + n]))
             if t is None:
                 continue
-            if t in SHORT_CASE and case_text is not None and toks[i][0] != t.upper():
+            if t in SHORT_CASE and case_text is not None and toks[i][0] != t.upper() and not (
+                    list_ok and n == 1 and _standalone(text, toks[i][1], toks[i][2])):
                 continue
             if t not in seen:
                 seen.add(t)
@@ -224,10 +281,36 @@ def union_months(ranges):
     return len(months)
 
 
+# ngưỡng độ đặc hiệu — hiệu chỉnh trên CV train+val (scripts/eval/eval_parser.py --tune), không nhìn test
+SPEC_STRONG = 0.02   # cụm nằm trong mục Kỹ năng: chỉ bỏ từ rất chung ('nhật', 'động', 'dịch vụ')
+SPEC_WEAK = 0.9      # cụm ở mục khác (mục tiêu, kinh nghiệm, dự án): phải là kỹ năng rất đặc hiệu
+
+
 class CVParser:
-    def __init__(self, ref=(2026, 12)):
+    """skill_filter=False: hành vi cũ (baseline) — từ điển thô, không lọc độ đặc hiệu, chỉ quét một vùng."""
+
+    def __init__(self, ref=(2026, 12), skill_filter=True, spec_strong=SPEC_STRONG, spec_weak=SPEC_WEAK):
         self.ref = ref
-        self.tech, self.soft, self.title_vocab = lexicons()
+        self.skill_filter = skill_filter
+        self.tech, self.soft, self.title_vocab = lexicons(canonical=skill_filter)
+        self.spec = skill_specificity() if skill_filter else {}
+        self.spec_strong, self.spec_weak = spec_strong, spec_weak
+
+    def _tech_skills(self, secs, text):
+        skills = secs.get("skills", "")
+        if not self.skill_filter:
+            zone = skills if len(skills) > 30 else \
+                ("\n".join(secs.get(k, "") for k in ["experience", "projects", "summary"]) or text)
+            return find_terms(zone, self.tech, case_text=zone)
+        sp = self.spec.get
+        strong = [t for t in find_terms(skills, self.tech, case_text=skills, list_ok=True)
+                  if sp(t, 0) >= self.spec_strong]
+        weak_zone = "\n".join(secs.get(k, "") for k in ["summary", "experience", "projects", "certs", "activities"])
+        if not weak_zone.strip() and len(skills) <= 30:
+            weak_zone = "\n".join(v for k, v in secs.items() if k not in ("header", "contact", "skills"))
+        weak = [t for t in find_terms(weak_zone, self.tech, case_text=weak_zone)
+                if sp(t, 0) >= self.spec_weak and t not in strong]
+        return strong + weak
 
     def _title(self, header_lines):
         best, score = None, 0.0
@@ -247,9 +330,7 @@ class CVParser:
         text = normalize(text)
         secs = split_sections(text)
         header = secs.get("header", "").split("\n")
-        skill_zone = secs.get("skills") if len(secs.get("skills", "")) > 30 else \
-            ("\n".join(secs.get(k, "") for k in ["experience", "projects", "summary"]) or text)
-        tech = find_terms(skill_zone, self.tech, case_text=skill_zone)
+        tech = self._tech_skills(secs, text)
         soft_zone = "\n".join(secs.get(k, "") for k in ["soft", "skills", "summary"]) or text
         soft = [s for s in find_terms(soft_zone, self.soft) if s not in tech]
         lang_zone = text.lower()

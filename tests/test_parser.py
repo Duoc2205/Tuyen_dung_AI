@@ -31,3 +31,19 @@ def test_date_ranges_formats():
 def test_unspace():
     assert unspace("M Ụ C T I Ê U") == "MỤCTIÊU"
     assert unspace("Java Developer") == "Java Developer"
+
+
+def test_short_skill_lowercase_only_as_list_item():
+    terms = {"crm", "seo", "excel"}
+    skills = "crm\nexcel, seo\nchăm sóc khách hàng qua crm"
+    # 'crm', 'seo' đứng riêng một mục -> nhận; trong câu thường thì không
+    assert find_terms(skills, terms, case_text=skills, list_ok=True) == ["crm", "excel", "seo"]
+    assert find_terms("dùng crm hằng ngày", {"crm"}, case_text="dùng crm hằng ngày", list_ok=True) == []
+    assert find_terms(skills, terms, case_text=skills) == ["excel"]
+
+
+def test_canonical_spelling():
+    from collections import Counter
+    from tdai.parser import _canonical
+    c = _canonical(Counter({"tiếng anh giao tiếp": 30, "tiếng anh: giao tiếp": 4, "excel": 9}))
+    assert set(c) == {"tiếng anh giao tiếp", "excel"}

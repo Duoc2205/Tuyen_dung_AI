@@ -53,7 +53,7 @@ data/            KHÔNG commit. data/private/ = CV thật + bảng ánh xạ id:
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_matching.py        # so khớp
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_tokenizer.py       # tách từ BM25: âm tiết vs bigram vs underthesea (~10 phút lần đầu)
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_industry.py        # nhóm ngành
-.venv/Scripts/python.exe -X utf8 scripts/eval/eval_parser.py          # trích xuất theo quy tắc
+.venv/Scripts/python.exe -X utf8 scripts/eval/eval_parser.py          # trích xuất theo quy tắc: baseline vs cải tiến (--tune: dò ngưỡng trên train+val)
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_extraction.py --limit 50 --runs 2   # quy tắc vs LLM (TỐN PHÍ API, có cache)
 .venv/Scripts/python.exe -X utf8 -m uvicorn app.main:asgi --app-dir backend --port 8000   # backend
 cd frontend && npm run dev                                            # frontend :5173 (proxy /api)
