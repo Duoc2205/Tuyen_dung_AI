@@ -9,6 +9,14 @@ const CV_FILE = path.resolve(import.meta.dirname, "../../data/processed/syntheti
 const run = Date.now().toString(36)
 const JOB_TITLE = `Java Backend Developer E2E ${run}`
 
+// Bản Docker có Content-Security-Policy: bài nào làm trình duyệt báo vi phạm CSP thì trượt
+const cspErrors: string[] = []
+test.beforeEach(({ page }) => {
+  cspErrors.length = 0
+  page.on("console", (m) => { if (/Content Security Policy/i.test(m.text())) cspErrors.push(m.text()) })
+})
+test.afterEach(() => expect(cspErrors).toEqual([]))
+
 async function register(page: Page, role: "candidate" | "recruiter", email: string) {
   await page.goto("/register")
   await page.getByRole("button", { name: role === "candidate" ? "Tôi tìm việc" : "Tôi tuyển dụng" }).click()

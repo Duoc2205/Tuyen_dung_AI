@@ -3,8 +3,8 @@
 	encode zstd gzip
 	reverse_proxy frontend:80
 	header {
+		# các header bảo mật khác (CSP, X-Frame-Options, nosniff...) do nginx của frontend đặt
 		Strict-Transport-Security "max-age=31536000"
-		X-Content-Type-Options nosniff
-		Referrer-Policy strict-origin-when-cross-origin
+		-Server
 	}
 }

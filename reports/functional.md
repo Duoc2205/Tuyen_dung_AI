@@ -1,6 +1,6 @@
 # Kết quả kịch bản kiểm thử chức năng
 
-Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-16T20:52:17. Tổng 36 kịch bản: 36 đạt, 0 không đạt, 0 bỏ qua.
+Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-16T21:20:23. Tổng 37 kịch bản: 37 đạt, 0 không đạt, 0 bỏ qua.
 
 | Mã | Phân hệ | Kịch bản | Công cụ | Kết quả |
 |---|---|---|---|---|
@@ -35,6 +35,7 @@ Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-16T20:52:17. Tổng 36
 | TC27 | Ứng viên | NTD đăng tin mới -> ứng viên có CV phù hợp (thuật toán chấm) nhận thông báo "job_match" kèm điểm; ứng viên tắt báo việc trong hồ sơ thì không nhận; NTD không nhận. | pytest | Đạt |
 | TC28 | Ứng viên | Chưa có khóa Claude API -> chatbot chế độ cơ bản (source = rule) trả lời theo mẫu từ kết quả thuật toán (việc phù hợp, giải thích điểm, kỹ năng thiếu, nhóm ngành, thông tin CV); có khóa nhưng LLM lỗi -> cũng về chế độ cơ bản. | pytest | Đạt |
 | TC29 | Ứng viên | Chatbot chế độ cơ bản nhận dạng đúng ý định câu hỏi tiếng Việt có/không dấu. | pytest | Đạt |
+| TC30 | Bảo mật | Sai mật khẩu 5 lần -> email bị khóa tạm (429, kể cả khi nhập đúng), email khác không bị ảnh hưởng, đăng nhập đúng trước ngưỡng thì xóa bộ đếm; file đổi đuôi (nội dung không phải PDF/PNG) bị từ chối 415. | pytest | Đạt |
 | E2E01 | Giao diện (e2e) | Luồng tuyển dụng đầy đủ | playwright | Đạt |
 | E2E02 | Giao diện (e2e) | Phân quyền: ứng viên không vào được trang quản trị | playwright | Đạt |
 | E2E03 | Giao diện (e2e) | Quản trị: xem thống kê, khóa và mở khóa tài khoản | playwright | Đạt |

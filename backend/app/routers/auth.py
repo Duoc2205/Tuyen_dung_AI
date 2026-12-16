@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from ..db import get_db
 from ..models import CV, Application, ChatMessage, Company, Notification, Role, SavedJob, User
 from ..schemas import DeleteAccountIn, PasswordIn, ProfileIn, RegisterIn, TokenOut, UserOut
+from .. import login_guard
 from ..security import create_token, current_user, hash_password, verify_password
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -38,9 +39,17 @@ def register(body: RegisterIn, db: Session = Depends(get_db)):
 
 @router.post("/login", response_model=TokenOut)
 def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
-    user = db.scalar(select(User).where(User.email == form.username.lower()))
+    email = form.username.lower().strip()
+    wait = login_guard.locked_for(email)
+    if wait:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
+                            f"Đăng nhập sai quá nhiều lần. Thử lại sau {-(-wait // 60)} phút.",
+                            headers={"Retry-After": str(wait)})
+    user = db.scalar(select(User).where(User.email == email))
     if not user or not verify_password(form.password, user.password_hash):
+        login_guard.record_failure(email)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sai email hoặc mật khẩu")
+    login_guard.reset(email)
     if not user.is_active:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Tài khoản đã bị khóa")
     return TokenOut(access_token=create_token(user))

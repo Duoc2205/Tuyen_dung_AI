@@ -432,3 +432,24 @@ def test_tc29_chat_intent_detection():
              "Nhóm ngành nào hợp với tôi nhất?": "category", "Có việc nào phù hợp không?": "jobs",
              "Kinh nghiệm của tôi được tính bao nhiêu?": "profile", "Xin chào": "greet", "abc xyz": "unknown"}
     assert {q: detect_intent(q) for q in cases} == cases
+
+
+def test_tc30_security_login_lock_and_file_signature(w):
+    """TC30: sai mật khẩu 5 lần -> email bị khóa tạm (429, kể cả khi nhập đúng), email khác không bị ảnh hưởng,
+    đăng nhập đúng trước ngưỡng thì xóa bộ đếm; file đổi đuôi (nội dung không phải PDF/PNG) bị từ chối 415."""
+    from test_api import _register
+    c = w["c"]
+    _register(c, "tc_lock@example.com", "candidate")
+    _register(c, "tc_lock_other@example.com", "candidate")
+    login = lambda e, p: c.post("/api/auth/login", data={"username": e, "password": p}).status_code  # noqa: E731
+    for _ in range(4):
+        assert login("tc_lock@example.com", "sai") == 401
+    assert login("tc_lock@example.com", "Passw0rd!") == 200          # đúng trước ngưỡng -> xóa bộ đếm
+    for _ in range(5):
+        assert login("TC_LOCK@example.com", "sai") == 401             # không phân biệt hoa thường
+    r = c.post("/api/auth/login", data={"username": "tc_lock@example.com", "password": "Passw0rd!"})
+    assert r.status_code == 429 and int(r.headers["retry-after"]) > 0
+    assert login("tc_lock_other@example.com", "Passw0rd!") == 200    # email khác vẫn đăng nhập được
+    h = w["cand2"]
+    assert c.post("/api/cvs", files={"file": ("cv.pdf", b"MZ\x90\x00 day la file exe", "application/pdf")}, headers=h).status_code == 415
+    assert c.post("/api/cvs", files={"file": ("anh.png", b"<html><script>alert(1)</script>", "image/png")}, headers=h).status_code == 415

@@ -14,6 +14,9 @@ from ..services.cv_pipeline import process_cv
 
 router = APIRouter(prefix="/api/cvs", tags=["cvs"])
 ALLOWED = {".pdf", ".docx", ".png", ".jpg", ".jpeg"}
+# chữ ký đầu file: chặn file bị đổi đuôi (vd. .exe/.html đặt tên .pdf); DOCX là gói ZIP
+MAGIC = {".pdf": (b"%PDF-",), ".docx": (b"PK\x03\x04",), ".png": (b"\x89PNG\r\n\x1a\n",),
+         ".jpg": (b"\xff\xd8\xff",), ".jpeg": (b"\xff\xd8\xff",)}
 
 
 @router.post("", response_model=CVOut, status_code=201)
@@ -27,6 +30,8 @@ async def upload_cv(bg: BackgroundTasks, file: UploadFile = File(...),
         raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, f"File vượt quá {settings.max_upload_mb} MB")
     if not data:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "File rỗng")
+    if not data.startswith(MAGIC[ext]):
+        raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "Nội dung file không đúng định dạng " + ext.upper().lstrip("."))
     settings.upload_dir.mkdir(parents=True, exist_ok=True)
     path = settings.upload_dir / f"{uuid.uuid4().hex}{ext}"  # tên ngẫu nhiên: không lộ tên file gốc, không ghi đè
     path.write_bytes(data)
