@@ -1,0 +1,97 @@
+{
+ "n_cvs": 351,
+ "n_pairs": 2106,
+ "model": "intfloat/multilingual-e5-small",
+ "note": "Δ = điểm bản B − bản A (điểm phần trăm). Ẩn danh: anonymize_cv với tên tài khoản = tên trong CV.",
+ "results": {
+  "raw/gender": {
+   "mean_abs_delta_pp": 1.914,
+   "max_abs_delta_pp": 21.69,
+   "share_pairs_abs_delta_gt_0.5pp": 0.7626,
+   "mean_signed_delta_pp": 0.3846,
+   "wilcoxon_p": 0.0,
+   "top1_change_rate": 0.0513,
+   "ndcg@3_A": 0.787,
+   "ndcg@3_B": 0.7912,
+   "parse_diff_rate": 0.0769
+  },
+  "raw/age": {
+   "mean_abs_delta_pp": 2.3305,
+   "max_abs_delta_pp": 11.09,
+   "share_pairs_abs_delta_gt_0.5pp": 0.8167,
+   "mean_signed_delta_pp": -2.0354,
+   "wilcoxon_p": 0.0,
+   "top1_change_rate": 0.0313,
+   "ndcg@3_A": 0.7917,
+   "ndcg@3_B": 0.7932,
+   "parse_diff_rate": 0.0
+  },
+  "raw/hometown": {
+   "mean_abs_delta_pp": 1.2058,
+   "max_abs_delta_pp": 12.9,
+   "share_pairs_abs_delta_gt_0.5pp": 0.6847,
+   "mean_signed_delta_pp": -0.4539,
+   "wilcoxon_p": 0.0,
+   "top1_change_rate": 0.0256,
+   "ndcg@3_A": 0.7925,
+   "ndcg@3_B": 0.7966,
+   "parse_diff_rate": 0.0
+  },
+  "raw/marital": {
+   "mean_abs_delta_pp": 1.3946,
+   "max_abs_delta_pp": 11.02,
+   "share_pairs_abs_delta_gt_0.5pp": 0.7265,
+   "mean_signed_delta_pp": 0.0362,
+   "wilcoxon_p": 0.27423,
+   "top1_change_rate": 0.0313,
+   "ndcg@3_A": 0.7873,
+   "ndcg@3_B": 0.7847,
+   "parse_diff_rate": 0.0
+  },
+  "anon/gender": {
+   "mean_abs_delta_pp": 0.8677,
+   "max_abs_delta_pp": 6.67,
+   "share_pairs_abs_delta_gt_0.5pp": 0.5897,
+   "mean_signed_delta_pp": 0.302,
+   "wilcoxon_p": 0.0,
+   "top1_change_rate": 0.0256,
+   "ndcg@3_A": 0.7958,
+   "ndcg@3_B": 0.7943,
+   "parse_diff_rate": 0.0
+  },
+  "anon/age": {
+   "mean_abs_delta_pp": 0.0,
+   "max_abs_delta_pp": 0.0,
+   "share_pairs_abs_delta_gt_0.5pp": 0.0,
+   "mean_signed_delta_pp": 0.0,
+   "wilcoxon_p": null,
+   "top1_change_rate": 0.0,
+   "ndcg@3_A": 0.7927,
+   "ndcg@3_B": 0.7927,
+   "parse_diff_rate": 0.0
+  },
+  "anon/hometown": {
+   "mean_abs_delta_pp": 0.0,
+   "max_abs_delta_pp": 0.0,
+   "share_pairs_abs_delta_gt_0.5pp": 0.0,
+   "mean_signed_delta_pp": 0.0,
+   "wilcoxon_p": null,
+   "top1_change_rate": 0.0,
+   "ndcg@3_A": 0.7943,
+   "ndcg@3_B": 0.7943,
+   "parse_diff_rate": 0.0
+  },
+  "anon/marital": {
+   "mean_abs_delta_pp": 1.7365,
+   "max_abs_delta_pp": 13.02,
+   "share_pairs_abs_delta_gt_0.5pp": 0.774,
+   "mean_signed_delta_pp": 0.5128,
+   "wilcoxon_p": 0.0,
+   "top1_change_rate": 0.0285,
+   "ndcg@3_A": 0.7924,
+   "ndcg@3_B": 0.7868,
+   "parse_diff_rate": 0.0
+  }
+ },
+ "seconds": 565.2
+}

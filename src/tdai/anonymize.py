@@ -22,6 +22,12 @@ DATE = r"\d{1,2}\s*[/.\-]\s*\d{1,2}\s*[/.\-]\s*\d{2,4}|\d{1,2}\s*tháng\s*\d{1,2
 DOB = re.compile(r"((?:ngày\s*sinh|sinh\s*ngày|năm\s*sinh|sinh\s*năm|date\s*of\s*birth|year\s*of\s*birth|dob|birthday|born)\s*[:\-]?\s*)"
                  r"(?:" + DATE + r"|(?:19|20)\d{2}(?!\d))", re.I)
 ADDR_LINE = re.compile(r"^(\s*(?:địa\s*chỉ|address|nơi\s*ở|chỗ\s*ở|quê\s*quán)\s*[:\-]\s*).+$", re.I | re.M)
+# thuộc tính nhạy cảm không liên quan năng lực (kiểm định công bằng: scripts/eval/eval_fairness.py) — nhãn ở đầu dòng
+# hoặc sau "|" (CV hai cột), tránh che câu trong nội dung như "Chăm sóc sức khỏe: ..."
+SENSITIVE = re.compile(r"((?:^|(?<=\|))[ \t]*(?:giới\s*tính|gender|sex|tình\s*trạng\s*hôn\s*nhân|hôn\s*nhân|marital\s*status|"
+                       r"dân\s*tộc|ethnicity|tôn\s*giáo|religion|chiều\s*cao|cân\s*nặng|height|weight|"
+                       r"tình\s*trạng\s*sức\s*khỏe|tuổi|age)[ \t]*[:\-][ \t]*)[^|\n]+", re.I | re.M)
+AGE = re.compile(r"(?<!\d)\d{2}\s*tuổi\b", re.I)  # "Nam, 24 tuổi"
 NAME_LINE = re.compile(r"^(\s*(?:họ\s*(?:và)?\s*tên|full\s*name|name)\s*[:\-]\s*).+$", re.I | re.M)
 
 
@@ -96,6 +102,8 @@ def anonymize(text, known_names=(), header_name=True):
     text = sub(PHONE, "[PHONE]", text, "phone")
     text = sub(ID_NUM, "[ID]", text, "id")
     text = sub(ADDR_LINE, r"\1[ADDRESS]", text, "address")
+    text = sub(SENSITIVE, r"\1[SENSITIVE]", text, "sensitive")
+    text = sub(AGE, "[AGE]", text, "age")
     text = sub(NAME_LINE, r"\1[NAME]", text, "name")
     # họ tên đã biết trước (tên tài khoản / names.txt) — không phân biệt dấu
     owner_found = 0  # đã che được tên chủ CV (theo tên đã biết / câu giới thiệu) -> không đoán thêm

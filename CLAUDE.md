@@ -14,7 +14,7 @@ Hệ thống tuyển dụng thông minh ứng dụng AI phân tích hồ sơ ứ
 ## Nguyên tắc thiết kế (không vi phạm)
 - LLM **chỉ** đọc CV (trích xuất theo lược đồ JSON cố định) và diễn giải kết quả. So khớp/xếp hạng là **thuật toán** trên đặc trưng đã trích xuất (kỹ năng, kinh nghiệm, học vấn, tương đồng ngữ nghĩa) — không để LLM chấm điểm CV.
 - Mỗi trường LLM trích xuất phải kèm **câu trích dẫn** từ CV; kiểm tra trích dẫn có thật trong văn bản gốc, loại trường không có bằng chứng; kiểm tra nhất quán khi chạy lại trên cùng CV.
-- **Ẩn danh** (tên, email, SĐT, URL, ngày sinh, MSSV, số nhà) trước khi xử lý và **trước** khi gửi LLM (tham chiếu NĐ 13/2023/NĐ-CP).
+- **Ẩn danh** (tên, email, SĐT, URL, ngày sinh, tuổi, MSSV, CCCD, số nhà + giới tính, hôn nhân, dân tộc, tôn giáo... không liên quan năng lực) trước khi xử lý và **trước** khi gửi LLM (tham chiếu NĐ 13/2023/NĐ-CP).
 - **Chatbot**: chỉ trả lời dựa trên CV đã ẩn danh + kết quả thuật toán (điểm, kỹ năng khớp/thiếu, nhóm ngành); không tự chấm/sửa điểm; câu hỏi người dùng cũng ẩn danh trước khi gửi.
 - Gợi ý nhóm ngành = độ tương đồng CV với các JD đã biết (kNN).
 - Thông báo thời gian thực (Socket.IO) khi CV phân tích xong và khi có xếp hạng mới.
@@ -64,6 +64,7 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build  #
 .venv/Scripts/python.exe -X utf8 scripts/eval/tune_scoring.py         # hiệu chỉnh trọng số chấm điểm (train/val) -> reports/scoring.json
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_latency.py         # thời gian phân tích CV
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_anonymize.py       # tỷ lệ lọt thông tin cá nhân + che nhầm (bộ stress dev/test)
+.venv/Scripts/python.exe -X utf8 scripts/eval/eval_fairness.py        # kiểm định công bằng bằng CV đối chứng, có/không ẩn danh (~9 phút)
 .venv/Scripts/python.exe -X utf8 scripts/eval/label_review.py        # trang chấm nhãn cho người (127.0.0.1:8765, ghi thẳng review_sheet.csv)
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_human_review.py    # sau khi người chấm data/review/review_sheet.csv
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_functional.py --e2e  # kịch bản kiểm thử 3 phân hệ -> reports/functional.md (cần db + backend :8000)

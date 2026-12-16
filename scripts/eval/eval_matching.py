@@ -21,7 +21,7 @@ from scipy.stats import spearmanr
 from tdai.baseline import LearnedMatcher, features
 from tdai.data import ROOT, eval_frame, load_jds
 from tdai.embed import DEFAULT_MODEL, Encoder, cv_struct_text
-from tdai.metrics import ranking_report
+from tdai.metrics import holm, mean_ci, paired_compare, per_group_ndcg, ranking_report
 from tdai.retrieval import BM25Index, hybrid
 
 rows = []
@@ -68,7 +68,28 @@ def predictions(X, df, group, model, alpha):
             "hybrid": hyb.loc[X.index], "proposed": model.predict(X)}
 
 
+SIG = {}  # dataset -> kiểm định ý nghĩa (nDCG@3 theo truy vấn)
+
+
+def significance(name, df, preds, group, k=3):
+    """Khoảng tin cậy 95% (bootstrap theo truy vấn) cho nDCG@k từng phương pháp + so sánh có ghép cặp với
+    lọc từ khóa và BM25 (Wilcoxon, hiệu chỉnh Holm trong cùng bộ dữ liệu)."""
+    per = {m: per_group_ndcg(df.assign(pred=np.asarray(p, dtype=float)), group, k) for m, p in preds.items()}
+    out = {"metric": f"ndcg@{k}", "n_queries": int(len(per["keyword"])),
+           "ci95": {m: mean_ci(v) for m, v in per.items()}, "vs": {}}
+    for base in ("keyword", "bm25"):
+        for m in per:
+            if m != base:
+                out["vs"][f"{m}_vs_{base}"] = paired_compare(per[base], per[m])
+    adj = holm({k2: v["wilcoxon_p"] for k2, v in out["vs"].items()})
+    for k2, v in out["vs"].items():
+        v["p_holm"] = adj.get(k2)
+    SIG[name] = out
+
+
 def report(name, df, preds, group, tag):
+    if group is not None:
+        significance(name, df, preds, group)
     for m, p in preds.items():
         d = df.assign(pred=np.asarray(p, dtype=float))
         if group is None:
@@ -114,7 +135,8 @@ def main():
     report("bitfest/test", bte, predictions(Xt, bte, "jd_id", bmodel, a.alpha), "jd_id", "en")
 
     out = ROOT / "reports" / "matching.json"
-    out.write_text(json.dumps({"model": a.model, "alpha": a.alpha, "feature_importance_vi": imp, "results": rows},
+    out.write_text(json.dumps({"model": a.model, "alpha": a.alpha, "feature_importance_vi": imp, "results": rows,
+                               "significance": SIG},
                               ensure_ascii=False, indent=2, default=float), encoding="utf-8")
     print("->", out)
 

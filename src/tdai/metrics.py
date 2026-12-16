@@ -74,3 +74,45 @@ def field_f1(gold_lists, pred_lists):
 def summarize(rows):
     """rows: list dict -> bảng in gọn."""
     return pd.DataFrame(rows).set_index(["dataset", "model"])
+
+
+def per_group_ndcg(df, group, k=3, y="label", pred="pred"):
+    """nDCG@k của từng nhóm (mỗi CV/JD là một truy vấn) — đầu vào cho kiểm định có ghép cặp."""
+    out = {}
+    for g, d in df.groupby(group):
+        if len(d) >= 2:
+            out[g] = ndcg_score([d[y].to_numpy(float)], [d[pred].to_numpy(float)], k=k)
+    return pd.Series(out, dtype=float)
+
+
+def paired_compare(a, b, n_boot=10000, seed=42):
+    """So sánh hai phương pháp trên CÙNG các truy vấn (a, b: Series theo nhóm). Trả chênh lệch trung bình (b − a),
+    khoảng tin cậy 95% bootstrap (lấy mẫu lại truy vấn) và p-value Wilcoxon (hai phía)."""
+    from scipy.stats import wilcoxon
+    idx = a.index.intersection(b.index)
+    d = (b.loc[idx] - a.loc[idx]).to_numpy(float)
+    rng = np.random.default_rng(seed)
+    boots = d[rng.integers(0, len(d), size=(n_boot, len(d)))].mean(axis=1)
+    nz = d[np.abs(d) > 1e-12]
+    p = float(wilcoxon(nz).pvalue) if len(nz) >= 6 else None
+    return {"n": int(len(d)), "mean_diff": round(float(d.mean()), 4),
+            "ci95": [round(float(np.percentile(boots, 2.5)), 4), round(float(np.percentile(boots, 97.5)), 4)],
+            "wilcoxon_p": None if p is None else round(p, 6)}
+
+
+def mean_ci(s, n_boot=10000, seed=42):
+    """Trung bình + khoảng tin cậy 95% bootstrap theo truy vấn."""
+    x = np.asarray(s, float)
+    rng = np.random.default_rng(seed)
+    boots = x[rng.integers(0, len(x), size=(n_boot, len(x)))].mean(axis=1)
+    return [round(float(x.mean()), 4), round(float(np.percentile(boots, 2.5)), 4), round(float(np.percentile(boots, 97.5)), 4)]
+
+
+def holm(pvals):
+    """Hiệu chỉnh Holm–Bonferroni cho nhiều phép so sánh: dict tên -> p (None bỏ qua) -> dict tên -> p đã hiệu chỉnh."""
+    items = sorted(((k, v) for k, v in pvals.items() if v is not None), key=lambda x: x[1])
+    m, out, run = len(items), {}, 0.0
+    for i, (k, p) in enumerate(items):
+        run = max(run, min(1.0, (m - i) * p))
+        out[k] = round(run, 6)
+    return out

@@ -56,3 +56,11 @@ def test_reference_title_needs_word_boundary():
     """"TS" (tiến sĩ) không được khớp đuôi "IELTS" rồi che dòng sau."""
     out, _ = anonymize_cv("Tư vấn IELTS\nTHÔNG TIN CÁ NHÂN\nTham chiếu: TS. Nguyễn Văn Hải")
     assert out.split("\n")[1] == "THÔNG TIN CÁ NHÂN" and out.endswith("TS. [NAME]")
+
+
+def test_sensitive_attributes_masked():
+    """Giới tính, hôn nhân, tuổi... không liên quan năng lực -> che (eval_fairness: còn làm lệch điểm nếu để lại)."""
+    out, _ = anonymize_cv("Giới tính: Nữ\nTình trạng hôn nhân: Đã kết hôn\nEmail: a@b.vn | Tuổi: 24\nNam, 24 tuổi")
+    assert "Nữ" not in out and "kết hôn" not in out and "24" not in out
+    out, _ = anonymize_cv("KINH NGHIỆM\nChăm sóc sức khỏe: tư vấn dinh dưỡng cho người cao tuổi")
+    assert "tư vấn dinh dưỡng" in out  # nhãn giữa nội dung không bị che

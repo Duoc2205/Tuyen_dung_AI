@@ -435,6 +435,6 @@
    }
   }
  },
- "anonymize_ms_per_cv": 11.607,
- "pdf_read_ms_per_cv": 78.0
+ "anonymize_ms_per_cv": 34.023,
+ "pdf_read_ms_per_cv": 181.4
 }

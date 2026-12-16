@@ -34,3 +34,15 @@ def test_precision_at_k_and_topk():
     r = ranking_report(df, "q", ks=(1, 3))
     assert r["p@1"] == 0.0 and r["p@3"] == pytest.approx(2 / 3, abs=1e-3)
     assert topk_accuracy(["a", "b"], [["a", "c"], ["c", "d", "b"]]) == {"top1": 0.5, "top3": 1.0, "n": 2}
+
+
+def test_paired_compare_and_holm():
+    import pandas as pd
+    from tdai.metrics import holm, mean_ci, paired_compare
+    a = pd.Series([0.5, 0.6, 0.7, 0.4, 0.5, 0.6, 0.55], index=list("abcdefg"))
+    r = paired_compare(a, a + 0.1)
+    assert r["mean_diff"] == 0.1 and r["ci95"] == [0.1, 0.1] and r["wilcoxon_p"] < 0.05
+    assert paired_compare(a, a)["wilcoxon_p"] is None          # không có chênh lệch nào
+    assert holm({"x": 0.01, "y": 0.04, "z": None}) == {"x": 0.02, "y": 0.04}
+    m, lo, hi = mean_ci(a)
+    assert lo <= m <= hi
