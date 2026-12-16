@@ -22,6 +22,7 @@ class ChatOut(BaseModel):
     id: int
     role: str
     content: str
+    source: str | None = None
     created_at: datetime
     model_config = {"from_attributes": True}
 

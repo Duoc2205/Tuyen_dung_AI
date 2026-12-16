@@ -1,0 +1,170 @@
+"""Chatbot chế độ cơ bản (không dùng LLM): trả lời theo mẫu từ kết quả thuật toán.
+
+Dùng khi chưa cấu hình ANTHROPIC_API_KEY hoặc gọi LLM lỗi -> demo vẫn chạy, không tốn chi phí.
+Cùng nguyên tắc với chế độ LLM: chỉ dựa trên dữ liệu hệ thống đã tính (thông tin trích xuất từ CV,
+điểm phù hợp + kỹ năng khớp/thiếu do score_cv_job tính, nhóm ngành kNN); không chấm hay sửa điểm.
+Nhận dạng ý định bằng từ khóa (đã bỏ dấu) — chỉ trả lời được các dạng câu hỏi định sẵn.
+"""
+import re
+import unicodedata
+from collections import Counter
+
+from tdai.data import EDU_VI
+
+PART_VI = {"skills": "Kỹ năng", "semantic": "Tương đồng nội dung CV–tin", "education": "Học vấn", "experience": "Kinh nghiệm"}
+
+# (ý định, các cụm từ khóa đã bỏ dấu) — xét theo thứ tự, ý định đầu tiên khớp được chọn
+INTENTS = [
+    ("greet", [r"^(xin )?chao\b", r"\bhello\b", r"\bhi\b", r"ban (la ai|lam duoc gi|giup duoc gi)", r"\bhuong dan\b",
+               r"\btro giup\b"]),
+    ("missing", [r"\bthieu\b", r"can hoc", r"nen hoc", r"hoc them", r"bo sung", r"ky nang (nao|gi) (can|nen)",
+                 r"nang cao"]),
+    ("improve", [r"cai thien", r"sua cv", r"viet (lai )?cv", r"cv (cua toi )?(nen|can|con) ", r"lam (sao|the nao) de"]),
+    ("category", [r"nhom nganh", r"\bnganh\b", r"linh vuc"]),
+    ("explain", [r"vi sao", r"tai sao", r"\bdiem\b", r"giai thich", r"phu hop (the nao|ra sao|o diem nao)", r"\bsao\b.*\b(thap|cao)\b"]),
+    ("jobs", [r"viec (lam )?nao", r"(cong viec|vi tri|viec lam) (phu hop|hop)", r"phu hop nhat", r"goi y", r"ung tuyen",
+              r"\bviec\b", r"\bvi tri\b"]),
+    ("profile", [r"diem manh", r"tom tat", r"ky nang (cua toi|toi co)", r"\bcv cua toi\b", r"kinh nghiem", r"hoc van",
+                 r"ngoai ngu", r"\bthong tin\b"]),
+]
+
+
+def _plain(s: str) -> str:
+    """Chữ thường, bỏ dấu tiếng Việt (đ -> d) để so từ khóa."""
+    s = unicodedata.normalize("NFD", (s or "").lower().replace("đ", "d"))
+    return re.sub(r"\s+", " ", "".join(c for c in s if unicodedata.category(c) != "Mn")).strip()
+
+
+def detect_intent(question: str) -> str:
+    q = _plain(question)
+    for name, pats in INTENTS:
+        if any(re.search(p, q) for p in pats):
+            return name
+    return "unknown"
+
+
+def _months(m) -> str:
+    m = int(m or 0)
+    if m <= 0:
+        return "chưa ghi nhận"
+    y, r = divmod(m, 12)
+    return " ".join(x for x in (f"{y} năm" if y else "", f"{r} tháng" if r else "") if x)
+
+
+def _pick_job(question: str, jobs: list[dict]) -> dict | None:
+    """Việc được nhắc tới: "việc 2"/"thứ 2"/"số 2", "#id", hoặc trùng nhiều từ với chức danh; mặc định việc đầu."""
+    if not jobs:
+        return None
+    q = _plain(question)
+    m = re.search(r"#(\d+)", q)
+    if m:
+        hit = next((j for j in jobs if j["id"] == int(m.group(1))), None)
+        if hit:
+            return hit
+    words = {"dau tien": 1, "thu nhat": 1, "thu hai": 2, "thu ba": 3, "thu tu": 4, "thu nam": 5}
+    for w, n in words.items():
+        if w in q and n <= len(jobs):
+            return jobs[n - 1]
+    m = re.search(r"(?:viec|thu|so|vi tri)\s*(\d)\b", q)
+    if m and 1 <= int(m.group(1)) <= len(jobs):
+        return jobs[int(m.group(1)) - 1]
+    qw = set(q.split())
+    best = max(jobs, key=lambda j: len(qw & set(_plain(j["title"]).split())))
+    return best if len(qw & set(_plain(best["title"]).split())) >= 2 else jobs[0]
+
+
+def _job_line(i: int, j: dict) -> str:
+    return f"{i}. **{j['title']}** — phù hợp {j['score_percent']}%"
+
+
+def _no_jobs() -> str:
+    return "Hiện hệ thống chưa có việc làm gợi ý cho CV này (CV chưa có vector hoặc chưa có tin đang mở)."
+
+
+def answer(question: str, data: dict, category_name=lambda c: c) -> str:
+    """Trả lời theo mẫu. data = ngữ cảnh giống chế độ LLM: extracted, category_suggestions, recommended_jobs."""
+    p = data.get("extracted") or {}
+    jobs = data.get("recommended_jobs") or []
+    cats = data.get("category_suggestions") or []
+    intent = detect_intent(question)
+
+    if intent == "greet":
+        return ("Chào bạn! Mình trả lời dựa trên CV của bạn và kết quả so khớp của hệ thống. Bạn có thể hỏi:\n"
+                "- Việc làm nào phù hợp với tôi nhất?\n- Vì sao việc đầu tiên được gợi ý?\n"
+                "- Tôi còn thiếu kỹ năng gì?\n- CV của tôi nên cải thiện phần nào?\n- Nhóm ngành nào hợp với tôi?")
+
+    if intent == "jobs":
+        if not jobs:
+            return _no_jobs()
+        lines = [_job_line(i, j) for i, j in enumerate(jobs, 1)]
+        return ("Các việc làm hợp nhất với CV của bạn (điểm do thuật toán so khớp tính):\n" + "\n".join(lines)
+                + "\n\nHỏi “vì sao việc 1 phù hợp?” để xem chi tiết từng việc.")
+
+    if intent == "explain":
+        j = _pick_job(question, jobs)
+        if not j:
+            return _no_jobs()
+        parts = [f"- {PART_VI.get(k, k)}: {round(v * 100)}%" for k, v in (j.get("score_parts") or {}).items() if v is not None]
+        out = [f"**{j['title']}** được tính phù hợp **{j['score_percent']}%**. Điểm thành phần:", *parts]
+        if j.get("matched_skills"):
+            out.append("Kỹ năng bạn đáp ứng: " + ", ".join(j["matched_skills"]) + ".")
+        why = [r for r in j.get("reasons") or [] if not r.startswith("Mức tương đồng")]  # tương đồng đã có ở trên
+        if why:
+            out.append("Chi tiết:\n" + "\n".join(f"- {r}" for r in why))
+        out.append("Điểm chỉ hỗ trợ tham khảo, không quyết định kết quả tuyển dụng.")
+        return "\n".join(out)
+
+    if intent == "missing":
+        if not jobs:
+            return _no_jobs()
+        cnt = Counter(s for j in jobs for s in (j.get("missing_skills") or []))
+        if not cnt:
+            return "Bạn đã đáp ứng đủ các kỹ năng được ghi trong những việc làm được gợi ý."
+        top = [f"- {s} (cần ở {n}/{len(jobs)} việc)" for s, n in cnt.most_common(8)]
+        return ("Kỹ năng còn thiếu, xếp theo số việc được gợi ý có yêu cầu:\n" + "\n".join(top)
+                + "\n\nBổ sung các kỹ năng đầu danh sách sẽ tăng phần điểm kỹ năng ở nhiều việc nhất.")
+
+    if intent == "improve":
+        tips = []
+        if not p.get("technical_skills"):
+            tips.append("CV chưa có mục kỹ năng rõ ràng — hệ thống không nhận ra kỹ năng chuyên môn nào; nên thêm mục “Kỹ năng”.")
+        if not p.get("total_experience_months"):
+            tips.append("Hệ thống chưa đọc được thời gian làm việc — ghi rõ mốc thời gian (tháng/năm) cho từng công việc.")
+        if not p.get("education_level"):
+            tips.append("Chưa nhận ra trình độ học vấn — ghi rõ bậc học (cao đẳng, đại học…).")
+        if not p.get("languages"):
+            tips.append("Chưa có thông tin ngoại ngữ — nếu có chứng chỉ (TOEIC, IELTS…) nên ghi vào.")
+        cnt = Counter(s for j in jobs for s in (j.get("missing_skills") or []))
+        if cnt:
+            tips.append("Nếu đã có các kỹ năng sau thì nên ghi rõ trong CV (nhiều việc được gợi ý yêu cầu): "
+                        + ", ".join(s for s, _ in cnt.most_common(5)) + ".")
+        edu_gap = [j["title"] for j in jobs if any("Chưa đạt học vấn" in r for r in j.get("reasons") or [])]
+        if edu_gap:
+            tips.append("Chưa đạt học vấn tối thiểu ở: " + ", ".join(edu_gap[:3]) + ".")
+        if not tips:
+            return "CV của bạn đã có đủ các mục hệ thống đọc được (kỹ năng, kinh nghiệm, học vấn, ngoại ngữ) và không thiếu kỹ năng nổi bật nào so với các việc được gợi ý."
+        return "Gợi ý cải thiện CV, dựa trên những gì hệ thống đọc được:\n" + "\n".join(f"- {t}" for t in tips)
+
+    if intent == "category":
+        if not cats:
+            return "Hệ thống chưa tính được nhóm ngành cho CV này."
+        lines = [f"{i}. {category_name(c['category'])} — {round(c['score'] * 100)}%" for i, c in enumerate(cats, 1)]
+        return ("Nhóm ngành gần với CV của bạn nhất (so với các tin tuyển dụng đã biết, phương pháp kNN):\n"
+                + "\n".join(lines))
+
+    if intent == "profile":
+        out = ["Thông tin hệ thống đọc được từ CV của bạn:"]
+        if p.get("title"):
+            out.append(f"- Vị trí/chức danh: {p['title']}")
+        out.append("- Kỹ năng chuyên môn: " + (", ".join(p.get("technical_skills") or []) or "chưa nhận ra"))
+        if p.get("soft_skills"):
+            out.append("- Kỹ năng mềm: " + ", ".join(p["soft_skills"]))
+        if p.get("languages"):
+            out.append("- Ngoại ngữ: " + ", ".join(p["languages"]))
+        out.append("- Học vấn: " + EDU_VI.get(p.get("education_level") or "", "chưa nhận ra"))
+        out.append("- Kinh nghiệm: " + _months(p.get("total_experience_months")))
+        return "\n".join(out)
+
+    return ("Ở chế độ cơ bản (không dùng mô hình ngôn ngữ), mình chỉ trả lời được các câu hỏi về: việc làm phù hợp, "
+            "vì sao một việc được gợi ý, kỹ năng còn thiếu, cách cải thiện CV, nhóm ngành, thông tin trong CV. "
+            "Ví dụ: “Tôi còn thiếu kỹ năng gì?”")

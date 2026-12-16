@@ -72,6 +72,7 @@ export interface ChatMsg {
   id: number
   role: "user" | "assistant"
   content: string
+  source?: "llm" | "rule" | null   // rule = chế độ cơ bản (trả lời theo mẫu, không dùng LLM)
   created_at: string
 }
 

@@ -4,8 +4,10 @@ Nguyên tắc (theo đề cương):
 - LLM chỉ DIỄN GIẢI dữ liệu hệ thống đã tính: thông tin trích xuất từ CV, điểm phù hợp do thuật toán
   tính (score_cv_job), kỹ năng khớp/thiếu, nhóm ngành gợi ý (kNN). LLM không tự chấm điểm lại.
 - Chỉ gửi bản CV đã ẩn danh; câu hỏi của người dùng cũng được ẩn danh (email, SĐT, URL, tên chủ CV).
+- Chưa có ANTHROPIC_API_KEY hoặc gọi LLM lỗi -> chế độ cơ bản (chat_rules): trả lời theo mẫu từ cùng dữ liệu.
 """
 import json
+import logging
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -13,9 +15,11 @@ from sqlalchemy.orm import Session
 from tdai.anonymize import anonymize
 
 from ..config import settings
-from ..models import CV, ChatMessage, User
-from . import llm
+from ..models import CV, Category, ChatMessage, User
+from . import chat_rules, llm
 from .recommend import recommend_jobs
+
+log = logging.getLogger(__name__)
 
 SYSTEM = """Bạn là trợ lý nghề nghiệp của một hệ thống tuyển dụng, trò chuyện bằng tiếng Việt với một ứng viên.
 Bạn được cung cấp: (1) CV của ứng viên đã được ẩn danh, (2) thông tin hệ thống trích xuất từ CV, (3) danh sách việc làm được gợi ý kèm điểm phù hợp và lý do do THUẬT TOÁN của hệ thống tính.
@@ -30,8 +34,8 @@ Quy tắc:
 - Trả lời ngắn gọn, rõ ràng (thường dưới 200 từ), có thể dùng gạch đầu dòng."""
 
 
-def build_context(db: Session, cv: CV, k: int = 5) -> str:
-    """Ngữ cảnh gửi LLM: chỉ dữ liệu đã ẩn danh + kết quả thuật toán."""
+def context_data(db: Session, cv: CV, k: int = 5) -> dict:
+    """Kết quả thuật toán cho CV (dùng chung cho chế độ LLM và chế độ cơ bản)."""
     jobs = []
     if cv.embedding is not None:
         for j, b in recommend_jobs(db, cv, k=k):
@@ -43,11 +47,12 @@ def build_context(db: Session, cv: CV, k: int = 5) -> str:
                 "reasons": b["reasons"],
                 "requirements": (j.requirements or "")[:800],
             })
-    data = {
-        "extracted": cv.parsed,
-        "category_suggestions": cv.category_suggestions,
-        "recommended_jobs": jobs,
-    }
+    return {"extracted": cv.parsed, "category_suggestions": cv.category_suggestions, "recommended_jobs": jobs}
+
+
+def build_context(db: Session, cv: CV, k: int = 5, data: dict | None = None) -> str:
+    """Ngữ cảnh gửi LLM: chỉ dữ liệu đã ẩn danh + kết quả thuật toán."""
+    data = data if data is not None else context_data(db, cv, k)
     return (f"<cv_anonymized>\n{cv.text_anonymized or ''}\n</cv_anonymized>\n\n"
             f"<system_data>\n{json.dumps(data, ensure_ascii=False, indent=1)}\n</system_data>")
 
@@ -63,14 +68,23 @@ def ask(db: Session, user: User, cv: CV, question: str) -> ChatMessage:
     past = history(db, cv.id, user.id)[-2 * settings.chat_history_turns:]
     messages = [{"role": m.role, "content": m.content} for m in past]
     messages.append({"role": "user", "content": question})
-    system = [
-        {"type": "text", "text": SYSTEM},
-        # ngữ cảnh CV ổn định giữa các lượt -> cache để giảm chi phí
-        {"type": "text", "text": build_context(db, cv), "cache_control": {"type": "ephemeral"}},
-    ]
-    reply = llm.complete(system, messages)
+    data = context_data(db, cv)
+    reply, source = None, "llm"
+    if settings.anthropic_api_key:
+        system = [
+            {"type": "text", "text": SYSTEM},
+            # ngữ cảnh CV ổn định giữa các lượt -> cache để giảm chi phí
+            {"type": "text", "text": build_context(db, cv, data=data), "cache_control": {"type": "ephemeral"}},
+        ]
+        try:
+            reply = llm.complete(system, messages)
+        except llm.LLMUnavailable:
+            log.exception("Chatbot: gọi LLM lỗi, chuyển sang chế độ cơ bản")
+    if reply is None:
+        names = dict(db.execute(select(Category.slug, Category.name)).all())
+        reply, source = chat_rules.answer(question, data, lambda c: names.get(c, c)), "rule"
     db.add(ChatMessage(user_id=user.id, cv_id=cv.id, role="user", content=question))
-    ans = ChatMessage(user_id=user.id, cv_id=cv.id, role="assistant", content=reply)
+    ans = ChatMessage(user_id=user.id, cv_id=cv.id, role="assistant", content=reply, source=source)
     db.add(ans)
     db.commit()
     db.refresh(ans)

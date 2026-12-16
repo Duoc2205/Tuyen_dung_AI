@@ -392,3 +392,43 @@ def test_tc27_job_alerts(w, monkeypatch):
     assert len(got) == 1 and 0 <= got[0]["data"]["score"] <= 1 and got[0]["data"]["job_title"] == "Tin mới cho TC27"
     assert alerts(h) == [] and alerts(w["rec"]) == []
     assert c.get("/api/auth/me", headers=w["cand"]).json()["job_alerts"] is True
+
+
+def test_tc28_chatbot_basic_mode(w, monkeypatch):
+    """TC28: chưa có khóa Claude API -> chatbot chế độ cơ bản (source = rule) trả lời theo mẫu từ kết quả thuật toán
+    (việc phù hợp, giải thích điểm, kỹ năng thiếu, nhóm ngành, thông tin CV); có khóa nhưng LLM lỗi -> cũng về chế độ cơ bản."""
+    from app.config import settings
+    from app.services import llm
+    c, h, cv = w["c"], w["cand"], w["cv"]
+    monkeypatch.setattr(settings, "anthropic_api_key", None)
+
+    def ask(q):
+        r = c.post(f"/api/chat/{cv}", json={"message": q}, headers=h)
+        assert r.status_code == 200 and r.json()["source"] == "rule"
+        return r.json()["content"]
+    jobs = c.get(f"/api/match/jobs?cv_id={cv}&k=5", headers=h).json()
+    assert jobs, "cần có việc gợi ý để kiểm tra"
+    top = jobs[0]["job"]["title"]
+    assert top in ask("Việc làm nào phù hợp với tôi nhất?")
+    a = ask("Vì sao việc đầu tiên được gợi ý?")
+    assert top in a and "%" in a and "Kỹ năng" in a
+    assert "thiếu" in ask("Tôi còn thiếu kỹ năng gì?").lower() or "đủ" in ask("Tôi còn thiếu kỹ năng gì?")
+    assert "Nhóm ngành" in ask("Nhóm ngành nào hợp với tôi?") or "chưa tính" in ask("Nhóm ngành nào hợp với tôi?")
+    assert "Kỹ năng chuyên môn" in ask("Tóm tắt thông tin CV của tôi")
+    assert "chế độ cơ bản" in ask("Thời tiết hôm nay thế nào?")
+
+    def broken(system, messages, max_tokens=4000):
+        raise llm.LLMUnavailable("hết hạn mức")
+    monkeypatch.setattr(settings, "anthropic_api_key", "test")
+    monkeypatch.setattr(llm, "complete", broken)
+    assert top in ask("Việc làm nào phù hợp nhất?")
+
+
+def test_tc29_chat_intent_detection():
+    """TC29: chatbot chế độ cơ bản nhận dạng đúng ý định câu hỏi tiếng Việt có/không dấu."""
+    from app.services.chat_rules import detect_intent
+    cases = {"Tôi còn thiếu kỹ năng gì?": "missing", "toi nen hoc them gi": "missing",
+             "Vì sao việc 2 được 70 điểm?": "explain", "CV của tôi nên cải thiện phần nào?": "improve",
+             "Nhóm ngành nào hợp với tôi nhất?": "category", "Có việc nào phù hợp không?": "jobs",
+             "Kinh nghiệm của tôi được tính bao nhiêu?": "profile", "Xin chào": "greet", "abc xyz": "unknown"}
+    assert {q: detect_intent(q) for q in cases} == cases

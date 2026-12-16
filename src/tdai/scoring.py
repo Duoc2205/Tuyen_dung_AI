@@ -6,7 +6,7 @@ Trọng số và mốc co giãn được chọn bằng scripts/eval/tune_scoring
 Dùng chung cho backend (backend/app/services/scoring.py) và thực nghiệm.
 """
 from .baseline import _skill_hit
-from .data import EDU_RANK
+from .data import EDU_RANK, EDU_VI
 
 # Chọn bằng scripts/eval/tune_scoring.py (dò lưới trên synthetic_vi val, nDCG@3) -> reports/scoring.json.
 # Bộ đặt tay trước đây (0.4/0.3/0.15/0.15, cosine 0.70–0.92) kém cả lọc từ khóa trên CV thật (nDCG@3 0.650 vs 0.740);
@@ -50,7 +50,7 @@ def score_cv_job(parsed: dict, job, semantic: float | None = None, weights: dict
         reasons.append(f"Đáp ứng {len(matched)}/{len(jd_skills)} kỹ năng yêu cầu")
     if missing:
         reasons.append("Còn thiếu: " + ", ".join(missing[:8]))
-    reasons.append("Đạt yêu cầu học vấn" if edu_ok else f"Chưa đạt học vấn tối thiểu ({job.edu_min})")
+    reasons.append("Đạt yêu cầu học vấn" if edu_ok else f"Chưa đạt học vấn tối thiểu ({EDU_VI.get(job.edu_min, job.edu_min)})")
     if semantic is not None:
         reasons.append(f"Mức tương đồng nội dung CV–tin: {round(parts['semantic'] * 100)}%")
     if need:

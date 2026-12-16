@@ -9,6 +9,8 @@ ROOT = Path(__file__).resolve().parents[2]
 PROC = ROOT / "data" / "processed"
 EDU_LEVELS = ["khong_yeu_cau", "thcs", "thpt", "trung_cap", "cao_dang", "dai_hoc", "thac_si", "tien_si"]
 EDU_RANK = {k: i for i, k in enumerate(EDU_LEVELS)}
+EDU_VI = {"khong_yeu_cau": "không yêu cầu", "thcs": "THCS", "thpt": "THPT", "trung_cap": "trung cấp",
+          "cao_dang": "cao đẳng", "dai_hoc": "đại học", "thac_si": "thạc sĩ", "tien_si": "tiến sĩ"}
 CV_SOURCES = ["synthetic_vi", "livecareer", "bitfest", "real_vi"]
 PAIR_SETS = ["synthetic_vi", "bitfest", "real_vi", "synthetic_vi_manual_labels"]
 

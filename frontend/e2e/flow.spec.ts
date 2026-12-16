@@ -73,6 +73,10 @@ test("luồng tuyển dụng đầy đủ", async ({ page }) => {
     await expect(page.getByRole("link", { name: JOB_TITLE })).toBeVisible()
     await page.getByRole("button", { name: "Bỏ lưu tin" }).click()
     await expect(page.getByText("Bạn chưa lưu tin nào")).toBeVisible()
+    // trợ lý AI: môi trường kiểm thử không có khóa Claude API -> chế độ cơ bản (không tốn phí), trả lời từ kết quả thuật toán
+    await page.goto("/chat")
+    await page.getByRole("button", { name: "Tôi còn thiếu kỹ năng gì cho các việc làm được gợi ý?" }).click()
+    await expect(page.getByText("Chế độ cơ bản · trả lời theo mẫu từ kết quả thuật toán")).toBeVisible()
     await logout(page)
   })
 

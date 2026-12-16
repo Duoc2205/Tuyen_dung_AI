@@ -109,17 +109,19 @@ def test_full_flow(client):
     def fake_complete(system, messages, max_tokens=4000):
         sent["system"], sent["messages"] = system, messages
         return "Bạn còn thiếu một số kỹ năng."
+    from app.config import settings
     orig, llm.complete = llm.complete, fake_complete
+    orig_key, settings.anthropic_api_key = settings.anthropic_api_key, "test"  # có khóa -> chế độ LLM
     try:
         r = c.post(f"/api/chat/{cv['id']}", json={"message": "Liên hệ tôi qua x@example.com, tôi nên học gì thêm?"}, headers=cand)
-        assert r.status_code == 200 and r.json()["role"] == "assistant"
+        assert r.status_code == 200 and r.json()["role"] == "assistant" and r.json()["source"] == "llm"
         ctx = sent["system"][1]["text"]
         assert "ungvien00016@example.com" not in ctx and "score_percent" in ctx and "Java Developer" in ctx
         assert "x@example.com" not in sent["messages"][-1]["content"]
         c.post(f"/api/chat/{cv['id']}", json={"message": "Còn gì nữa?"}, headers=cand)
         assert len(sent["messages"]) == 3  # có lịch sử lượt trước
     finally:
-        llm.complete = orig
+        llm.complete, settings.anthropic_api_key = orig, orig_key
     assert len(c.get(f"/api/chat/{cv['id']}", headers=cand).json()) == 4
     assert c.post(f"/api/chat/{cv['id']}", json={"message": "hi"}, headers=rec).status_code == 403
     assert c.delete(f"/api/chat/{cv['id']}", headers=cand).status_code == 204

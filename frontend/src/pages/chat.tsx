@@ -10,6 +10,11 @@ import { Textarea } from "@/components/ui/textarea"
 import { api } from "@/lib/api"
 import { cn } from "@/lib/utils"
 
+// chỉ hiển thị **đậm** (an toàn: không dùng innerHTML)
+function RichText({ text }: { text: string }) {
+  return <>{text.split(/\*\*(.+?)\*\*/g).map((s, i) => (i % 2 ? <strong key={i}>{s}</strong> : s))}</>
+}
+
 const SUGGESTIONS = [
   "Vì sao việc làm đầu tiên được gợi ý phù hợp với tôi?",
   "Tôi còn thiếu kỹ năng gì cho các việc làm được gợi ý?",
@@ -74,7 +79,13 @@ export function ChatPanel({ compact = false, onClose, className }: { compact?: b
         {msgs.map((m) => (
           <div key={m.id} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
             <div className={`max-w-[85%] whitespace-pre-wrap rounded-lg px-3 py-2 text-sm ${m.role === "user" ? "bg-primary text-primary-foreground" : "bg-muted"}`}>
-              {m.content}
+              {m.role === "assistant" ? <RichText text={m.content} /> : m.content}
+              {m.source === "rule" && (
+                <span className="mt-1.5 block border-t border-foreground/10 pt-1 text-[11px] text-muted-foreground"
+                  title="Chưa cấu hình mô hình ngôn ngữ: câu trả lời được ghép theo mẫu từ kết quả thuật toán">
+                  Chế độ cơ bản · trả lời theo mẫu từ kết quả thuật toán
+                </span>
+              )}
             </div>
           </div>
         ))}
