@@ -133,8 +133,12 @@ export interface Notification {
 export interface Overview {
   jobs_open: number
   companies: number
+  categories: number
   candidates: number
   by_category: { category: string; count: number }[]
+  salary_by_category: { category: string; avg: number; count: number }[]  // triệu VND/tháng
+  top_locations: { location: string; count: number }[]
+  top_skills: { skill: string; count: number }[]
 }
 
 export interface AdminStats {

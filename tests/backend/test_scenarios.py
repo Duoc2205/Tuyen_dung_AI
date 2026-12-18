@@ -453,3 +453,17 @@ def test_tc30_security_login_lock_and_file_signature(w):
     h = w["cand2"]
     assert c.post("/api/cvs", files={"file": ("cv.pdf", b"MZ\x90\x00 day la file exe", "application/pdf")}, headers=h).status_code == 415
     assert c.post("/api/cvs", files={"file": ("anh.png", b"<html><script>alert(1)</script>", "image/png")}, headers=h).status_code == 415
+
+
+def test_tc31_home_overview_insights(w):
+    """TC31: trang chủ có số nhóm ngành, lương theo nhóm, địa điểm và kỹ năng tuyển nhiều; tin mới làm mới số liệu."""
+    c = w["c"]
+    ov = c.get("/api/jobs/overview").json()
+    assert ov["categories"] >= 1 and isinstance(ov["salary_by_category"], list)
+    before = ov["jobs_open"]
+    c.post("/api/jobs", json={**JOB, "title": "Kỹ sư dữ liệu TC31", "location": "Cần Thơ, Hà Nội", "skills": ["tc31skill"]},
+           headers=w["rec"])
+    ov = c.get("/api/jobs/overview").json()
+    assert ov["jobs_open"] == before + 1
+    assert all({"location", "count"} <= set(x) for x in ov["top_locations"])
+    assert all({"skill", "count"} <= set(x) for x in ov["top_skills"])
