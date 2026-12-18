@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
-  ArrowLeft, Bookmark, Bot, BriefcaseBusiness, CalendarClock, CalendarDays, MapPin, FileText, FileUp, Lightbulb, Search, Send, SlidersHorizontal, Sparkles, Target, Trash2, Undo2,
+  ArrowLeft, Bookmark, Bot, BriefcaseBusiness, CalendarClock, CalendarDays, Check, Circle, CircleCheck, CircleX, Clock, FileImage, FileText, FileUp,
+  FolderOpen, GraduationCap, Layers, Lightbulb, ListChecks, LoaderCircle, MapPin, ScanSearch, Search, Send, ShieldCheck, SlidersHorizontal,
+  Sparkles, Target, Trash2, TrendingUp, Undo2, Wallet, X, type LucideIcon,
 } from "lucide-react"
 import { useEffect, useRef, useState, type DragEvent } from "react"
 import { openChat } from "@/components/ChatWidget"
@@ -8,7 +10,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
 
 import {
-  CompanyLogo, ConfirmButton, EmptyState, JobCard, JobMeta, Loading, PageHeader, ScoreRing, StatCard, StatusBadge,
+  CompanyLogo, ConfirmButton, EmptyState, JobCard, JobMeta, Loading, PageHeader, ScoreRing, StatCard, StatusBadge, categoryIcon,
 } from "@/components/common"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -16,34 +18,74 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Progress } from "@/components/ui/progress"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { api, type CV, type Job, type JobQuery, type ParsedCV, type ScoreBreakdown } from "@/lib/api"
+import { api, type Application, type CV, type Job, type JobMatch, type JobQuery, type ParsedCV, type ScoreBreakdown } from "@/lib/api"
 import { useAuth } from "@/lib/auth"
-import { EDU_LABEL, PARSE_LABEL, categoryName, fmtDateTime, months, pct, timeAgo } from "@/lib/labels"
+import { EDU_LABEL, PARSE_LABEL, STATUS_LABEL, STATUS_STYLE, categoryName, fmtDateTime, months, pct, salary as salaryText, timeAgo, titleCase } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 
 const latestDoneCV = (cvs?: CV[]) => cvs?.find((c) => c.parse_status === "done")
 
 // ---------------- Tổng quan ứng viên ----------------
+const PIPELINE = ["submitted", "reviewing", "interview", "offered", "hired"] as const
+
 export function CandidateDashboard() {
   const { user } = useAuth()
   const cvs = useQuery({ queryKey: ["cvs"], queryFn: api.myCVs })
   const apps = useQuery({ queryKey: ["applications"], queryFn: api.myApplications })
+  const saved = useSavedJobs()
   const cv = latestDoneCV(cvs.data)
-  const recs = useQuery({ queryKey: ["match", cv?.id, 5], queryFn: () => api.matchJobs(cv!.id, 5), enabled: !!cv })
+  const recs = useQuery({ queryKey: ["match", cv?.id, 10], queryFn: () => api.matchJobs(cv!.id, 10), enabled: !!cv })
+  const [applyJob, setApplyJob] = useState<Job | null>(null)
   const upcoming = (apps.data ?? []).filter((a) => a.status === "interview" && a.interview_at && new Date(a.interview_at) > new Date())
     .sort((a, b) => a.interview_at!.localeCompare(b.interview_at!))
   const count = (s: string[]) => apps.data?.filter((a) => s.includes(a.status)).length ?? 0
+  const p = cv?.parsed
+  const topCat = cv?.category_suggestions?.[0]
+  // kỹ năng còn thiếu lặp lại nhiều nhất trong các việc phù hợp nhất (kết quả thuật toán so khớp, không phải AI chấm)
+  const gaps = Object.entries((recs.data ?? []).flatMap((r) => r.breakdown.missing_skills)
+    .reduce<Record<string, number>>((m, s) => ({ ...m, [s]: (m[s] ?? 0) + 1 }), {}))
+    .sort((x, y) => y[1] - x[1]).slice(0, 8)
+  const checklist = [
+    { ok: !!cv, label: "Tải CV lên và phân tích xong", to: "/cvs" },
+    { ok: (p?.technical_skills.length ?? 0) >= 5, label: "CV nêu từ 5 kỹ năng chuyên môn trở lên", to: "/cvs" },
+    { ok: (p?.soft_skills.length ?? 0) > 0, label: "CV có kỹ năng mềm", to: "/cvs" },
+    { ok: (p?.languages.length ?? 0) > 0, label: "CV có ngoại ngữ", to: "/cvs" },
+    { ok: (saved.data?.length ?? 0) > 0, label: "Lưu ít nhất một việc làm quan tâm", to: "/jobs" },
+    { ok: (apps.data?.length ?? 0) > 0, label: "Gửi hồ sơ ứng tuyển đầu tiên", to: "/jobs" },
+  ]
+  const done = checklist.filter((c) => c.ok).length
   return (
     <>
-      <PageHeader title={`Xin chào, ${user?.full_name}`} description="Theo dõi CV, việc làm được gợi ý và tiến trình ứng tuyển của bạn." />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* lời chào + tóm tắt hồ sơ */}
+      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary to-indigo-600 p-6 text-primary-foreground md:p-8">
+        <div className="absolute -right-16 -top-16 size-56 rounded-full bg-white/10" aria-hidden />
+        <div className="absolute -bottom-20 right-24 size-40 rounded-full bg-white/5" aria-hidden />
+        <div className="relative grid gap-4">
+          <div className="grid gap-1">
+            <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Xin chào, {user?.full_name}</h1>
+            <p className="text-primary-foreground/85">
+              {p ? <>Hồ sơ <b>{p.title ?? cv?.filename}</b> · {EDU_LABEL[p.education_level ?? ""] ?? "chưa rõ học vấn"} · {months(p.total_experience_months)} kinh nghiệm
+                {topCat && <> · hợp nhất với nhóm <b>{categoryName(topCat.category)}</b></>}</>
+                : "Tải CV để nhận gợi ý việc làm và nhóm ngành phù hợp, kèm giải thích cho từng gợi ý."}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/jobs" className={buttonVariants({ variant: "secondary" })}><Search />Tìm việc làm</Link>
+            <Link to="/cvs" className={cn(buttonVariants({ variant: "outline" }), "border-white/40 bg-white/10 text-white hover:bg-white/20 hover:text-white")}><FileUp />{cv ? "Tải CV mới" : "Tải CV lên"}</Link>
+            <Button variant="outline" className="border-white/40 bg-white/10 text-white hover:bg-white/20 hover:text-white" onClick={openChat}><Bot />Hỏi trợ lý AI</Button>
+          </div>
+        </div>
+      </section>
+
+      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
         <StatCard icon={FileText} label="CV đã phân tích" value={cvs.data?.filter((c) => c.parse_status === "done").length ?? 0} />
         <StatCard icon={Send} label="Đã ứng tuyển" value={apps.data?.length ?? 0} tone="violet" />
         <StatCard icon={CalendarDays} label="Mời phỏng vấn" value={count(["interview"])} tone="amber" />
         <StatCard icon={Target} label="Đã nhận / mời nhận việc" value={count(["offered", "hired"])} tone="green" />
       </div>
+
       {upcoming.map((a) => (
         <Link key={a.id} to="/applications"
           className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm hover:bg-amber-100 dark:border-amber-900 dark:bg-amber-950/40">
@@ -51,45 +93,88 @@ export function CandidateDashboard() {
           <span>Lịch phỏng vấn <b>{a.job_title}</b>: {fmtDateTime(a.interview_at!)} · {a.interview_location}</span>
         </Link>
       ))}
+
       {!cvs.isLoading && !cv ? (
         <EmptyState icon={FileUp} title="Bắt đầu bằng việc tải CV của bạn"
           description="Hệ thống sẽ ẩn danh, trích xuất kỹ năng/kinh nghiệm và gợi ý việc làm phù hợp kèm giải thích."
           action={<Link to="/cvs" className={buttonVariants()}>Tải CV lên</Link>} />
       ) : (
         <div className="grid gap-6 lg:grid-cols-3">
-          <Card className="lg:col-span-2">
-            <CardHeader className="flex items-center justify-between">
-              <div>
-                <CardTitle>Việc làm phù hợp với bạn</CardTitle>
-                <CardDescription>Theo CV “{cv?.filename}” · xếp hạng bằng thuật toán so khớp</CardDescription>
-              </div>
-              <Link to="/cvs" className={buttonVariants({ variant: "outline", size: "sm" })}>Xem tất cả</Link>
-            </CardHeader>
-            <CardContent className="grid gap-2">
-              {recs.isLoading && <Loading />}
-              {recs.data?.map(({ job, score, breakdown }) => (
-                <Link key={job.id} to={`/jobs/${job.id}`} className="flex items-center gap-3 rounded-lg border p-3 transition-colors hover:bg-muted/50">
-                  <ScoreRing value={score} size={48} stroke={5} />
-                  <div className="grid min-w-0 flex-1">
-                    <span className="truncate font-medium">{job.title}</span>
-                    <span className="truncate text-sm text-muted-foreground">{breakdown.reasons[0] ?? categoryName(job.category)}</span>
-                  </div>
-                </Link>
-              ))}
-            </CardContent>
-          </Card>
-          <div className="grid content-start gap-6">
+          <div className="grid content-start gap-6 lg:col-span-2">
             <Card>
-              <CardHeader><CardTitle>Nhóm ngành gợi ý</CardTitle><CardDescription>So sánh CV với các tin tuyển dụng đã biết (kNN)</CardDescription></CardHeader>
+              <CardHeader className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <CardTitle className="flex items-center gap-2"><Sparkles className="size-5 text-primary" />Việc làm phù hợp với bạn</CardTitle>
+                  <CardDescription className="truncate">Theo CV “{cv?.filename}” · xếp hạng bằng thuật toán so khớp</CardDescription>
+                </div>
+                <Link to="/cvs" className={buttonVariants({ variant: "outline", size: "sm" })}>Xem tất cả</Link>
+              </CardHeader>
               <CardContent className="grid gap-3">
-                {cv?.category_suggestions?.map((c) => (
-                  <div key={c.category} className="grid gap-1">
-                    <div className="flex min-w-0 justify-between gap-2 text-sm"><span className="min-w-0 truncate">{categoryName(c.category)}</span><span className="shrink-0 tabular-nums">{pct(c.score)}</span></div>
-                    <div className="h-2 rounded-full bg-muted"><div className="h-2 rounded-full bg-primary" style={{ width: pct(c.score) }} /></div>
-                  </div>
-                ))}
+                {recs.isLoading && <Loading label="Đang tìm việc làm phù hợp…" />}
+                {recs.data?.length === 0 && <p className="text-sm text-muted-foreground">Chưa có tin tuyển dụng phù hợp.</p>}
+                {recs.data?.slice(0, 5).map((m) => <MatchItem key={m.job.id} m={m} onApply={setApplyJob} />)}
               </CardContent>
             </Card>
+            <ApplicationsOverview apps={apps.data ?? []} />
+          </div>
+
+          <div className="grid content-start gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><ListChecks className="size-5 text-primary" />Hoàn thiện hồ sơ</CardTitle>
+                <CardDescription>{done}/{checklist.length} bước để nhận gợi ý tốt hơn</CardDescription>
+              </CardHeader>
+              <CardContent className="grid gap-3">
+                <Progress value={(done / checklist.length) * 100} />
+                <ul className="grid gap-2 text-sm">
+                  {checklist.map((c) => (
+                    <li key={c.label}>
+                      <Link to={c.to} className={cn("flex items-center gap-2 rounded-md hover:text-primary", c.ok && "text-muted-foreground")}>
+                        {c.ok ? <CircleCheck className="size-4 shrink-0 text-emerald-600" /> : <Circle className="size-4 shrink-0 text-muted-foreground" />}
+                        <span className={cn(c.ok && "line-through decoration-muted-foreground/40")}>{c.label}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+
+            {gaps.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2"><TrendingUp className="size-5 text-amber-600" />Kỹ năng nên bổ sung</CardTitle>
+                  <CardDescription>Được yêu cầu nhiều trong {recs.data?.length} việc phù hợp nhất mà CV chưa thể hiện</CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-wrap gap-2">
+                  {gaps.map(([s, n]) => (
+                    <Link key={s} to={`/jobs?q=${encodeURIComponent(s)}`} title={`${n}/${recs.data?.length} việc phù hợp yêu cầu`}
+                      className="flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-sm text-amber-900 hover:border-amber-400">
+                      {s}<span className="text-xs text-amber-700/70">{n}</span>
+                    </Link>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
+
+            <Card>
+              <CardHeader><CardTitle className="flex items-center gap-2"><Layers className="size-5 text-primary" />Nhóm ngành gợi ý</CardTitle>
+                <CardDescription>So sánh CV với các tin tuyển dụng đã biết (kNN)</CardDescription></CardHeader>
+              <CardContent className="grid gap-3">
+                {cv?.category_suggestions?.map((c) => {
+                  const Icon = categoryIcon(c.category)
+                  return (
+                    <Link key={c.category} to={`/jobs?category=${encodeURIComponent(c.category)}`} className="group flex items-center gap-3">
+                      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground"><Icon className="size-4" /></span>
+                      <div className="grid min-w-0 flex-1 gap-1">
+                        <div className="flex min-w-0 justify-between gap-2 text-sm"><span className="min-w-0 truncate group-hover:text-primary">{categoryName(c.category)}</span><span className="shrink-0 tabular-nums">{pct(c.score)}</span></div>
+                        <div className="h-1.5 rounded-full bg-muted"><div className="h-1.5 rounded-full bg-primary" style={{ width: pct(c.score) }} /></div>
+                      </div>
+                    </Link>
+                  )
+                })}
+              </CardContent>
+            </Card>
+
             <Card className="bg-gradient-to-br from-primary to-indigo-600 text-primary-foreground">
               <CardContent className="grid gap-3">
                 <Bot className="size-6" />
@@ -101,7 +186,76 @@ export function CandidateDashboard() {
           </div>
         </div>
       )}
+      <ApplyDialog job={applyJob} onClose={() => setApplyJob(null)} />
     </>
+  )
+}
+
+// Một việc làm được gợi ý: điểm thuật toán, thông tin tin, kỹ năng khớp / còn thiếu, lưu và ứng tuyển
+function MatchItem({ m: { job, score, breakdown }, onApply }: { m: JobMatch; onApply: (j: Job) => void }) {
+  return (
+    <div className="grid gap-3 rounded-xl border p-4 transition-colors hover:border-primary/40 hover:bg-muted/30 sm:grid-cols-[auto_1fr_auto]">
+      <ScoreRing value={score} size={56} stroke={5} />
+      <div className="grid min-w-0 gap-1.5">
+        <Link to={`/jobs/${job.id}`} className="line-clamp-1 font-semibold hover:text-primary">{job.title}</Link>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          <span className="inline-flex items-center gap-1"><Wallet className="size-3.5" />{salaryText(job.salary_min, job.salary_max)}</span>
+          <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{job.location ? titleCase(job.location) : "Không ghi"}</span>
+          <span className="inline-flex items-center gap-1"><BriefcaseBusiness className="size-3.5" />{categoryName(job.category)}</span>
+        </div>
+        <div className="flex flex-wrap gap-1">
+          {breakdown.matched_skills.slice(0, 4).map((s) => (
+            <span key={s} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-800"><Check className="size-3" />{s}</span>
+          ))}
+          {breakdown.missing_skills.slice(0, 3).map((s) => (
+            <span key={s} className="rounded-full border border-dashed px-2 py-0.5 text-xs text-muted-foreground" title="Kỹ năng tin yêu cầu mà CV chưa thể hiện">{s}</span>
+          ))}
+        </div>
+        {/* "Còn thiếu: ..." đã hiện bằng các ô nét đứt ở trên */}
+        <p className="line-clamp-2 text-xs text-muted-foreground">{breakdown.reasons.filter((r) => !r.startsWith("Còn thiếu")).join(" · ")}</p>
+      </div>
+      <div className="flex items-start gap-1 sm:flex-col sm:items-end">
+        <Button size="sm" onClick={() => onApply(job)}>Ứng tuyển</Button>
+        <SaveJobButton job={job} />
+      </div>
+    </div>
+  )
+}
+
+// Tiến trình ứng tuyển: số hồ sơ ở từng bước + vài hồ sơ gần nhất
+function ApplicationsOverview({ apps }: { apps: Application[] }) {
+  return (
+    <Card>
+      <CardHeader className="flex items-center justify-between gap-3">
+        <div>
+          <CardTitle className="flex items-center gap-2"><Send className="size-5 text-violet-600" />Tiến trình ứng tuyển</CardTitle>
+          <CardDescription>Cập nhật theo thời gian thực khi nhà tuyển dụng xử lý hồ sơ</CardDescription>
+        </div>
+        <Link to="/applications" className={buttonVariants({ variant: "outline", size: "sm" })}>Chi tiết</Link>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        <div className="grid grid-cols-5 gap-2">
+          {PIPELINE.map((s) => (
+            <div key={s} className={cn("grid gap-0.5 rounded-lg p-2.5 text-center", STATUS_STYLE[s])}>
+              <span className="text-xl font-semibold tabular-nums">{apps.filter((a) => a.status === s).length}</span>
+              <span className="text-[11px] leading-tight">{STATUS_LABEL[s]}</span>
+            </div>
+          ))}
+        </div>
+        {apps.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Bạn chưa ứng tuyển vị trí nào. Chọn một việc phù hợp ở trên và bấm “Ứng tuyển”.</p>
+        ) : apps.slice(0, 3).map((a) => (
+          <Link key={a.id} to="/applications" className="flex items-center gap-3 rounded-lg border p-3 text-sm hover:bg-muted/40">
+            <CompanyLogo name={a.company_name} className="size-9 text-xs" />
+            <div className="grid min-w-0 flex-1">
+              <span className="truncate font-medium">{a.job_title ?? `Tin #${a.job_id}`}</span>
+              <span className="text-xs text-muted-foreground">Nộp {timeAgo(a.created_at)}</span>
+            </div>
+            <StatusBadge status={a.status} />
+          </Link>
+        ))}
+      </CardContent>
+    </Card>
   )
 }
 
@@ -433,12 +587,12 @@ export function CVsPage() {
     queryKey: ["cvs"], queryFn: api.myCVs,
     refetchInterval: (q) => (q.state.data?.some((c) => c.parse_status === "pending" || c.parse_status === "processing") ? 3000 : false),
   })
+  const reset = () => { setFile(null); if (fileRef.current) fileRef.current.value = "" }
   const upload = useMutation({
     mutationFn: api.uploadCV,
     onSuccess: () => {
       toast("Đã tải lên, đang phân tích…")
-      setFile(null)
-      if (fileRef.current) fileRef.current.value = ""
+      reset()
       qc.invalidateQueries({ queryKey: ["cvs"] })
     },
     onError: (e) => toast.error(e.message),
@@ -459,29 +613,69 @@ export function CVsPage() {
     <>
       <PageHeader title="CV của tôi" description="Thông tin cá nhân (họ tên, email, SĐT, địa chỉ…) được ẩn danh trước khi phân tích và trước khi gửi tới AI." />
       <Card>
-        <CardContent>
+        <CardContent className="grid gap-5">
           <div onDragOver={(e) => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)} onDrop={onDrop}
-            className={cn("grid justify-items-center gap-3 rounded-xl border-2 border-dashed p-8 text-center transition-colors",
-              drag ? "border-primary bg-accent/50" : "border-border")}>
-            <div className="grid size-12 place-items-center rounded-full bg-primary/10 text-primary"><FileUp className="size-6" /></div>
+            className={cn("grid justify-items-center gap-4 rounded-xl border-2 border-dashed p-8 text-center transition-colors",
+              drag ? "border-primary bg-accent/50" : "border-border bg-muted/20")}>
+            <div className="grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary"><FileUp className="size-7" /></div>
             <div>
-              <p className="font-medium">Kéo thả CV vào đây hoặc chọn file</p>
-              <p className="text-sm text-muted-foreground">PDF, Word (DOCX) hoặc ảnh scan (PNG/JPG), tối đa 10 MB</p>
+              <p className="font-medium">Kéo thả CV vào đây hoặc chọn file từ máy</p>
+              <p className="text-sm text-muted-foreground">PDF, Word (DOCX) hoặc ảnh scan (PNG/JPG), tối đa 10 MB · CV tiếng Việt hoặc tiếng Anh</p>
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              <Input ref={fileRef} type="file" accept=".pdf,.docx,.png,.jpg,.jpeg" className="max-w-xs"
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-              <Button disabled={upload.isPending || !file} onClick={() => file && upload.mutate(file)}>
-                {upload.isPending ? "Đang tải…" : "Tải lên"}
-              </Button>
-            </div>
-            {file && <p className="text-sm text-muted-foreground">Đã chọn: {file.name}</p>}
+            <input ref={fileRef} type="file" accept=".pdf,.docx,.png,.jpg,.jpeg" className="sr-only" id="cv-file"
+              onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            {file ? (
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <span className="flex items-center gap-2 rounded-lg border bg-background px-3 py-1.5 text-sm">
+                  <FileTypeIcon name={file.name} />{file.name}<span className="text-muted-foreground">· {(file.size / 1024 / 1024).toFixed(1)} MB</span>
+                  <button type="button" aria-label="Bỏ chọn file" onClick={reset} className="text-muted-foreground hover:text-destructive"><X className="size-4" /></button>
+                </span>
+                <Button disabled={upload.isPending} onClick={() => upload.mutate(file)}>
+                  {upload.isPending ? "Đang tải…" : "Tải lên"}
+                </Button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <label htmlFor="cv-file" className={cn(buttonVariants({ variant: "outline" }), "cursor-pointer")}><FolderOpen />Chọn file</label>
+                <Button disabled>Tải lên</Button>
+              </div>
+            )}
+          </div>
+          <div className="grid gap-3 text-sm sm:grid-cols-3">
+            {[
+              { icon: ShieldCheck, t: "1. Ẩn danh", d: "Che họ tên, liên hệ, ngày sinh, giới tính… trước mọi bước xử lý" },
+              { icon: ScanSearch, t: "2. Trích xuất", d: "Chức danh, kỹ năng, học vấn, kinh nghiệm — kèm câu trích dẫn" },
+              { icon: Target, t: "3. Gợi ý", d: "So khớp với tin tuyển dụng, giải thích kỹ năng khớp và còn thiếu" },
+            ].map(({ icon: I, t, d }) => (
+              <div key={t} className="flex items-start gap-3 rounded-lg bg-muted/40 p-3">
+                <I className="mt-0.5 size-4 shrink-0 text-primary" />
+                <div><p className="font-medium">{t}</p><p className="text-xs text-muted-foreground">{d}</p></div>
+              </div>
+            ))}
           </div>
         </CardContent>
       </Card>
       {cvs.data?.length === 0 && <EmptyState icon={FileText} title="Chưa có CV nào" description="Tải CV đầu tiên để nhận gợi ý việc làm." />}
       {cvs.data?.map((cv) => <CVCard key={cv.id} cv={cv} />)}
     </>
+  )
+}
+
+function FileTypeIcon({ name, className }: { name: string; className?: string }) {
+  const ext = name.split(".").pop()?.toLowerCase()
+  const [Icon, color] = ext === "pdf" ? [FileText, "text-rose-600"] : ext === "docx" ? [FileText, "text-blue-600"] : [FileImage, "text-emerald-600"]
+  return <Icon className={cn("size-4 shrink-0", color, className)} />
+}
+
+function SkillGroup({ title, items, tone, p, field }: { title: string; items: string[]; tone: string; p: ParsedCV; field: string }) {
+  if (!items.length) return null
+  return (
+    <div className="grid gap-1.5">
+      <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{title} · {items.length}</span>
+      <div className="flex flex-wrap gap-1.5">
+        {items.map((s) => <span key={s} title={quote(p, field, s)} className={cn("rounded-full px-2.5 py-0.5 text-xs", tone)}>{s}</span>)}
+      </div>
+    </div>
   )
 }
 
@@ -493,37 +687,41 @@ function CVCard({ cv }: { cv: CV }) {
     onError: (e) => toast.error(e.message),
   })
   const p = cv.parsed
+  const busy = cv.parse_status === "pending" || cv.parse_status === "processing"
   const tone = cv.parse_status === "failed" ? "destructive" : cv.parse_status === "done" ? "default" : "secondary"
   return (
-    <Card>
+    <Card className="overflow-hidden">
       <CardHeader className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted"><FileText className="size-5 text-muted-foreground" /></div>
+          <div className="grid size-11 shrink-0 place-items-center rounded-xl border bg-muted/40"><FileTypeIcon name={cv.filename} className="size-5" /></div>
           <div className="min-w-0">
             <CardTitle className="truncate text-base">{cv.filename}</CardTitle>
-            <CardDescription>Tải lên {timeAgo(cv.created_at)}</CardDescription>
+            <CardDescription>Tải lên {timeAgo(cv.created_at)}{p?.title ? ` · ${p.title}` : ""}</CardDescription>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <Badge variant={tone}>{PARSE_LABEL[cv.parse_status]}</Badge>
+          <Badge variant={tone}>{busy && <LoaderCircle className="animate-spin" />}{PARSE_LABEL[cv.parse_status]}</Badge>
           <ConfirmButton title="Xóa CV này?" confirmLabel="Xóa CV" busy={del.isPending} onConfirm={() => del.mutate()}
             description={<>File gốc “{cv.filename}”, nội dung đã trích xuất và hội thoại với trợ lý về CV này sẽ bị xóa vĩnh viễn.</>}
             trigger={<Button size="icon-sm" variant="ghost" aria-label="Xóa CV" title="Xóa CV" className="text-muted-foreground hover:text-destructive"><Trash2 /></Button>} />
         </div>
       </CardHeader>
-      <CardContent className="grid gap-4 text-sm">
+      <CardContent className="grid gap-5 text-sm">
+        {busy && <p className="flex items-center gap-2 text-muted-foreground"><LoaderCircle className="size-4 animate-spin" />Đang ẩn danh và trích xuất thông tin, thường mất vài giây…</p>}
         {cv.parse_error && <p className="text-destructive">{cv.parse_error}</p>}
         {p && (
-          <div className="grid gap-3">
+          <div className="grid gap-4">
             <div className="grid gap-3 sm:grid-cols-3">
-              <Info label="Chức danh" value={p.title ?? "—"} />
-              <Info label="Học vấn" value={EDU_LABEL[p.education_level ?? ""] ?? "—"} />
-              <Info label="Kinh nghiệm" value={months(p.total_experience_months)} />
+              <Info icon={BriefcaseBusiness} label="Chức danh" value={p.title ?? "—"} />
+              <Info icon={GraduationCap} label="Học vấn" value={EDU_LABEL[p.education_level ?? ""] ?? "—"} />
+              <Info icon={Clock} label="Kinh nghiệm" value={months(p.total_experience_months)} />
             </div>
-            <div className="flex flex-wrap items-center gap-1"><b className="mr-1">Kỹ năng:</b>{p.technical_skills.map((s) => (
-              <Badge key={s} variant="secondary" title={quote(p, "technical_skills", s)}>{s}</Badge>
-            ))}</div>
-            {p.languages.length > 0 && <p><b>Ngoại ngữ:</b> {p.languages.join(", ")}</p>}
+            <div className="grid gap-3 rounded-xl border p-4">
+              <SkillGroup title="Kỹ năng chuyên môn" items={p.technical_skills} tone="bg-primary/10 text-primary" p={p} field="technical_skills" />
+              <SkillGroup title="Kỹ năng mềm" items={p.soft_skills} tone="bg-violet-50 text-violet-700" p={p} field="soft_skills" />
+              <SkillGroup title="Ngoại ngữ" items={p.languages} tone="bg-emerald-50 text-emerald-700" p={p} field="languages" />
+              {!p.technical_skills.length && !p.soft_skills.length && <p className="text-muted-foreground">Chưa nhận ra kỹ năng nào — hãy ghi rõ mục “Kỹ năng” trong CV.</p>}
+            </div>
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <Lightbulb className="size-3.5" />
               Phân tích bằng {cv.parse_method === "llm" ? "AI (mỗi thông tin kèm câu trích dẫn từ CV — rê chuột lên kỹ năng để xem)" : "bộ quy tắc"}
@@ -532,8 +730,20 @@ function CVCard({ cv }: { cv: CV }) {
           </div>
         )}
         {cv.category_suggestions && (
-          <div className="flex flex-wrap items-center gap-2"><b>Nhóm ngành phù hợp:</b>
-            {cv.category_suggestions.map((c) => <Badge key={c.category} variant="outline">{categoryName(c.category)} · {pct(c.score)}</Badge>)}
+          <div className="grid gap-2">
+            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Nhóm ngành phù hợp</span>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {cv.category_suggestions.map((c) => {
+                const Icon = categoryIcon(c.category)
+                return (
+                  <Link key={c.category} to={`/jobs?category=${encodeURIComponent(c.category)}`} className="flex items-center gap-2 rounded-lg border p-2.5 hover:border-primary">
+                    <Icon className="size-4 shrink-0 text-primary" />
+                    <span className="min-w-0 flex-1 truncate text-xs">{categoryName(c.category)}</span>
+                    <span className="text-xs font-medium tabular-nums">{pct(c.score)}</span>
+                  </Link>
+                )
+              })}
+            </div>
           </div>
         )}
         {cv.parse_status === "done" && <Recommendations cvId={cv.id} />}
@@ -542,15 +752,20 @@ function CVCard({ cv }: { cv: CV }) {
   )
 }
 
-function Info({ label, value }: { label: string; value: string }) {
-  return <div className="rounded-lg bg-muted/60 p-3"><div className="text-xs text-muted-foreground">{label}</div><div className="font-medium">{value}</div></div>
+function Info({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
+  return (
+    <div className="flex items-center gap-3 rounded-lg bg-muted/50 p-3">
+      <Icon className="size-4 shrink-0 text-muted-foreground" />
+      <div className="min-w-0"><div className="text-xs text-muted-foreground">{label}</div><div className="truncate font-medium">{value}</div></div>
+    </div>
+  )
 }
 
 // Gợi ý việc làm cho một CV: truy hồi bằng vector (pgvector) rồi xếp hạng lại bằng điểm thuật toán
 function Recommendations({ cvId }: { cvId: number }) {
   const [open, setOpen] = useState(false)
   const [applyJob, setApplyJob] = useState<Job | null>(null)
-  const recs = useQuery({ queryKey: ["match", cvId, 10], queryFn: () => api.matchJobs(cvId), enabled: open })
+  const recs = useQuery({ queryKey: ["match", cvId, 10], queryFn: () => api.matchJobs(cvId, 10), enabled: open })
   if (!open) return <Button variant="outline" className="w-fit" onClick={() => setOpen(true)}><Sparkles />Gợi ý việc làm phù hợp</Button>
   return (
     <div className="grid gap-3 border-t pt-4">
@@ -558,19 +773,7 @@ function Recommendations({ cvId }: { cvId: number }) {
       {recs.isLoading && <Loading label="Đang tìm việc làm phù hợp…" />}
       {recs.error && <p className="text-destructive">{recs.error.message}</p>}
       {recs.data?.length === 0 && <p className="text-muted-foreground">Chưa có tin tuyển dụng phù hợp.</p>}
-      {recs.data?.map(({ job, score, breakdown }) => (
-        <div key={job.id} className="flex items-start gap-3 rounded-lg border p-3">
-          <ScoreRing value={score} size={52} stroke={5} />
-          <div className="grid min-w-0 flex-1 gap-1">
-            <Link to={`/jobs/${job.id}`} className="font-medium hover:text-primary">{job.title}</Link>
-            <span className="text-muted-foreground">{categoryName(job.category)} · {breakdown.reasons.join(" · ")}</span>
-            {breakdown.missing_skills.length > 0 && (
-              <span className="text-xs text-muted-foreground">Còn thiếu: {breakdown.missing_skills.slice(0, 6).join(", ")}</span>
-            )}
-          </div>
-          <Button size="sm" onClick={() => setApplyJob(job)}>Ứng tuyển</Button>
-        </div>
-      ))}
+      {recs.data?.map((m) => <MatchItem key={m.job.id} m={m} onApply={setApplyJob} />)}
       <ApplyDialog job={applyJob} onClose={() => setApplyJob(null)} />
     </div>
   )
@@ -581,14 +784,24 @@ function quote(p: ParsedCV, field: string, value: string) {
 }
 
 // ---------------- Việc đã ứng tuyển ----------------
+const APP_FILTERS = [
+  { key: "all", label: "Tất cả", match: () => true },
+  { key: "active", label: "Đang xử lý", match: (s: string) => s === "submitted" || s === "reviewing" },
+  { key: "interview", label: "Phỏng vấn", match: (s: string) => s === "interview" },
+  { key: "result", label: "Có kết quả", match: (s: string) => s === "offered" || s === "hired" || s === "rejected" },
+] as const
+
 export function ApplicationsPage() {
   const qc = useQueryClient()
   const apps = useQuery({ queryKey: ["applications"], queryFn: api.myApplications })
+  const [filter, setFilter] = useState<(typeof APP_FILTERS)[number]["key"]>("all")
   const withdraw = useMutation({
     mutationFn: api.withdrawApplication,
     onSuccess: () => { toast.success("Đã rút hồ sơ"); qc.invalidateQueries({ queryKey: ["applications"] }) },
     onError: (e) => toast.error(e.message),
   })
+  const f = APP_FILTERS.find((x) => x.key === filter)!
+  const list = (apps.data ?? []).filter((a) => f.match(a.status))
   return (
     <>
       <PageHeader title="Việc đã ứng tuyển" description="Trạng thái hồ sơ được cập nhật theo thời gian thực khi nhà tuyển dụng xử lý." />
@@ -597,47 +810,86 @@ export function ApplicationsPage() {
         <EmptyState icon={BriefcaseBusiness} title="Bạn chưa ứng tuyển vị trí nào"
           action={<Link to="/jobs" className={buttonVariants()}>Tìm việc làm</Link>} />
       ) : apps.data && (
-        <Card className="py-0">
-          <Table>
-            <TableHeader>
-              <TableRow><TableHead className="pl-4">Vị trí</TableHead><TableHead>Mức phù hợp</TableHead><TableHead>Trạng thái</TableHead><TableHead>Ngày nộp</TableHead><TableHead /></TableRow>
-            </TableHeader>
-            <TableBody>
-              {apps.data.map((a) => (
-                <TableRow key={a.id}>
-                  <TableCell className="pl-4">
-                    <Link to={`/jobs/${a.job_id}`} className="font-medium hover:text-primary">{a.job_title ?? `Tin #${a.job_id}`}</Link>
-                    <div className="text-xs text-muted-foreground">{a.company_name ?? "VietJobs"}</div>
-                  </TableCell>
-                  <TableCell><ScoreRing value={a.score} size={36} stroke={4} /></TableCell>
-                  <TableCell>
-                    <StatusBadge status={a.status} />
-                    {a.interview_at && a.status === "interview" && (
-                      <div className="mt-1.5 grid gap-0.5 text-xs">
-                        <span className="flex items-center gap-1 font-medium"><CalendarClock className="size-3.5" />{fmtDateTime(a.interview_at)}</span>
-                        <span className="flex max-w-64 items-start gap-1 break-all text-muted-foreground"><MapPin className="mt-0.5 size-3.5 shrink-0" />
-                          {/^https?:\/\//.test(a.interview_location ?? "")
-                            ? <a href={a.interview_location!} target="_blank" rel="noreferrer" className="text-primary hover:underline">{a.interview_location}</a>
-                            : a.interview_location}
-                        </span>
-                      </div>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">{new Date(a.created_at).toLocaleDateString("vi-VN")}</TableCell>
-                  <TableCell className="pr-4 text-right">
-                    {a.status !== "hired" && (
-                      <ConfirmButton title="Rút hồ sơ ứng tuyển?" confirmLabel="Rút hồ sơ" busy={withdraw.isPending}
-                        description={<>Hồ sơ ứng tuyển “{a.job_title}” sẽ bị xóa khỏi danh sách của nhà tuyển dụng. Bạn có thể ứng tuyển lại sau.</>}
-                        onConfirm={() => withdraw.mutate(a.id)}
-                        trigger={<Button size="sm" variant="ghost" className="text-muted-foreground"><Undo2 />Rút hồ sơ</Button>} />
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Card>
+        <>
+          <div className="flex flex-wrap gap-2" role="tablist">
+            {APP_FILTERS.map((x) => (
+              <button key={x.key} type="button" role="tab" aria-selected={filter === x.key} onClick={() => setFilter(x.key)}
+                className={cn("flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm transition-colors",
+                  filter === x.key ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:border-primary/50")}>
+                {x.label}
+                <span className={cn("rounded-full px-1.5 text-xs tabular-nums", filter === x.key ? "bg-white/20" : "bg-muted")}>
+                  {apps.data.filter((a) => x.match(a.status)).length}
+                </span>
+              </button>
+            ))}
+          </div>
+          {list.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">Không có hồ sơ nào ở mục này.</p>}
+          <div className="grid gap-3">
+            {list.map((a) => (
+              <Card key={a.id}>
+                <CardContent className="grid gap-4">
+                  <div className="flex flex-wrap items-start gap-4">
+                    <CompanyLogo name={a.company_name} />
+                    <div className="grid min-w-0 flex-1 gap-0.5">
+                      <Link to={`/jobs/${a.job_id}`} className="line-clamp-1 font-semibold hover:text-primary">{a.job_title ?? `Tin #${a.job_id}`}</Link>
+                      <span className="text-sm text-muted-foreground">{a.company_name ?? "Nhà tuyển dụng trên VietJobs"} · nộp {new Date(a.created_at).toLocaleDateString("vi-VN")}</span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <div className="grid justify-items-center text-xs text-muted-foreground"><ScoreRing value={a.score} size={44} stroke={4} />phù hợp</div>
+                      {a.status !== "hired" && (
+                        <ConfirmButton title="Rút hồ sơ ứng tuyển?" confirmLabel="Rút hồ sơ" busy={withdraw.isPending}
+                          description={<>Hồ sơ ứng tuyển “{a.job_title}” sẽ bị xóa khỏi danh sách của nhà tuyển dụng. Bạn có thể ứng tuyển lại sau.</>}
+                          onConfirm={() => withdraw.mutate(a.id)}
+                          trigger={<Button size="sm" variant="ghost" className="text-muted-foreground"><Undo2 />Rút hồ sơ</Button>} />
+                      )}
+                    </div>
+                  </div>
+                  <StatusStepper status={a.status} />
+                  {a.interview_at && a.status === "interview" && (
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-lg border border-violet-200 bg-violet-50 p-3 text-sm text-violet-900">
+                      <span className="flex items-center gap-1.5 font-medium"><CalendarClock className="size-4" />{fmtDateTime(a.interview_at)}</span>
+                      <span className="flex min-w-0 items-start gap-1.5 break-all"><MapPin className="mt-0.5 size-4 shrink-0" />
+                        {/^https?:\/\//.test(a.interview_location ?? "")
+                          ? <a href={a.interview_location!} target="_blank" rel="noreferrer" className="text-primary hover:underline">{a.interview_location}</a>
+                          : a.interview_location}
+                      </span>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </>
       )}
     </>
+  )
+}
+
+// Các bước của một hồ sơ; bị từ chối thì dừng ở bước đã đạt và hiện nhãn đỏ
+function StatusStepper({ status }: { status: string }) {
+  const rejected = status === "rejected"
+  const cur = rejected ? -1 : PIPELINE.indexOf(status as (typeof PIPELINE)[number])
+  return (
+    <div className="grid gap-2">
+      <ol className="flex items-center">
+        {PIPELINE.map((s, i) => {
+          const reached = i <= cur
+          return (
+            <li key={s} className="flex flex-1 items-center last:flex-none">
+              <div className="grid justify-items-center gap-1">
+                <span className={cn("grid size-7 place-items-center rounded-full border-2 text-xs font-semibold",
+                  reached ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/25 bg-background text-muted-foreground",
+                  i === cur && "ring-4 ring-primary/15")}>
+                  {reached && i < cur ? <Check className="size-3.5" /> : i + 1}
+                </span>
+                <span className={cn("hidden whitespace-nowrap text-[11px] sm:block", reached ? "font-medium" : "text-muted-foreground")}>{STATUS_LABEL[s]}</span>
+              </div>
+              {i < PIPELINE.length - 1 && <div className={cn("mx-1 mb-0 h-0.5 flex-1 sm:mb-5", i < cur ? "bg-primary" : "bg-muted")} />}
+            </li>
+          )
+        })}
+      </ol>
+      {rejected && <p className="flex items-center gap-1.5 text-sm text-rose-700"><CircleX className="size-4" />Nhà tuyển dụng đã từ chối hồ sơ này. Đừng nản — xem thêm các việc phù hợp khác ở trang Tổng quan.</p>}
+    </div>
   )
 }

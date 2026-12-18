@@ -1,6 +1,9 @@
 // Thành phần dùng chung giữa các trang: tiêu đề trang, thẻ số liệu, trạng thái trống, vòng điểm, thẻ tin tuyển dụng.
 import type { LucideIcon } from "lucide-react"
-import { Building2, Clock, GraduationCap, Inbox, LoaderCircle, MapPin, Wallet } from "lucide-react"
+import {
+  BriefcaseBusiness, Building2, Clock, Factory, GraduationCap, HeartPulse, Inbox, Landmark, Languages, Leaf, LoaderCircle, MapPin,
+  Megaphone, Monitor, Palette, Scale, Shapes, ShoppingBag, Truck, UtensilsCrossed, Wallet, Zap,
+} from "lucide-react"
 import { useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
 
@@ -10,7 +13,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import type { Job } from "@/lib/api"
 import { cn } from "@/lib/utils"
-import { EDU_LABEL, STATUS_LABEL, STATUS_STYLE, categoryName, months, salary, timeAgo } from "@/lib/labels"
+import { EDU_LABEL, STATUS_LABEL, STATUS_STYLE, categoryName, months, salary, timeAgo, titleCase } from "@/lib/labels"
 
 export function PageHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
   return (
@@ -101,7 +104,7 @@ export function JobMeta({ job, className }: { job: Job; className?: string }) {
   return (
     <div className={cn("flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground", className)}>
       <span className="inline-flex items-center gap-1"><Wallet className="size-3.5" />{salary(job.salary_min, job.salary_max)}</span>
-      <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{job.location || "Không ghi"}</span>
+      <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{job.location ? titleCase(job.location) : "Không ghi"}</span>
       <span className="inline-flex items-center gap-1"><GraduationCap className="size-3.5" />{EDU_LABEL[job.edu_min] ?? "—"}</span>
       <span className="inline-flex items-center gap-1"><Clock className="size-3.5" />{job.exp_months ? months(job.exp_months) : "Không yêu cầu KN"}</span>
     </div>
@@ -159,3 +162,24 @@ export function ConfirmButton({ trigger, title, description, confirmLabel = "Xá
     </Dialog>
   )
 }
+
+// biểu tượng cho 16 nhóm ngành (slug theo VietJobs); nhóm mới do quản trị thêm dùng biểu tượng chung
+const CAT_ICON: Record<string, LucideIcon> = {
+  "công_nghệ_thông_tin_kỹ_thuật_số": Monitor,
+  "du_lịch_nhà_hàng_khách_sạn_dịch_vụ": UtensilsCrossed,
+  "giáo_dục_đào_tạo_nghiên_cứu": GraduationCap,
+  "kinh_doanh_bán_hàng_chăm_sóc_khách_hàng": ShoppingBag,
+  "kỹ_thuật_điện_điện_tử_viễn_thông": Zap,
+  "logistics_vận_tải_chuỗi_cung_ứng": Truck,
+  "marketing_truyền_thông_quảng_cáo_nội_dung": Megaphone,
+  "ngôn_ngữ_dịch_thuật": Languages,
+  "nhân_sự_hành_chính_pháp_chế_tư_vấn": Scale,
+  "nhóm_nghề_khác": Shapes,
+  "nông_nghiệp_năng_lượng_môi_trường": Leaf,
+  "sản_xuất_lao_động_phổ_thông_cơ_khí": Factory,
+  "tài_chính_kế_toán_ngân_hàng_bảo_hiểm": Landmark,
+  "thiết_kế_nghệ_thuật_giải_trí_truyền_hình_báo_chí": Palette,
+  "xây_dựng_kiến_trúc_bất_động_sản": Building2,
+  "y_tế_dược_chăm_sóc_sức_khỏe_công_nghệ_sinh_học": HeartPulse,
+}
+export const categoryIcon = (slug: string | null | undefined): LucideIcon => CAT_ICON[slug ?? ""] ?? BriefcaseBusiness

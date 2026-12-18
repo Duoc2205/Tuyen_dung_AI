@@ -62,7 +62,7 @@ test("luồng tuyển dụng đầy đủ", async ({ page }) => {
     await page.locator('input[type="file"]').setInputFiles(CV_FILE)
     await page.getByRole("button", { name: "Tải lên" }).click()
     await expect(page.getByText("Đã phân tích", { exact: true })).toBeVisible({ timeout: 90_000 })
-    await expect(page.getByText("Kỹ năng:", { exact: true })).toBeVisible()
+    await expect(page.getByText(/Kỹ năng chuyên môn · \d+/)).toBeVisible()
   })
 
   await test.step("gợi ý việc làm và ứng tuyển", async () => {
@@ -129,7 +129,7 @@ test("luồng tuyển dụng đầy đủ", async ({ page }) => {
     await page.getByRole("button", { name: "Đăng nhập" }).click()
     await expect(page.getByText(/Lịch phỏng vấn .*Phòng họp E2E tầng 3/)).toBeVisible()
     await page.getByRole("link", { name: "Việc đã ứng tuyển" }).click()
-    await expect(page.getByRole("cell", { name: /Phòng họp E2E tầng 3/ })).toBeVisible()
+    await expect(page.getByText("Phòng họp E2E tầng 3", { exact: true })).toBeVisible()
   })
 })
 

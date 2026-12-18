@@ -85,3 +85,6 @@ export function notificationText(n: { type: string; data: Record<string, unknown
   if (n.type === "application_status") return `Hồ sơ “${d.job_title ?? ""}” chuyển sang: ${STATUS_LABEL[String(d.status)] ?? d.status}`
   return n.type
 }
+
+// "hà nội, hồ chí minh" -> "Hà Nội, Hồ Chí Minh" (địa điểm VietJobs lưu chữ thường)
+export const titleCase = (s: string) => s.replace(/(^|[\s,(/-])\p{L}/gu, (m) => m.toUpperCase())

@@ -2,21 +2,21 @@
 // việc làm mới / lương cao, tính năng cho từng vai trò, câu hỏi thường gặp. Số liệu lấy từ /api/jobs/overview (tin thật).
 import { useQuery } from "@tanstack/react-query"
 import {
-  ArrowRight, Bell, Bookmark, BriefcaseBusiness, Building2, CalendarClock, ChartColumn, ChevronDown, Factory, FileUp, Flame,
-  GraduationCap, HeartPulse, Landmark, Languages, Layers, Leaf, ListChecks, MapPin, Megaphone, MessageCircle, Monitor, Palette,
-  Scale, Search, Shapes, ShieldCheck, ShoppingBag, Sparkles, Target, Truck, Users, UtensilsCrossed, Wallet, Zap,
+  ArrowRight, Bell, Bookmark, BriefcaseBusiness, Building2, CalendarClock, ChartColumn, ChevronDown, FileUp, Flame,
+  Layers, ListChecks, MapPin, MessageCircle,
+  Search, ShieldCheck, Sparkles, Target, Users, Wallet,
   type LucideIcon,
 } from "lucide-react"
 import { useState, type FormEvent } from "react"
 import { Link, useNavigate } from "react-router-dom"
 
-import { JobCard, ScoreRing } from "@/components/common"
+import { JobCard, ScoreRing, categoryIcon } from "@/components/common"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { api } from "@/lib/api"
 import { useAuth } from "@/lib/auth"
-import { categoryName } from "@/lib/labels"
+import { categoryName, titleCase } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 
 const STEPS = [
@@ -24,26 +24,6 @@ const STEPS = [
   { icon: Sparkles, title: "AI đọc và trích xuất", text: "Kỹ năng, học vấn, kinh nghiệm — mỗi thông tin kèm câu trích dẫn từ CV để kiểm chứng." },
   { icon: Target, title: "Gợi ý có giải thích", text: "Thuật toán so khớp CV với tin tuyển dụng, nêu rõ kỹ năng khớp và còn thiếu." },
 ]
-
-// biểu tượng cho 16 nhóm ngành (slug theo VietJobs); nhóm mới do quản trị thêm dùng biểu tượng chung
-const CAT_ICON: Record<string, LucideIcon> = {
-  "công_nghệ_thông_tin_kỹ_thuật_số": Monitor,
-  "du_lịch_nhà_hàng_khách_sạn_dịch_vụ": UtensilsCrossed,
-  "giáo_dục_đào_tạo_nghiên_cứu": GraduationCap,
-  "kinh_doanh_bán_hàng_chăm_sóc_khách_hàng": ShoppingBag,
-  "kỹ_thuật_điện_điện_tử_viễn_thông": Zap,
-  "logistics_vận_tải_chuỗi_cung_ứng": Truck,
-  "marketing_truyền_thông_quảng_cáo_nội_dung": Megaphone,
-  "ngôn_ngữ_dịch_thuật": Languages,
-  "nhân_sự_hành_chính_pháp_chế_tư_vấn": Scale,
-  "nhóm_nghề_khác": Shapes,
-  "nông_nghiệp_năng_lượng_môi_trường": Leaf,
-  "sản_xuất_lao_động_phổ_thông_cơ_khí": Factory,
-  "tài_chính_kế_toán_ngân_hàng_bảo_hiểm": Landmark,
-  "thiết_kế_nghệ_thuật_giải_trí_truyền_hình_báo_chí": Palette,
-  "xây_dựng_kiến_trúc_bất_động_sản": Building2,
-  "y_tế_dược_chăm_sóc_sức_khỏe_công_nghệ_sinh_học": HeartPulse,
-}
 
 const FOR_CANDIDATE = [
   { icon: Target, text: "Gợi ý việc làm xếp theo mức phù hợp, chỉ rõ kỹ năng khớp và còn thiếu" },
@@ -70,8 +50,6 @@ const FAQ = [
   ["Điểm phù hợp được tính như thế nào?",
     "Kết hợp mức đáp ứng kỹ năng yêu cầu, trình độ học vấn, số năm kinh nghiệm và độ tương đồng ngữ nghĩa giữa CV với tin tuyển dụng. Mỗi kết quả đều kèm giải thích: kỹ năng nào khớp, kỹ năng nào còn thiếu."],
 ]
-
-const title = (s: string) => s.replace(/(^|\s)\p{L}/gu, (m) => m.toUpperCase())
 
 export function HomePage() {
   const nav = useNavigate()
@@ -180,7 +158,7 @@ export function HomePage() {
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {cats?.map((c) => {
-              const Icon = CAT_ICON[c.category] ?? BriefcaseBusiness
+              const Icon = categoryIcon(c.category)
               return (
                 <Link key={c.category} to={`/jobs?category=${encodeURIComponent(c.category)}`}
                   className="group grid gap-3 rounded-xl border bg-background p-4 transition-all hover:-translate-y-0.5 hover:border-primary hover:shadow-md">
@@ -245,7 +223,7 @@ export function HomePage() {
                 {d.top_locations.map((l) => (
                   <Link key={l.location} to={`/jobs?location=${encodeURIComponent(l.location)}`} className="group grid gap-1">
                     <div className="flex justify-between text-sm">
-                      <span className="font-medium group-hover:text-primary">{title(l.location)}</span>
+                      <span className="font-medium group-hover:text-primary">{titleCase(l.location)}</span>
                       <span className="tabular-nums text-muted-foreground">{l.count.toLocaleString("vi-VN")}</span>
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-muted">
