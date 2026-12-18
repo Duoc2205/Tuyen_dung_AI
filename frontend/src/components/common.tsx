@@ -103,7 +103,7 @@ export function CompanyLogo({ name, className }: { name: string | null; classNam
 export function JobMeta({ job, className }: { job: Job; className?: string }) {
   return (
     <div className={cn("flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground", className)}>
-      <span className="inline-flex items-center gap-1"><Wallet className="size-3.5" />{salary(job.salary_min, job.salary_max)}</span>
+      <span className="inline-flex items-center gap-1 font-medium text-emerald-700"><Wallet className="size-3.5" />{salary(job.salary_min, job.salary_max)}</span>
       <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{job.location ? titleCase(job.location) : "Không ghi"}</span>
       <span className="inline-flex items-center gap-1"><GraduationCap className="size-3.5" />{EDU_LABEL[job.edu_min] ?? "—"}</span>
       <span className="inline-flex items-center gap-1"><Clock className="size-3.5" />{job.exp_months ? months(job.exp_months) : "Không yêu cầu KN"}</span>
@@ -115,7 +115,10 @@ export function JobCard({ job, action, extra }: { job: Job; action?: ReactNode; 
   return (
     <Card className="transition-shadow hover:shadow-md">
       <CardContent className="flex gap-4">
-        <CompanyLogo name={job.company_name} />
+        {job.company_name ? <CompanyLogo name={job.company_name} /> : (() => {
+          const Icon = categoryIcon(job.category)
+          return <div className="grid size-12 shrink-0 place-items-center rounded-lg border bg-gradient-to-br from-blue-50 to-indigo-50 text-blue-700"><Icon className="size-5" /></div>
+        })()}
         <div className="grid min-w-0 flex-1 gap-1.5">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">

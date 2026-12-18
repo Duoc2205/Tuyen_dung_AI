@@ -1,11 +1,11 @@
 // Hồ sơ cá nhân: sửa họ tên (nhà tuyển dụng sửa thêm thông tin công ty), đổi mật khẩu.
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { Download, KeyRound, ShieldCheck, Trash2, UserRound } from "lucide-react"
+import { CalendarDays, Download, KeyRound, Mail, ShieldCheck, Trash2, UserRound } from "lucide-react"
 import { useState, type FormEvent } from "react"
 import { Link } from "react-router-dom"
 import { toast } from "sonner"
 
-import { ConfirmButton, PageHeader } from "@/components/common"
+import { ConfirmButton } from "@/components/common"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -48,7 +48,23 @@ export function ProfilePage() {
   if (!user) return null
   return (
     <>
-      <PageHeader title="Hồ sơ cá nhân" description={`${user.email} · ${ROLE_LABEL[user.role]}`} />
+      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-blue-600 to-indigo-700 p-6 text-white md:p-8">
+        <div className="absolute -top-20 -right-16 size-64 rounded-full bg-white/10" aria-hidden />
+        <div className="relative flex flex-wrap items-center gap-5">
+          <span className="grid size-16 shrink-0 place-items-center rounded-full bg-white/20 text-2xl font-bold ring-4 ring-white/25">
+            {(user.full_name.trim().split(/\s+/).pop()?.[0] ?? "?").toUpperCase()}
+          </span>
+          <div className="grid min-w-0 gap-1">
+            <span className="text-sm text-white/75">Hồ sơ cá nhân</span>
+            <h1 className="truncate text-2xl font-bold tracking-tight">{user.full_name}</h1>
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/85">
+              <span className="inline-flex items-center gap-1"><Mail className="size-3.5" />{user.email}</span>
+              <span className="rounded-full bg-white/15 px-2 py-0.5 text-xs">{ROLE_LABEL[user.role]}</span>
+              <span className="inline-flex items-center gap-1"><CalendarDays className="size-3.5" />Tham gia {new Date(user.created_at).toLocaleDateString("vi-VN")}</span>
+            </p>
+          </div>
+        </div>
+      </section>
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader><CardTitle className="flex items-center gap-2"><UserRound className="size-4" />Thông tin {isRec ? "tài khoản & công ty" : "tài khoản"}</CardTitle></CardHeader>

@@ -10,14 +10,13 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
 
 import {
-  CompanyLogo, ConfirmButton, EmptyState, JobCard, JobMeta, Loading, PageHeader, ScoreRing, StatCard, StatusBadge, categoryIcon,
+  CompanyLogo, ConfirmButton, EmptyState, JobCard, Loading, PageHeader, ScoreRing, StatCard, StatusBadge, categoryIcon,
 } from "@/components/common"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { Progress } from "@/components/ui/progress"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { api, type Application, type CV, type Job, type JobMatch, type JobQuery, type ParsedCV, type ScoreBreakdown } from "@/lib/api"
@@ -260,11 +259,52 @@ function ApplicationsOverview({ apps }: { apps: Application[] }) {
 }
 
 // ---------------- Tìm việc làm (công khai, có bộ lọc; trạng thái lọc nằm trên URL để chia sẻ được) ----------------
+const SALARY_OPTS = [["", "Tất cả"], ["5", "Từ 5 triệu"], ["10", "Từ 10 triệu"], ["15", "Từ 15 triệu"], ["20", "Từ 20 triệu"], ["30", "Từ 30 triệu"]] as const
+const EXP_OPTS = [["", "Tất cả"], ["0", "Không yêu cầu"], ["12", "Tối đa 1 năm"], ["36", "Tối đa 3 năm"], ["60", "Tối đa 5 năm"]] as const
+
+// nhóm lựa chọn dạng danh sách (bộ lọc bên trái)
+function OptionList({ label, value, options, onChange }: { label: string; value: string; options: readonly (readonly [string, string])[]; onChange: (v: string) => void }) {
+  return (
+    <div className="grid gap-1" role="radiogroup" aria-label={label}>
+      <span className="mb-1 text-sm font-medium">{label}</span>
+      {options.map(([v, l]) => (
+        <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => onChange(v)}
+          className={cn("flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors",
+            value === v ? "bg-primary/10 font-medium text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+          <span className={cn("grid size-4 place-items-center rounded-full border", value === v && "border-primary")}>
+            {value === v && <span className="size-2 rounded-full bg-primary" />}
+          </span>{l}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+// phân trang có số trang: 1 … 4 5 [6] 7 8 … 1772
+function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (p: number) => void }) {
+  const nums = [...new Set([1, page - 2, page - 1, page, page + 1, page + 2, pages])].filter((n) => n >= 1 && n <= pages).sort((x, y) => x - y)
+  return (
+    <nav className="flex flex-wrap items-center justify-center gap-1 pt-2" aria-label="Phân trang">
+      <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>Trước</Button>
+      {nums.map((n, i) => (
+        <span key={n} className="flex items-center gap-1">
+          {i > 0 && n - nums[i - 1] > 1 && <span className="px-1 text-muted-foreground">…</span>}
+          <Button variant={n === page ? "default" : "ghost"} size="sm" className="min-w-8 tabular-nums" aria-current={n === page ? "page" : undefined}
+            onClick={() => onPage(n)}>{n.toLocaleString("vi-VN")}</Button>
+        </span>
+      ))}
+      <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>Sau</Button>
+    </nav>
+  )
+}
+
 export function JobsPage() {
   const { user } = useAuth()
   const [params, setParams] = useSearchParams()
   const [applyJob, setApplyJob] = useState<Job | null>(null)
   const [q, setQ] = useState(params.get("q") ?? "")
+  const [loc, setLoc] = useState(params.get("location") ?? "")
+  const [showFilters, setShowFilters] = useState(false) // điện thoại: bộ lọc thu gọn
   const f: JobQuery = {
     q: params.get("q") ?? "", category: params.get("category") ?? "", location: params.get("location") ?? "",
     salary_min: params.get("salary_min") ? Number(params.get("salary_min")) : undefined,
@@ -283,68 +323,106 @@ export function JobsPage() {
     const t = setTimeout(() => { if (q !== (params.get("q") ?? "")) set("q", q) }, 300)
     return () => clearTimeout(t)
   }, [q])
-  const cats = useQuery({ queryKey: ["categories"], queryFn: api.categories })
+  const overview = useQuery({ queryKey: ["overview"], queryFn: api.overview })
   const jobs = useQuery({ queryKey: ["jobs", f], queryFn: () => api.jobs(f) })
   const pages = Math.max(1, Math.ceil((jobs.data?.total ?? 0) / 20))
+  const reset = () => { setQ(""); setLoc(""); setParams(new URLSearchParams()) }
+  const active = [
+    f.q && { k: "q", l: `“${f.q}”` },
+    f.category && { k: "category", l: categoryName(f.category) },
+    f.location && { k: "location", l: titleCase(f.location) },
+    f.salary_min != null && { k: "salary_min", l: `Từ ${f.salary_min} triệu` },
+    f.exp_max != null && { k: "exp_max", l: EXP_OPTS.find(([v]) => v === String(f.exp_max))?.[1] ?? "" },
+  ].filter(Boolean) as { k: string; l: string }[]
+  const clearOne = (k: string) => { if (k === "q") setQ(""); if (k === "location") setLoc(""); set(k, "") }
   return (
     <div className={cn("grid gap-6", !user && "mx-auto max-w-6xl px-4 py-8")}>
-      <PageHeader title="Việc làm" description={`${(jobs.data?.total ?? 0).toLocaleString("vi-VN")} việc làm đang tuyển`} />
-      <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
+      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-blue-600 to-indigo-700 p-5 text-white md:p-8">
+        <div className="absolute -top-24 -right-16 size-72 rounded-full bg-white/10" aria-hidden />
+        <div className="relative grid gap-4">
+          <div className="grid gap-1">
+            <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Việc làm</h1>
+            <p className="text-white/85">
+              <b>{(overview.data?.jobs_open ?? jobs.data?.total ?? 0).toLocaleString("vi-VN")}</b> việc làm đang tuyển ·{" "}
+              {overview.data?.categories ?? 16} nhóm ngành · {user?.role === "candidate" ? "ứng tuyển và lưu tin ngay trên danh sách" : "đăng nhập để ứng tuyển"}
+            </p>
+          </div>
+          <form className="flex flex-col gap-2 rounded-xl bg-white p-2 text-foreground shadow-lg sm:flex-row sm:items-center"
+            onSubmit={(e) => { e.preventDefault(); const p = new URLSearchParams(params); q ? p.set("q", q) : p.delete("q"); loc.trim() ? p.set("location", loc.trim()) : p.delete("location"); p.delete("page"); setParams(p) }}>
+            <div className="relative flex-1">
+              <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input className="h-10 border-0 pl-9 shadow-none focus-visible:ring-0" placeholder="Tìm theo chức danh, yêu cầu…" value={q} onChange={(e) => setQ(e.target.value)} />
+            </div>
+            <span className="hidden h-6 w-px bg-border sm:block" />
+            <div className="relative sm:w-56">
+              <MapPin className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input aria-label="Địa điểm" className="h-10 border-0 pl-9 shadow-none focus-visible:ring-0" placeholder="Địa điểm, vd: Hà Nội" value={loc}
+                onChange={(e) => setLoc(e.target.value)} onBlur={() => loc.trim() !== f.location && set("location", loc.trim())} />
+            </div>
+            <Button type="submit" size="lg" className="h-10 px-6">Tìm việc</Button>
+          </form>
+          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+            {[{ category: "", count: overview.data?.jobs_open ?? 0 }, ...(overview.data?.by_category ?? [])].map((c) => {
+              const Icon = c.category ? categoryIcon(c.category) : Layers
+              const on = (f.category ?? "") === c.category
+              return (
+                <button key={c.category || "all"} type="button" onClick={() => set("category", c.category)}
+                  className={cn("flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-colors",
+                    on ? "border-white bg-white text-primary" : "border-white/25 bg-white/10 text-white hover:bg-white/20")}>
+                  <Icon className="size-3.5" />{c.category ? categoryName(c.category) : "Tất cả ngành"}
+                  <span className={cn("text-xs tabular-nums", on ? "text-primary/70" : "text-white/70")}>{c.count.toLocaleString("vi-VN")}</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
         <Card className="h-fit lg:sticky lg:top-20">
-          <CardHeader><CardTitle className="flex items-center gap-2 text-base"><SlidersHorizontal className="size-4" />Bộ lọc</CardTitle></CardHeader>
-          <CardContent className="grid gap-4">
-            <div className="grid gap-1.5"><Label>Nhóm ngành</Label>
-              <Select items={{ all: "Tất cả nhóm ngành", ...Object.fromEntries(cats.data?.map((c) => [c.slug, c.name]) ?? []) }} value={f.category || "all"} onValueChange={(v) => set("category", v ?? "")}>
-                <SelectTrigger className="w-full min-w-0"><SelectValue className="truncate" placeholder="Tất cả" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Tất cả nhóm ngành</SelectItem>
-                  {cats.data?.map((c) => <SelectItem key={c.slug} value={c.slug}>{c.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
+          <CardContent className="grid gap-5">
+            <div className="flex items-center justify-between">
+              <button type="button" className="flex items-center gap-2 font-semibold lg:pointer-events-none" aria-expanded={showFilters}
+                onClick={() => setShowFilters((v) => !v)}>
+                <SlidersHorizontal className="size-4" />Bộ lọc
+                <span className="text-xs font-normal text-muted-foreground lg:hidden">{showFilters ? "(thu gọn)" : "(mở)"}</span>
+              </button>
+              {active.length > 0 && <button type="button" className="text-xs text-primary hover:underline" onClick={reset}>Xóa tất cả</button>}
             </div>
-            <div className="grid gap-1.5"><Label htmlFor="loc">Địa điểm</Label>
-              <Input id="loc" placeholder="vd: Hà Nội" defaultValue={f.location} onBlur={(e) => set("location", e.target.value.trim())}
-                onKeyDown={(e) => e.key === "Enter" && set("location", e.currentTarget.value.trim())} /></div>
-            <div className="grid gap-1.5"><Label>Mức lương</Label>
-              <Select items={{ all: "Tất cả", ...Object.fromEntries([5, 10, 15, 20, 30].map((x) => [String(x), `Từ ${x} triệu`])) }} value={String(f.salary_min ?? "all")} onValueChange={(v) => set("salary_min", v ?? "")}>
-                <SelectTrigger className="w-full min-w-0"><SelectValue className="truncate" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Tất cả</SelectItem>
-                  {[5, 10, 15, 20, 30].map((x) => <SelectItem key={x} value={String(x)}>Từ {x} triệu</SelectItem>)}
-                </SelectContent>
-              </Select>
+            <div className={cn("gap-5 lg:grid", showFilters ? "grid" : "hidden")}>
+            <OptionList label="Mức lương" value={f.salary_min != null ? String(f.salary_min) : ""} options={SALARY_OPTS} onChange={(v) => set("salary_min", v)} />
+            <OptionList label="Kinh nghiệm yêu cầu" value={f.exp_max != null ? String(f.exp_max) : ""} options={EXP_OPTS} onChange={(v) => set("exp_max", v)} />
             </div>
-            <div className="grid gap-1.5"><Label>Kinh nghiệm yêu cầu</Label>
-              <Select items={{ all: "Tất cả", "0": "Không yêu cầu", "12": "Tối đa 1 năm", "36": "Tối đa 3 năm", "60": "Tối đa 5 năm" }} value={String(f.exp_max ?? "all")} onValueChange={(v) => set("exp_max", v ?? "")}>
-                <SelectTrigger className="w-full min-w-0"><SelectValue className="truncate" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Tất cả</SelectItem>
-                  <SelectItem value="0">Không yêu cầu</SelectItem>
-                  <SelectItem value="12">Tối đa 1 năm</SelectItem>
-                  <SelectItem value="36">Tối đa 3 năm</SelectItem>
-                  <SelectItem value="60">Tối đa 5 năm</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <Button variant="ghost" size="sm" onClick={() => { setQ(""); setParams(new URLSearchParams()) }}>Xóa bộ lọc</Button>
           </CardContent>
         </Card>
         <div className="grid content-start gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative min-w-60 flex-1">
-              <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input className="bg-background pl-9" placeholder="Tìm theo chức danh, yêu cầu…" value={q} onChange={(e) => setQ(e.target.value)} />
-            </div>
+            <span className="text-sm">
+              <b className="tabular-nums">{(jobs.data?.total ?? 0).toLocaleString("vi-VN")}</b> <span className="text-muted-foreground">việc làm phù hợp</span>
+            </span>
+            {active.map((a) => (
+              <span key={a.k} className="flex items-center gap-1 rounded-full bg-primary/10 py-0.5 pr-1 pl-2.5 text-xs text-primary">
+                {a.l}
+                <button type="button" aria-label={`Bỏ lọc ${a.l}`} className="rounded-full p-0.5 hover:bg-primary/15" onClick={() => clearOne(a.k)}><X className="size-3" /></button>
+              </span>
+            ))}
             <Select items={{ new: "Mới nhất", salary: "Lương cao nhất" }} value={f.sort ?? "new"} onValueChange={(v) => set("sort", v === "new" ? "" : (v ?? ""))}>
-              <SelectTrigger className="w-44 bg-background"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="ml-auto w-40 bg-background" aria-label="Sắp xếp"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="new">Mới nhất</SelectItem>
                 <SelectItem value="salary">Lương cao nhất</SelectItem>
               </SelectContent>
             </Select>
           </div>
+          {user?.role === "candidate" && f.page === 1 && !active.length && (
+            <Link to="/candidate" className="flex items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 p-3 text-sm hover:bg-primary/10">
+              <Sparkles className="size-5 shrink-0 text-primary" />
+              <span className="flex-1">Muốn xem việc <b>xếp theo mức phù hợp với CV</b> của bạn? Xem gợi ý ở trang tổng quan.</span>
+            </Link>
+          )}
           {jobs.isLoading && <Loading />}
-          {jobs.data?.items.length === 0 && <EmptyState icon={Search} title="Không tìm thấy việc làm phù hợp bộ lọc" description="Thử bỏ bớt điều kiện lọc." />}
+          {jobs.data?.items.length === 0 && <EmptyState icon={Search} title="Không tìm thấy việc làm phù hợp bộ lọc" description="Thử bỏ bớt điều kiện lọc."
+            action={<Button variant="outline" onClick={reset}>Xóa bộ lọc</Button>} />}
           {jobs.data?.items.map((j) => (
             <JobCard key={j.id} job={j}
               action={user?.role === "candidate" && (
@@ -353,13 +431,7 @@ export function JobsPage() {
                   <Button size="sm" onClick={() => setApplyJob(j)}>Ứng tuyển</Button>
                 </div>)} />
           ))}
-          {pages > 1 && (
-            <div className="flex items-center justify-center gap-2 pt-2">
-              <Button variant="outline" size="sm" disabled={(f.page ?? 1) <= 1} onClick={() => set("page", (f.page ?? 1) - 1)}>Trước</Button>
-              <span className="text-sm tabular-nums">Trang {f.page}/{pages}</span>
-              <Button variant="outline" size="sm" disabled={(f.page ?? 1) >= pages} onClick={() => set("page", (f.page ?? 1) + 1)}>Sau</Button>
-            </div>
-          )}
+          {pages > 1 && <Pager page={f.page ?? 1} pages={pages} onPage={(n) => { set("page", n); window.scrollTo({ top: 0, behavior: "smooth" }) }} />}
         </div>
       </div>
       <ApplyDialog job={applyJob} onClose={() => setApplyJob(null)} />
@@ -440,6 +512,13 @@ export function JobDetailPage() {
   if (job.isLoading) return <Loading />
   if (!job.data) return <EmptyState title="Không tìm thấy tin tuyển dụng" />
   const j = job.data
+  const CatIcon = categoryIcon(j.category)
+  const facts: [LucideIcon, string, string][] = [
+    [Wallet, "Mức lương", salaryText(j.salary_min, j.salary_max)],
+    [MapPin, "Địa điểm", j.location ? titleCase(j.location) : "Không ghi"],
+    [GraduationCap, "Học vấn tối thiểu", EDU_LABEL[j.edu_min] ?? "—"],
+    [Clock, "Kinh nghiệm", j.exp_months ? months(j.exp_months) : "Không yêu cầu"],
+  ]
   return (
     <div className={cn("grid gap-6", !user && "mx-auto max-w-6xl px-4 py-8")}>
       <button type="button" onClick={() => nav(-1)} className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
@@ -447,43 +526,60 @@ export function JobDetailPage() {
       </button>
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="grid content-start gap-6">
-          <Card>
-            <CardContent className="grid gap-4">
-              <div className="flex gap-4">
-                <CompanyLogo name={j.company_name} className="size-16 text-lg" />
-                <div className="grid gap-1">
+          <Card className="gap-0 overflow-hidden pt-0">
+            <div className="h-20 bg-gradient-to-r from-primary via-blue-600 to-indigo-600" />
+            <CardContent className="-mt-8 grid gap-5">
+              <div className="flex flex-wrap items-end gap-4">
+                {j.company_name
+                  ? <CompanyLogo name={j.company_name} className="size-16 border-4 border-background bg-background text-lg shadow-sm" />
+                  : <span className="grid size-16 shrink-0 place-items-center rounded-xl border-4 border-background bg-blue-50 text-primary shadow-sm"><CatIcon className="size-7" /></span>}
+                <div className="grid min-w-0 flex-1 gap-0.5 pt-8">
                   <h1 className="text-2xl font-semibold tracking-tight">{j.title}</h1>
                   <p className="text-muted-foreground">{j.company_name ?? "Nhà tuyển dụng trên VietJobs"}</p>
                 </div>
               </div>
-              <JobMeta job={j} />
+              <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+                {facts.map(([Icon, l, v]) => (
+                  <div key={l} className="grid gap-0.5 rounded-xl bg-muted/50 p-3">
+                    <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Icon className="size-3.5" />{l}</span>
+                    <span className={cn("text-sm font-semibold", l === "Mức lương" && "text-emerald-700")}>{v}</span>
+                  </div>
+                ))}
+              </div>
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="outline">{categoryName(j.category)}</Badge>
-                {!j.is_open && <Badge variant="destructive">Đã đóng</Badge>}
+                <Badge variant="outline" className="gap-1"><CatIcon className="size-3" />{categoryName(j.category)}</Badge>
+                {j.is_open ? <Badge className="bg-emerald-50 text-emerald-700">Đang tuyển</Badge> : <Badge variant="destructive">Đã đóng</Badge>}
                 <span className="text-xs text-muted-foreground">Đăng {timeAgo(j.created_at)}</span>
               </div>
               {user?.role === "candidate" && (
                 <div className="flex flex-wrap items-center gap-2">
                   {applied
-                    ? <div className="flex items-center gap-2 text-sm">Bạn đã ứng tuyển · <StatusBadge status={applied.status} /></div>
-                    : <Button size="lg" disabled={!j.is_open} onClick={() => setApplying(true)}>Ứng tuyển ngay</Button>}
+                    ? <div className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800"><CircleCheck className="size-4" />Bạn đã ứng tuyển · <StatusBadge status={applied.status} /></div>
+                    : <Button size="lg" disabled={!j.is_open} onClick={() => setApplying(true)}><Send />Ứng tuyển ngay</Button>}
                   <SaveJobButton job={j} withLabel />
                 </div>)}
               {!user && <Link to="/login" className={cn(buttonVariants({ size: "lg" }), "w-fit")}>Đăng nhập để ứng tuyển</Link>}
             </CardContent>
           </Card>
           <Card>
-            <CardHeader><CardTitle>Kỹ năng yêu cầu</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="flex items-center gap-2"><ListChecks className="size-5 text-primary" />Kỹ năng yêu cầu</CardTitle></CardHeader>
             <CardContent className="flex flex-wrap gap-1.5">
-              {j.skills.length ? j.skills.map((s) => <Badge key={s} variant="secondary">{s}</Badge>) : <span className="text-sm text-muted-foreground">Không ghi</span>}
+              {j.skills.length ? j.skills.map((s) => {
+                const ok = fit.data?.breakdown.matched_skills.includes(s), miss = fit.data?.breakdown.missing_skills.includes(s)
+                return (
+                  <Badge key={s} variant={miss ? "outline" : "secondary"} className={cn(ok && "bg-emerald-50 text-emerald-700", miss && "text-muted-foreground")}>
+                    {ok && <CircleCheck />}{miss && <CircleX />}{s}
+                  </Badge>
+                )
+              }) : <span className="text-sm text-muted-foreground">Không ghi</span>}
             </CardContent>
           </Card>
-          {j.description && <TextSection title="Mô tả công việc" text={j.description} />}
-          {j.requirements && <TextSection title="Yêu cầu ứng viên" text={j.requirements} />}
+          {j.description && <TextSection icon={FileText} title="Mô tả công việc" text={j.description} />}
+          {j.requirements && <TextSection icon={Target} title="Yêu cầu ứng viên" text={j.requirements} />}
         </div>
-        <div className="grid content-start gap-6">
+        <div className="grid content-start gap-6 lg:sticky lg:top-20 lg:self-start">
           {user?.role === "candidate" && (
-            <Card>
+            <Card className="border-primary/20">
               <CardHeader><CardTitle className="flex items-center gap-2"><Sparkles className="size-4 text-primary" />Mức phù hợp với CV của bạn</CardTitle></CardHeader>
               <CardContent>
                 {!cv ? <p className="text-sm text-muted-foreground">Tải CV để xem mức phù hợp. <Link to="/cvs" className="text-primary hover:underline">Tải CV</Link></p>
@@ -491,16 +587,34 @@ export function JobDetailPage() {
               </CardContent>
             </Card>
           )}
+          {!user && (
+            <Card className="border-primary/20 bg-primary/5">
+              <CardContent className="grid gap-3 text-sm">
+                <span className="grid size-10 place-items-center rounded-lg bg-primary text-primary-foreground"><Sparkles className="size-5" /></span>
+                <p className="font-medium">Bạn có hợp với việc này không?</p>
+                <p className="text-muted-foreground">Tải CV lên để hệ thống tính mức phù hợp, chỉ ra kỹ năng đã khớp và còn thiếu — CV được ẩn danh trước khi xử lý.</p>
+                <Link to="/register" className={cn(buttonVariants(), "w-fit")}>Đăng ký miễn phí</Link>
+              </CardContent>
+            </Card>
+          )}
           <Card>
             <CardHeader><CardTitle>Việc làm tương tự</CardTitle></CardHeader>
             <CardContent className="grid gap-1">
               {similar.data?.length === 0 && <p className="text-sm text-muted-foreground">Chưa có.</p>}
-              {similar.data?.map((s) => (
-                <Link key={s.id} to={`/jobs/${s.id}`} className="grid rounded-md p-2 hover:bg-muted">
-                  <span className="line-clamp-1 text-sm font-medium">{s.title}</span>
-                  <span className="line-clamp-1 text-xs text-muted-foreground">{s.location || categoryName(s.category)}</span>
-                </Link>
-              ))}
+              {similar.data?.map((s) => {
+                const Icon = categoryIcon(s.category)
+                return (
+                  <Link key={s.id} to={`/jobs/${s.id}`} className="flex items-start gap-3 rounded-lg p-2 hover:bg-muted">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><Icon className="size-4" /></span>
+                    <span className="grid min-w-0">
+                      <span className="line-clamp-1 text-sm font-medium">{s.title}</span>
+                      <span className="line-clamp-1 text-xs text-muted-foreground">
+                        <span className="text-emerald-700">{salaryText(s.salary_min, s.salary_max)}</span> · {s.location ? titleCase(s.location) : categoryName(s.category)}
+                      </span>
+                    </span>
+                  </Link>
+                )
+              })}
             </CardContent>
           </Card>
         </div>
@@ -510,10 +624,10 @@ export function JobDetailPage() {
   )
 }
 
-function TextSection({ title, text }: { title: string; text: string }) {
+function TextSection({ icon: Icon, title, text }: { icon: LucideIcon; title: string; text: string }) {
   return (
     <Card>
-      <CardHeader><CardTitle>{title}</CardTitle></CardHeader>
+      <CardHeader><CardTitle className="flex items-center gap-2"><Icon className="size-5 text-primary" />{title}</CardTitle></CardHeader>
       <CardContent className="text-sm leading-relaxed whitespace-pre-line text-muted-foreground">{text}</CardContent>
     </Card>
   )

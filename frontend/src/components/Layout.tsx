@@ -45,7 +45,7 @@ export function Brand({ className }: { className?: string }) {
   return (
     <Link to="/" className={cn("flex items-center gap-2 font-semibold tracking-tight", className)}>
       <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground"><Sparkles className="size-4" /></span>
-      <span>Tuyển dụng <span className="text-primary">AI</span></span>
+      <span className="whitespace-nowrap">Tuyển dụng <span className="text-primary">AI</span></span>
     </Link>
   )
 }
@@ -59,7 +59,7 @@ function PublicShell() {
   return (
     <div className="min-h-screen bg-muted/40">
       <header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-8 px-4">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:gap-8">
           <Brand />
           <nav className="hidden gap-1 text-sm sm:flex">
             <NavLink to="/jobs" className={({ isActive }) => cn("rounded-md px-3 py-2", isActive ? "text-primary" : "text-muted-foreground hover:text-foreground")}>
@@ -68,7 +68,7 @@ function PublicShell() {
           </nav>
           <div className="ml-auto flex items-center gap-2">
             <Link to="/login" className={buttonVariants({ variant: "ghost" })}>Đăng nhập</Link>
-            <Link to="/register" className={buttonVariants()}>Đăng ký miễn phí</Link>
+            <Link to="/register" className={buttonVariants()}>Đăng ký<span className="hidden sm:inline">&nbsp;miễn phí</span></Link>
           </div>
         </div>
       </header>
