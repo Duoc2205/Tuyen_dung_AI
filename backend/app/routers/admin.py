@@ -8,9 +8,10 @@ from sqlalchemy.types import Date
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import CV, Application, Category, Job, Role, User
+from ..models import CV, Application, Category, ChatMessage, Company, Job, ParseStatus, Role, User
 from ..schemas import JobOut, Page, UserOut
 from ..security import require
+from .jobs import overview
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 admin_only = require(Role.admin)
@@ -66,7 +67,32 @@ def stats(days: int = Query(30, ge=7, le=180), _: User = Depends(admin_only), db
         "applications_by_status": by(Application.status),
         "avg_score": db.scalar(select(func.avg(Application.score))),
         "timeline": timeline,
+        "companies": db.scalar(select(func.count(Company.id))),
+        "users_locked": db.scalar(select(func.count()).where(User.is_active.is_(False))),
+        "jobs_by_source": by(Job.source),
+        "chat": {"questions": db.scalar(select(func.count()).where(ChatMessage.role == "user")),
+                 "by_source": {str(k): v for k, v in db.execute(
+                     select(ChatMessage.source, func.count()).where(ChatMessage.role == "assistant")
+                     .group_by(ChatMessage.source)).all()}},
+        "recent_users": [{"id": u.id, "full_name": u.full_name, "email": u.email, "role": u.role.value,
+                          "created_at": u.created_at.isoformat()}
+                         for u in db.scalars(select(User).order_by(User.created_at.desc()).limit(6))],
+        "top_companies": [{"name": n, "jobs": j, "applications": a} for n, j, a in db.execute(
+            select(Company.name, func.count(func.distinct(Job.id)), func.count(Application.id))
+            .join(Job, Job.company_id == Company.id).outerjoin(Application, Application.job_id == Job.id)
+            .group_by(Company.id).order_by(func.count(Application.id).desc(), func.count(func.distinct(Job.id)).desc())
+            .limit(5)).all()],
+        "skills_gap": skills_gap(db),
     }
+
+
+def skills_gap(db: Session, top: int = 10) -> list[dict]:
+    """Cung - cầu kỹ năng: kỹ năng được tin đang mở yêu cầu nhiều nhất và tỷ lệ CV (đã phân tích) có kỹ năng đó."""
+    demand = overview(db)["top_skills"][:top]  # dùng lại số liệu trang chủ (cache 5 phút)
+    cvs = [{x.lower() for x in (p or {}).get("technical_skills") or []}
+           for p in db.scalars(select(CV.parsed).where(CV.parse_status == ParseStatus.done))]
+    return [{"skill": d["skill"], "jobs": d["count"],
+             "cv_share": (sum(d["skill"] in c for c in cvs) / len(cvs)) if cvs else None} for d in demand]
 
 
 @router.get("/jobs", response_model=Page)

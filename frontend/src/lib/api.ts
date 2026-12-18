@@ -155,6 +155,13 @@ export interface AdminStats {
   applications_by_status: Record<string, number>
   avg_score: number | null
   timeline: { date: string; users: number; cvs: number; applications: number }[]
+  companies: number
+  users_locked: number
+  jobs_by_source: Record<string, number>                         // user (NTD đăng) | vietjobs (dữ liệu mẫu)
+  chat: { questions: number; by_source: Record<string, number> }  // câu trả lời: rule (cơ bản) | llm
+  recent_users: { id: number; full_name: string; email: string; role: Role; created_at: string }[]
+  top_companies: { name: string; jobs: number; applications: number }[]
+  skills_gap: { skill: string; jobs: number; cv_share: number | null }[]  // cung - cầu kỹ năng
 }
 
 export interface JobQuery {
@@ -285,7 +292,7 @@ export const api = {
   saveCategory: (c: Category) => request<Category>("/api/admin/categories", { method: "PUT", body: json(c) }),
   deleteCategory: (slug: string) => request<void>(`/api/admin/categories/${encodeURIComponent(slug)}`, { method: "DELETE" }),
   stats: (days = 30) => request<AdminStats>(`/api/admin/stats?days=${days}`),
-  adminJobs: (p: { q?: string; state?: string; page?: number }) => request<{ total: number; items: Job[] }>(`/api/admin/jobs?${qs(p)}`),
+  adminJobs: (p: { q?: string; state?: string; source?: string; page?: number }) => request<{ total: number; items: Job[] }>(`/api/admin/jobs?${qs(p)}`),
   setJobOpen: (id: number, is_open: boolean) => request<Job>(`/api/admin/jobs/${id}`, { method: "PATCH", body: json({ is_open }) }),
   users: () => request<User[]>("/api/admin/users"),
   setUserActive: (id: number, is_active: boolean) =>

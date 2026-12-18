@@ -39,6 +39,11 @@ export const months = (m: number) => (m >= 12 ? `${Math.floor(m / 12)} năm${m %
 export const STATUS_ORDER = ["submitted", "reviewing", "interview", "offered", "hired", "rejected"] as const
 
 // màu huy hiệu trạng thái hồ sơ (Tailwind)
+// màu thanh/chấm theo trạng thái hồ sơ (biểu đồ phễu, phân bố)
+export const STATUS_BAR: Record<string, string> = {
+  submitted: "bg-slate-300", reviewing: "bg-blue-400", interview: "bg-violet-500", offered: "bg-amber-400", hired: "bg-emerald-500", rejected: "bg-rose-300",
+}
+
 export const STATUS_STYLE: Record<string, string> = {
   submitted: "bg-slate-100 text-slate-700",
   reviewing: "bg-blue-50 text-blue-700",

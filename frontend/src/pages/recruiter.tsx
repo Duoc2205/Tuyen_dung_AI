@@ -20,7 +20,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { api, type AppStatus, type Application, type Job, type JobInput } from "@/lib/api"
 import { useAuth } from "@/lib/auth"
 import {
-  EDU_LABEL, PART_LABEL, STATUS_LABEL, STATUS_ORDER, categoryName, fmtDateTime, months, pct, salary, timeAgo, titleCase,
+  EDU_LABEL, PART_LABEL, STATUS_BAR, STATUS_LABEL, STATUS_ORDER, categoryName, fmtDateTime, months, pct, salary, timeAgo, titleCase,
 } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 
@@ -38,9 +38,6 @@ function StatusSelect({ value, onChange, className }: { value: AppStatus; onChan
 
 // ---------------- Tổng quan nhà tuyển dụng ----------------
 const FUNNEL = ["submitted", "reviewing", "interview", "offered", "hired"] as const
-const STATUS_BAR: Record<string, string> = {
-  submitted: "bg-slate-300", reviewing: "bg-blue-400", interview: "bg-violet-500", offered: "bg-amber-400", hired: "bg-emerald-500", rejected: "bg-rose-300",
-}
 
 // thanh phân bố trạng thái hồ sơ của một tin (mỗi đoạn = một trạng thái)
 function StatusMix({ by, total, className }: { by: Record<string, number>; total: number; className?: string }) {

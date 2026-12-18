@@ -157,6 +157,11 @@ def test_tc15_admin_stats(w):
     """TC15: thống kê theo vai trò, trạng thái hồ sơ; chỉ admin xem được."""
     s = w["c"].get("/api/admin/stats", headers=w["admin"]).json()
     assert s["users_by_role"]["recruiter"] >= 2 and s["applications_by_status"].get("reviewing", 0) >= 1
+    assert s["companies"] >= 1 and s["users_locked"] >= 0 and s["jobs_by_source"].get("user", 0) >= 1
+    assert {"questions", "by_source"} <= set(s["chat"]) and 1 <= len(s["recent_users"]) <= 6
+    assert s["top_companies"] and {"name", "jobs", "applications"} <= set(s["top_companies"][0])
+    for g in s["skills_gap"]:  # cung - cầu kỹ năng: tỷ lệ CV có kỹ năng trong [0, 1]
+        assert g["jobs"] >= 1 and (g["cv_share"] is None or 0 <= g["cv_share"] <= 1)
     assert w["c"].get("/api/admin/stats", headers=w["rec"]).status_code == 403
 
 
