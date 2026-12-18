@@ -16,6 +16,7 @@ services:
       test: ["CMD-SHELL", "pg_isready -U tdai -d tdai"]
       interval: 5s
       retries: 10
+    restart: unless-stopped   # tự chạy lại khi Docker Desktop khởi động (không có thì backend lỗi, trang chủ trống)
 
   backend:
     build:
