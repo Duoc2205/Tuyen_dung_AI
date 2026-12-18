@@ -111,6 +111,10 @@ export interface ApplicantDetail {
 }
 
 export interface RecruiterSummary {
+  company_name: string | null
+  avg_score: number | null
+  daily: { date: string; count: number }[]                 // 14 ngày gần nhất
+  top_missing_skills: { skill: string; count: number }[]   // kỹ năng ứng viên hay thiếu so với yêu cầu
   jobs_open: number
   jobs_total: number
   applicants: number

@@ -207,6 +207,9 @@ def test_tc18_applicant_detail_blind_until_interview(w):
     s = c.get("/api/applications/recruiter/summary", headers=h).json()
     row = next(r for r in s["per_job"] if r["job_id"] == job)
     assert row["applicants"] == 1 and row["by_status"]["interview"] == 1 and s["applicants"] >= 3
+    # xu hướng 14 ngày (hồ sơ vừa nộp nằm ở ngày cuối), điểm trung bình, kỹ năng ứng viên hay thiếu
+    assert len(s["daily"]) == 14 and s["daily"][-1]["count"] >= 1 and sum(x["count"] for x in s["daily"]) <= s["applicants"]
+    assert 0 <= s["avg_score"] <= 1 and isinstance(s["top_missing_skills"], list) and s["company_name"]
 
 
 def test_tc19_notifications_persisted(w):

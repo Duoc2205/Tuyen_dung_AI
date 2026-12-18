@@ -95,7 +95,7 @@ test("luồng tuyển dụng đầy đủ", async ({ page }) => {
     await page.getByRole("button", { name: "Đăng nhập" }).click()
     await expect(page.getByText("Tổng quan tuyển dụng")).toBeVisible()
     await page.getByRole("link", { name: "Tin tuyển dụng" }).click()
-    await page.getByRole("row").filter({ hasText: JOB_TITLE }).getByRole("link", { name: "Ứng viên" }).click()
+    await page.getByTestId("job-card").filter({ hasText: JOB_TITLE }).getByRole("link", { name: "Ứng viên" }).click()
     await expect(page.getByText(/#1 · Ứng viên/)).toBeVisible()
     await expect(page.getByText(/\d+%/).first()).toBeVisible()
     const dl = page.waitForEvent("download")

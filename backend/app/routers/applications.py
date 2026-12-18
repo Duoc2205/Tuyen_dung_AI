@@ -1,5 +1,6 @@
 import csv
 import io
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -79,8 +80,20 @@ def recruiter_summary(user: User = Depends(require(Role.recruiter)), db: Session
                         "by_status": {s.value: sum(x.status == s for x in a) for s in AppStatus},
                         "avg_score": round(sum(scores) / len(scores), 4) if scores else None,
                         "top_score": max(scores) if scores else None})
-    return {"jobs_open": sum(j.is_open for j in jobs), "jobs_total": len(jobs), "applicants": len(apps),
+    # hồ sơ nhận theo ngày (14 ngày gần nhất, theo giờ Việt Nam) cho biểu đồ xu hướng
+    vn = timezone(timedelta(hours=7))
+    today = datetime.now(vn).date()
+    days = [today - timedelta(days=i) for i in range(13, -1, -1)]
+    per_day = Counter(x.created_at.astimezone(vn).date() for x in apps if x.created_at.astimezone(vn).date() >= days[0])
+    # kỹ năng tin yêu cầu mà ứng viên hay thiếu (từ giải thích điểm của thuật toán)
+    missing = Counter(s for x in apps for s in (x.score_breakdown or {}).get("missing_skills", []))
+    scores = [x.score for x in apps if x.score is not None]
+    return {"company_name": user.company.name if user.company else None,
+            "jobs_open": sum(j.is_open for j in jobs), "jobs_total": len(jobs), "applicants": len(apps),
             "new_7d": sum(x.created_at >= week for x in apps),
+            "avg_score": round(sum(scores) / len(scores), 4) if scores else None,
+            "daily": [{"date": d.isoformat(), "count": per_day.get(d, 0)} for d in days],
+            "top_missing_skills": [{"skill": k, "count": n} for k, n in missing.most_common(10)],
             "by_status": {s.value: sum(x.status == s for x in apps) for s in AppStatus},
             "per_job": per_job,
             "upcoming_interviews": [ApplicationOut.model_validate(x).model_dump(mode="json") for x in

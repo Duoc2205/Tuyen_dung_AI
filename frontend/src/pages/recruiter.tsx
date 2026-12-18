@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
-  ArrowLeft, BriefcaseBusiness, CalendarClock, CalendarDays, Download, MapPin, EyeOff, Info, KanbanSquare, List, Mail, Pencil, Plus, Trophy, UserRound, Users,
+  ArrowLeft, BriefcaseBusiness, CalendarClock, ChartColumn, CircleCheck, CircleX, Clock, Download, EyeOff, Filter, Gauge, Inbox, Info, KanbanSquare,
+  Lightbulb, List, Mail, MapPin, Pencil, Plus, Search, TrendingUp, Trophy, UserRound, Users, Wallet,
 } from "lucide-react"
 import { useEffect, useState, type FormEvent } from "react"
 import { Link, useParams } from "react-router-dom"
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import { toast } from "sonner"
 
-import { EmptyState, Loading, PageHeader, ScoreRing, StatCard, StatusBadge } from "@/components/common"
+import { EmptyState, Loading, PageHeader, ScoreRing, StatCard, StatusBadge, categoryIcon } from "@/components/common"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -15,12 +16,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
 import { api, type AppStatus, type Application, type Job, type JobInput } from "@/lib/api"
 import { useAuth } from "@/lib/auth"
 import {
-  EDU_LABEL, PART_LABEL, STATUS_LABEL, STATUS_ORDER, categoryName, fmtDateTime, months, pct, salary, timeAgo,
+  EDU_LABEL, PART_LABEL, STATUS_LABEL, STATUS_ORDER, categoryName, fmtDateTime, months, pct, salary, timeAgo, titleCase,
 } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 
@@ -37,82 +37,182 @@ function StatusSelect({ value, onChange, className }: { value: AppStatus; onChan
 }
 
 // ---------------- Tổng quan nhà tuyển dụng ----------------
+const FUNNEL = ["submitted", "reviewing", "interview", "offered", "hired"] as const
+const STATUS_BAR: Record<string, string> = {
+  submitted: "bg-slate-300", reviewing: "bg-blue-400", interview: "bg-violet-500", offered: "bg-amber-400", hired: "bg-emerald-500", rejected: "bg-rose-300",
+}
+
+// thanh phân bố trạng thái hồ sơ của một tin (mỗi đoạn = một trạng thái)
+function StatusMix({ by, total, className }: { by: Record<string, number>; total: number; className?: string }) {
+  return (
+    <div className={cn("flex h-2 overflow-hidden rounded-full bg-muted", className)}>
+      {total > 0 && STATUS_ORDER.map((k) => by[k] ? (
+        <div key={k} className={STATUS_BAR[k]} style={{ width: `${(by[k] / total) * 100}%` }} title={`${STATUS_LABEL[k]}: ${by[k]}`} />
+      ) : null)}
+    </div>
+  )
+}
+
 export function RecruiterDashboard() {
+  const { user } = useAuth()
   const s = useQuery({ queryKey: ["recruiter-summary"], queryFn: api.recruiterSummary })
   const d = s.data
-  const chart = d?.per_job.filter((j) => j.applicants > 0).slice(0, 8).map((j) => ({ name: j.title.slice(0, 22), value: j.applicants })) ?? []
+  const daily = d?.daily.map((x) => ({ ...x, label: new Date(x.date).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" }) })) ?? []
+  const reached = (i: number) => FUNNEL.slice(i).reduce((n, k) => n + (d?.by_status[k] ?? 0), 0)  // đã tới bước i trở lên
+  const toReview = d?.recent.filter((a) => a.status === "submitted") ?? []
   return (
     <>
-      <PageHeader title="Tổng quan tuyển dụng" description="Số liệu của công ty bạn. Ứng viên được xếp hạng bằng thuật toán — quyết định cuối cùng thuộc về bạn."
-        actions={<Link to="/recruiter/jobs?new=1" className={buttonVariants()}><Plus />Đăng tin mới</Link>} />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-600 to-primary p-6 text-white md:p-8">
+        <div className="absolute -right-16 -top-16 size-56 rounded-full bg-white/10" aria-hidden />
+        <div className="relative flex flex-wrap items-end justify-between gap-4">
+          <div className="grid gap-1">
+            <span className="text-sm text-white/75">Tổng quan tuyển dụng</span>
+            <h1 className="text-2xl font-bold tracking-tight md:text-3xl">{d?.company_name ?? user?.full_name}</h1>
+            <p className="text-white/85">
+              {d ? <>{d.jobs_open} tin đang mở · <b>{d.new_7d}</b> hồ sơ mới trong 7 ngày · {d.upcoming_interviews.length} lịch phỏng vấn sắp tới</> : "Đang tải…"}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/recruiter/jobs?new=1" className={buttonVariants({ variant: "secondary" })}><Plus />Đăng tin mới</Link>
+            <Link to="/recruiter/jobs" className={cn(buttonVariants({ variant: "outline" }), "border-white/40 bg-white/10 text-white hover:bg-white/20 hover:text-white")}>
+              <BriefcaseBusiness />Quản lý tin</Link>
+          </div>
+        </div>
+      </section>
+
+      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
         <StatCard icon={BriefcaseBusiness} label="Tin đang mở" value={d?.jobs_open ?? 0} hint={`${d?.jobs_total ?? 0} tin đã đăng`} />
         <StatCard icon={Users} label="Tổng hồ sơ" value={d?.applicants ?? 0} hint={`${d?.new_7d ?? 0} hồ sơ trong 7 ngày`} tone="violet" />
-        <StatCard icon={CalendarDays} label="Đang phỏng vấn" value={d?.by_status.interview ?? 0} tone="amber" />
-        <StatCard icon={Trophy} label="Đã tuyển" value={d?.by_status.hired ?? 0} tone="green" />
+        <StatCard icon={Gauge} label="Phù hợp trung bình" value={d?.avg_score != null ? pct(d.avg_score) : "—"} hint="Do thuật toán so khớp tính" tone="amber" />
+        <StatCard icon={Trophy} label="Đã tuyển" value={d?.by_status.hired ?? 0} hint={`${d?.by_status.interview ?? 0} đang phỏng vấn`} tone="green" />
       </div>
+
       <div className="grid gap-6 lg:grid-cols-5">
         <Card className="lg:col-span-3">
-          <CardHeader><CardTitle>Hồ sơ theo tin tuyển dụng</CardTitle></CardHeader>
-          <CardContent className="h-72">
-            {chart.length === 0 ? <EmptyState title="Chưa có hồ sơ ứng tuyển" /> : (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chart} layout="vertical" margin={{ left: 20 }}>
-                  <CartesianGrid horizontal={false} strokeOpacity={0.3} />
-                  <XAxis type="number" allowDecimals={false} fontSize={12} />
-                  <YAxis type="category" dataKey="name" width={150} fontSize={12} />
-                  <Tooltip />
-                  <Bar dataKey="value" name="Hồ sơ" fill="var(--color-chart-1)" radius={4} />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2"><TrendingUp className="size-5 text-primary" />Hồ sơ nhận được 14 ngày qua</CardTitle>
+            <CardDescription>Số hồ sơ ứng tuyển mỗi ngày, cho tất cả tin của công ty</CardDescription>
+          </CardHeader>
+          <CardContent className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={daily} margin={{ left: -20, right: 8 }}>
+                <defs>
+                  <linearGradient id="fillDaily" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--color-chart-1)" stopOpacity={0.35} />
+                    <stop offset="100%" stopColor="var(--color-chart-1)" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid vertical={false} strokeOpacity={0.3} />
+                <XAxis dataKey="label" fontSize={11} tickLine={false} interval={1} />
+                <YAxis allowDecimals={false} fontSize={11} tickLine={false} axisLine={false} />
+                <Tooltip formatter={(v) => [v, "Hồ sơ"]} labelFormatter={(l) => `Ngày ${l}`} />
+                <Area type="monotone" dataKey="count" stroke="var(--color-chart-1)" strokeWidth={2} fill="url(#fillDaily)" />
+              </AreaChart>
+            </ResponsiveContainer>
           </CardContent>
         </Card>
         <Card className="lg:col-span-2">
-          <CardHeader><CardTitle>Quy trình tuyển dụng</CardTitle><CardDescription>Số hồ sơ ở từng giai đoạn</CardDescription></CardHeader>
-          <CardContent className="grid gap-3">
-            {STATUS_ORDER.map((k) => {
-              const n = d?.by_status[k] ?? 0
+          <CardHeader><CardTitle className="flex items-center gap-2"><Filter className="size-5 text-primary" />Phễu tuyển dụng</CardTitle>
+            <CardDescription>Số hồ sơ đã đi tới từng bước · {d?.by_status.rejected ?? 0} hồ sơ bị từ chối</CardDescription></CardHeader>
+          <CardContent className="grid gap-2.5">
+            {FUNNEL.map((k, i) => {
+              const n = reached(i), base = reached(0)
               return (
                 <div key={k} className="grid gap-1">
-                  <div className="flex justify-between text-sm"><StatusBadge status={k} /><span className="tabular-nums">{n}</span></div>
-                  <div className="h-1.5 rounded-full bg-muted"><div className="h-1.5 rounded-full bg-primary" style={{ width: `${d?.applicants ? (n / d.applicants) * 100 : 0}%` }} /></div>
+                  <div className="flex items-center justify-between text-sm">
+                    <span>{STATUS_LABEL[k]}</span>
+                    <span className="tabular-nums text-muted-foreground"><b className="text-foreground">{n}</b>{i > 0 && base > 0 ? ` · ${Math.round((n / base) * 100)}%` : ""}</span>
+                  </div>
+                  <div className="h-2.5 overflow-hidden rounded-full bg-muted">
+                    <div className={cn("h-full rounded-full", STATUS_BAR[k])} style={{ width: `${base ? (n / base) * 100 : 0}%` }} />
+                  </div>
                 </div>
               )
             })}
           </CardContent>
         </Card>
       </div>
-      <Card>
-        <CardHeader><CardTitle>Hồ sơ mới nhất</CardTitle></CardHeader>
-        <CardContent className="grid gap-1">
-          {d?.recent.length === 0 && <p className="text-sm text-muted-foreground">Chưa có hồ sơ.</p>}
-          {d?.recent.map((a) => (
-            <Link key={a.id} to={`/recruiter/applications/${a.id}`} className="flex items-center gap-3 rounded-lg p-2 hover:bg-muted">
-              <ScoreRing value={a.score} size={40} stroke={4} />
-              <div className="grid min-w-0 flex-1">
-                <span className="truncate text-sm font-medium">Ứng viên ẩn danh #{a.id}</span>
-                <span className="truncate text-xs text-muted-foreground">{a.job_title} · {timeAgo(a.created_at)}</span>
-              </div>
-              <StatusBadge status={a.status} />
-            </Link>
-          ))}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader><CardTitle className="flex items-center gap-2"><CalendarClock className="size-4" />Lịch phỏng vấn sắp tới</CardTitle></CardHeader>
-        <CardContent className="grid gap-1">
-          {d?.upcoming_interviews.length === 0 && <p className="text-sm text-muted-foreground">Chưa có lịch hẹn nào.</p>}
-          {d?.upcoming_interviews.map((a) => (
-            <Link key={a.id} to={`/recruiter/applications/${a.id}`} className="flex items-center gap-3 rounded-lg p-2 hover:bg-muted">
-              <div className="grid min-w-0 flex-1">
-                <span className="truncate text-sm font-medium">{fmtDateTime(a.interview_at!)}</span>
-                <span className="truncate text-xs text-muted-foreground">{a.job_title} · {a.interview_location}</span>
-              </div>
-            </Link>
-          ))}
-        </CardContent>
-      </Card>
+
+      <div className="grid gap-6 lg:grid-cols-5">
+        <Card className="lg:col-span-3">
+          <CardHeader className="flex items-center justify-between gap-2">
+            <div><CardTitle className="flex items-center gap-2"><Inbox className="size-5 text-primary" />Hồ sơ mới nhất</CardTitle>
+              <CardDescription>{toReview.length ? `${toReview.length} hồ sơ chưa xem xét` : "Đã xem hết hồ sơ mới"}</CardDescription></div>
+          </CardHeader>
+          <CardContent className="grid gap-1">
+            {d?.recent.length === 0 && <p className="text-sm text-muted-foreground">Chưa có hồ sơ. Đăng tin để bắt đầu nhận ứng viên.</p>}
+            {d?.recent.map((a) => (
+              <Link key={a.id} to={`/recruiter/applications/${a.id}`} className="flex items-center gap-3 rounded-lg p-2 hover:bg-muted">
+                <ScoreRing value={a.score} size={40} stroke={4} />
+                <div className="grid min-w-0 flex-1">
+                  <span className="flex items-center gap-2 truncate text-sm font-medium">Ứng viên ẩn danh #{a.id}
+                    {a.status === "submitted" && <span className="size-2 rounded-full bg-primary" title="Chưa xem xét" />}</span>
+                  <span className="truncate text-xs text-muted-foreground">{a.job_title} · {timeAgo(a.created_at)}</span>
+                </div>
+                <StatusBadge status={a.status} />
+              </Link>
+            ))}
+          </CardContent>
+        </Card>
+        <Card className="lg:col-span-2">
+          <CardHeader><CardTitle className="flex items-center gap-2"><CalendarClock className="size-5 text-violet-600" />Lịch phỏng vấn sắp tới</CardTitle></CardHeader>
+          <CardContent className="grid gap-2">
+            {d?.upcoming_interviews.length === 0 && <p className="text-sm text-muted-foreground">Chưa có lịch hẹn nào.</p>}
+            {d?.upcoming_interviews.map((a) => {
+              const t = new Date(a.interview_at!)
+              return (
+                <Link key={a.id} to={`/recruiter/applications/${a.id}`} className="flex items-center gap-3 rounded-lg border p-2.5 hover:border-violet-300 hover:bg-violet-50/50">
+                  <div className="grid w-12 shrink-0 justify-items-center rounded-md bg-violet-100 py-1 text-violet-800">
+                    <span className="text-lg font-bold leading-none">{t.getDate()}</span>
+                    <span className="text-[10px] uppercase">th {t.getMonth() + 1}</span>
+                  </div>
+                  <div className="grid min-w-0 flex-1 text-sm">
+                    <span className="truncate font-medium">{t.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })} · {a.job_title}</span>
+                    <span className="truncate text-xs text-muted-foreground">{a.interview_location}</span>
+                  </div>
+                </Link>
+              )
+            })}
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-5">
+        <Card className="lg:col-span-3">
+          <CardHeader className="flex items-center justify-between gap-2">
+            <div><CardTitle className="flex items-center gap-2"><ChartColumn className="size-5 text-primary" />Hiệu quả từng tin</CardTitle>
+              <CardDescription>Số hồ sơ, mức phù hợp và phân bố trạng thái</CardDescription></div>
+            <Link to="/recruiter/jobs" className={buttonVariants({ variant: "outline", size: "sm" })}>Tất cả tin</Link>
+          </CardHeader>
+          <CardContent className="grid gap-3">
+            {d?.per_job.length === 0 && <p className="text-sm text-muted-foreground">Chưa có tin nào.</p>}
+            {d?.per_job.slice(0, 5).map((j) => (
+              <Link key={j.job_id} to={`/recruiter/jobs/${j.job_id}`} className="grid gap-2 rounded-lg border p-3 hover:border-primary/40">
+                <div className="flex items-center justify-between gap-3 text-sm">
+                  <span className="truncate font-medium">{j.title}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">{j.applicants} hồ sơ{j.new_7d ? ` · +${j.new_7d} mới` : ""} · TB {j.avg_score != null ? pct(j.avg_score) : "—"}</span>
+                </div>
+                <StatusMix by={j.by_status} total={j.applicants} />
+              </Link>
+            ))}
+            <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              {STATUS_ORDER.map((k) => <span key={k} className="flex items-center gap-1"><span className={cn("size-2 rounded-full", STATUS_BAR[k])} />{STATUS_LABEL[k]}</span>)}
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="lg:col-span-2">
+          <CardHeader><CardTitle className="flex items-center gap-2"><Lightbulb className="size-5 text-amber-600" />Kỹ năng ứng viên hay thiếu</CardTitle>
+            <CardDescription>Yêu cầu trong tin của bạn mà nhiều hồ sơ chưa đáp ứng — cân nhắc nếu tin khó tuyển</CardDescription></CardHeader>
+          <CardContent className="flex flex-wrap gap-2">
+            {d?.top_missing_skills.length === 0 && <p className="text-sm text-muted-foreground">Chưa đủ dữ liệu.</p>}
+            {d?.top_missing_skills.map((x) => (
+              <span key={x.skill} className="flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-sm text-amber-900">
+                {x.skill}<span className="text-xs text-amber-700/70">{x.count}</span>
+              </span>
+            ))}
+          </CardContent>
+        </Card>
+      </div>
     </>
   )
 }
@@ -123,51 +223,80 @@ export function MyJobsPage() {
   const jobs = useQuery({ queryKey: ["my-jobs"], queryFn: api.myJobs })
   const summary = useQuery({ queryKey: ["recruiter-summary"], queryFn: api.recruiterSummary })
   const [editing, setEditing] = useState<Job | "new" | null>(new URLSearchParams(location.search).has("new") ? "new" : null)
+  const [tab, setTab] = useState<"open" | "closed" | "all">("open")
+  const [q, setQ] = useState("")
   const close = useMutation({
     mutationFn: api.closeJob,
-    onSuccess: () => { toast("Đã đóng tin"); qc.invalidateQueries({ queryKey: ["my-jobs"] }) },
+    onSuccess: () => { toast("Đã đóng tin"); qc.invalidateQueries({ queryKey: ["my-jobs"] }); qc.invalidateQueries({ queryKey: ["recruiter-summary"] }) },
   })
   const stat = (id: number) => summary.data?.per_job.find((p) => p.job_id === id)
+  const all = jobs.data ?? []
+  const list = all.filter((j) => (tab === "all" || (tab === "open") === j.is_open) && j.title.toLowerCase().includes(q.trim().toLowerCase()))
+  const tabs = [["open", "Đang mở", all.filter((j) => j.is_open).length], ["closed", "Đã đóng", all.filter((j) => !j.is_open).length], ["all", "Tất cả", all.length]] as const
   return (
     <>
       <PageHeader title="Tin tuyển dụng" description="Quản lý tin đã đăng và xem ứng viên đã xếp hạng cho từng tin."
         actions={<Button onClick={() => setEditing("new")}><Plus />Đăng tin mới</Button>} />
       {jobs.isLoading && <Loading />}
-      {jobs.data?.length === 0 && <EmptyState icon={BriefcaseBusiness} title="Chưa có tin nào" description="Đăng tin đầu tiên để nhận hồ sơ ứng viên." />}
-      {!!jobs.data?.length && (
-        <Card className="py-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="pl-4">Vị trí</TableHead><TableHead>Trạng thái</TableHead><TableHead>Hồ sơ</TableHead>
-                <TableHead>Điểm cao nhất</TableHead><TableHead className="pr-4 text-right">Thao tác</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {jobs.data.map((j) => {
-                const s = stat(j.id)
-                return (
-                  <TableRow key={j.id}>
-                    <TableCell className="pl-4">
-                      <div className="font-medium">{j.title}</div>
-                      <div className="text-xs text-muted-foreground">{categoryName(j.category)} · {j.location || "—"} · {salary(j.salary_min, j.salary_max)}</div>
-                    </TableCell>
-                    <TableCell>{j.is_open ? <Badge className="bg-emerald-50 text-emerald-700">Đang mở</Badge> : <Badge variant="secondary">Đã đóng</Badge>}</TableCell>
-                    <TableCell className="tabular-nums">{s?.applicants ?? 0}{s?.new_7d ? <span className="ml-1 text-xs text-primary">(+{s.new_7d} mới)</span> : null}</TableCell>
-                    <TableCell className="tabular-nums">{s?.top_score != null ? pct(s.top_score) : "—"}</TableCell>
-                    <TableCell className="pr-4">
-                      <div className="flex justify-end gap-1">
-                        <Link to={`/recruiter/jobs/${j.id}`} className={buttonVariants({ size: "sm" })}>Ứng viên</Link>
-                        <Button size="sm" variant="outline" onClick={() => setEditing(j)}><Pencil />Sửa</Button>
-                        {j.is_open && <Button size="sm" variant="ghost" onClick={() => close.mutate(j.id)}>Đóng tin</Button>}
+      {jobs.data?.length === 0 && <EmptyState icon={BriefcaseBusiness} title="Chưa có tin nào" description="Đăng tin đầu tiên để nhận hồ sơ ứng viên."
+        action={<Button onClick={() => setEditing("new")}><Plus />Đăng tin đầu tiên</Button>} />}
+      {!!all.length && (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-2" role="tablist">
+              {tabs.map(([k, l, n]) => (
+                <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+                  className={cn("flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm transition-colors",
+                    tab === k ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:border-primary/50")}>
+                  {l}<span className={cn("rounded-full px-1.5 text-xs tabular-nums", tab === k ? "bg-white/20" : "bg-muted")}>{n}</span>
+                </button>
+              ))}
+            </div>
+            <div className="relative w-full sm:w-64">
+              <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm theo chức danh…" className="pl-8" />
+            </div>
+          </div>
+          {list.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">Không có tin nào ở mục này.</p>}
+          <div className="grid gap-4 md:grid-cols-2">
+            {list.map((j) => {
+              const st = stat(j.id)
+              const Icon = categoryIcon(j.category)
+              return (
+                <Card key={j.id} data-testid="job-card" className={cn("transition-shadow hover:shadow-md", !j.is_open && "opacity-75")}>
+                  <CardContent className="grid gap-4">
+                    <div className="flex items-start gap-3">
+                      <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Icon className="size-5" /></span>
+                      <div className="grid min-w-0 flex-1 gap-0.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <Link to={`/recruiter/jobs/${j.id}`} className="line-clamp-1 font-semibold hover:text-primary">{j.title}</Link>
+                          {j.is_open ? <Badge className="shrink-0 bg-emerald-50 text-emerald-700">Đang mở</Badge> : <Badge variant="secondary" className="shrink-0">Đã đóng</Badge>}
+                        </div>
+                        <span className="truncate text-xs text-muted-foreground">{categoryName(j.category)}</span>
+                        <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+                          <span className="inline-flex items-center gap-1"><MapPin className="size-3" />{j.location ? titleCase(j.location) : "—"}</span>
+                          <span className="inline-flex items-center gap-1"><Wallet className="size-3" />{salary(j.salary_min, j.salary_max)}</span>
+                          <span className="inline-flex items-center gap-1"><Clock className="size-3" />Đăng {timeAgo(j.created_at)}</span>
+                        </div>
                       </div>
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-            </TableBody>
-          </Table>
-        </Card>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 text-center">
+                      {[["Hồ sơ", String(st?.applicants ?? 0)], ["Mới 7 ngày", String(st?.new_7d ?? 0)], ["Điểm cao nhất", st?.top_score != null ? pct(st.top_score) : "—"]].map(([l, v]) => (
+                        <div key={l} className="rounded-lg bg-muted/50 p-2"><div className="text-lg font-semibold tabular-nums">{v}</div><div className="text-[11px] text-muted-foreground">{l}</div></div>
+                      ))}
+                    </div>
+                    <StatusMix by={st?.by_status ?? {}} total={st?.applicants ?? 0} />
+                    <div className="flex flex-wrap justify-end gap-1">
+                      {j.is_open && <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => close.mutate(j.id)}>Đóng tin</Button>}
+                      <Button size="sm" variant="outline" onClick={() => setEditing(j)}><Pencil />Sửa</Button>
+                      <Link to={`/recruiter/jobs/${j.id}`} className={buttonVariants({ size: "sm" })}><Users />Ứng viên</Link>
+                    </div>
+                  </CardContent>
+                </Card>
+              )
+            })}
+          </div>
+        </>
       )}
       <JobForm job={editing} onClose={() => setEditing(null)} />
     </>
@@ -238,6 +367,7 @@ export function ApplicantsPage() {
   const qc = useQueryClient()
   const { socket } = useAuth()
   const [view, setView] = useState<"list" | "board">("list")
+  const [filter, setFilter] = useState<string>("all")
   const job = useQuery({ queryKey: ["job", id], queryFn: () => api.job(id) })
   const apps = useQuery({ queryKey: ["applicants", id], queryFn: () => api.jobApplications(id) })
   const upd = useMutation({
@@ -264,34 +394,104 @@ export function ApplicantsPage() {
             <Button size="sm" variant={view === "board" ? "secondary" : "ghost"} onClick={() => setView("board")}><KanbanSquare />Kanban</Button>
           </div>
         </>} />
-      <div className="flex items-start gap-2 rounded-lg border bg-background p-3 text-sm text-muted-foreground">
+      {job.data && <JobSummary job={job.data} apps={apps.data ?? []} />}
+      <div className="flex items-start gap-2 rounded-lg border border-blue-100 bg-blue-50/60 p-3 text-sm text-blue-900">
         <EyeOff className="mt-0.5 size-4 shrink-0" />
         Hồ sơ được ẩn danh khi sàng lọc để giảm thiên kiến. Họ tên và email ứng viên hiện khi bạn chuyển hồ sơ sang “Phỏng vấn”.
       </div>
       {apps.isLoading && <Loading />}
       {apps.data?.length === 0 && <EmptyState icon={Users} title="Chưa có ứng viên" description="Ứng viên mới sẽ hiện ở đây ngay khi nộp hồ sơ." />}
-      {!!apps.data?.length && (view === "list"
-        ? <div className="grid gap-3">{apps.data.map((a, i) => <ApplicantRow key={a.id} a={a} rank={i + 1} onMove={move} />)}</div>
-        : <Board apps={apps.data} onMove={move} />)}
+      {!!apps.data?.length && view === "list" && (
+        <>
+          <div className="flex flex-wrap gap-2">
+            {(["all", ...STATUS_ORDER] as const).map((k) => {
+              const n = k === "all" ? apps.data.length : apps.data.filter((a) => a.status === k).length
+              if (k !== "all" && !n) return null
+              return (
+                <button key={k} type="button" onClick={() => setFilter(k)}
+                  className={cn("flex items-center gap-2 rounded-full border px-3 py-1 text-sm transition-colors",
+                    filter === k ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:border-primary/50")}>
+                  {k === "all" ? "Tất cả" : STATUS_LABEL[k]}<span className={cn("rounded-full px-1.5 text-xs tabular-nums", filter === k ? "bg-white/20" : "bg-muted")}>{n}</span>
+                </button>
+              )
+            })}
+          </div>
+          <div className="grid gap-3">
+            {apps.data.map((a, i) => (filter === "all" || a.status === filter) && <ApplicantRow key={a.id} a={a} rank={i + 1} onMove={move} />)}
+          </div>
+        </>
+      )}
+      {!!apps.data?.length && view === "board" && <Board apps={apps.data} onMove={move} />}
     </>
   )
 }
 
+// tóm tắt tin: yêu cầu + số liệu hồ sơ
+function JobSummary({ job, apps }: { job: Job; apps: Application[] }) {
+  const scores = apps.map((a) => a.score).filter((x): x is number => x != null)
+  const avg = scores.length ? scores.reduce((x, y) => x + y, 0) / scores.length : null
+  const strong = scores.filter((x) => x >= 0.7).length
+  const Icon = categoryIcon(job.category)
+  return (
+    <Card>
+      <CardContent className="grid gap-4 lg:grid-cols-[1fr_auto] lg:items-center">
+        <div className="flex items-start gap-3">
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Icon className="size-5" /></span>
+          <div className="grid min-w-0 gap-1.5">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-muted-foreground">
+              <span>{categoryName(job.category)}</span>
+              {job.location && <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{titleCase(job.location)}</span>}
+              <span className="inline-flex items-center gap-1"><Wallet className="size-3.5" />{salary(job.salary_min, job.salary_max)}</span>
+              <span>{EDU_LABEL[job.edu_min] ?? job.edu_min} · {job.exp_months ? `${months(job.exp_months)} kinh nghiệm` : "không yêu cầu kinh nghiệm"}</span>
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {job.skills.slice(0, 12).map((k) => <Badge key={k} variant="secondary">{k}</Badge>)}
+              {job.skills.length > 12 && <Badge variant="outline">+{job.skills.length - 12}</Badge>}
+            </div>
+          </div>
+        </div>
+        <div className="grid grid-cols-3 gap-2 text-center lg:w-80">
+          {[["Hồ sơ", String(apps.length)], ["Điểm TB", avg != null ? pct(avg) : "—"], ["Phù hợp ≥70%", String(strong)]].map(([l, v]) => (
+            <div key={l} className="rounded-lg bg-muted/50 p-2"><div className="text-xl font-semibold tabular-nums">{v}</div><div className="text-[11px] text-muted-foreground">{l}</div></div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+const MEDAL = ["bg-amber-400 text-amber-950", "bg-slate-300 text-slate-800", "bg-orange-300 text-orange-950"]
+
 function ApplicantRow({ a, rank, onMove }: { a: Application; rank: number; onMove: (id: number, s: AppStatus) => void }) {
   const b = a.score_breakdown
   return (
-    <Card>
+    <Card className={cn("transition-shadow hover:shadow-md", rank <= 3 && "border-amber-200/70")}>
       <CardContent className="flex flex-wrap items-center gap-4">
-        <span className="grid size-8 place-items-center rounded-full bg-muted text-sm font-semibold">#{rank}</span>
+        <span className={cn("grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold", MEDAL[rank - 1] ?? "bg-muted")}>
+          {rank <= 3 ? <Trophy className="size-4" /> : `#${rank}`}
+        </span>
         <ScoreRing value={a.score} />
-        <div className="grid min-w-0 flex-1 gap-1">
-          <Link to={`/recruiter/applications/${a.id}`} className="font-medium hover:text-primary">#{rank} · Ứng viên ẩn danh #{a.id}</Link>
-          <span className="text-sm text-muted-foreground">{b?.reasons.join(" · ")}</span>
+        <div className="grid min-w-0 flex-1 basis-72 gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link to={`/recruiter/applications/${a.id}`} className="font-medium hover:text-primary">#{rank} · Ứng viên ẩn danh #{a.id}</Link>
+            <span className="text-xs text-muted-foreground">nộp {timeAgo(a.created_at)}</span>
+            {a.interview_at && <Badge className="bg-violet-50 text-violet-700"><CalendarClock />{fmtDateTime(a.interview_at)}</Badge>}
+          </div>
           {b && (
-            <div className="flex flex-wrap gap-1">
-              {b.matched_skills.slice(0, 8).map((s) => <Badge key={s} className="bg-emerald-50 text-emerald-700">{s}</Badge>)}
-              {b.missing_skills.slice(0, 5).map((s) => <Badge key={s} variant="outline" className="text-muted-foreground line-through">{s}</Badge>)}
-            </div>
+            <>
+              <div className="flex flex-wrap gap-x-4 gap-y-1">
+                {Object.entries(b.parts).map(([k, v]) => (
+                  <div key={k} className="flex items-center gap-1.5 text-xs text-muted-foreground" title={`${PART_LABEL[k] ?? k}: ${v == null ? "—" : pct(v)}`}>
+                    <span>{PART_LABEL[k] ?? k}</span>
+                    <span className="h-1.5 w-12 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: v == null ? 0 : pct(v) }} /></span>
+                  </div>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {b.matched_skills.slice(0, 8).map((s) => <Badge key={s} className="bg-emerald-50 text-emerald-700"><CircleCheck />{s}</Badge>)}
+                {b.missing_skills.slice(0, 5).map((s) => <Badge key={s} variant="outline" className="text-muted-foreground"><CircleX />{s}</Badge>)}
+              </div>
+            </>
           )}
         </div>
         <div className="flex items-center gap-2">
@@ -305,19 +505,23 @@ function ApplicantRow({ a, rank, onMove }: { a: Application; rank: number; onMov
 
 function Board({ apps, onMove }: { apps: Application[]; onMove: (id: number, s: AppStatus) => void }) {
   const [dragId, setDragId] = useState<number | null>(null)
+  const [over, setOver] = useState<string | null>(null)
   const rank = new Map(apps.map((a, i) => [a.id, i + 1]))
   return (
     <div className="grid grid-flow-col auto-cols-[minmax(220px,1fr)] gap-3 overflow-x-auto pb-2">
       {STATUS_ORDER.map((st) => {
         const col = apps.filter((a) => a.status === st)
         return (
-          <div key={st} className="grid content-start gap-2 rounded-xl bg-muted/60 p-2"
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={() => { if (dragId != null) onMove(dragId, st); setDragId(null) }}>
-            <div className="flex items-center justify-between px-1 py-1"><StatusBadge status={st} /><span className="text-xs text-muted-foreground">{col.length}</span></div>
+          <div key={st} className={cn("grid content-start gap-2 rounded-xl bg-muted/60 p-2 transition-colors", over === st && "bg-primary/10")}
+            onDragOver={(e) => { e.preventDefault(); setOver(st) }} onDragLeave={() => setOver(null)}
+            onDrop={() => { if (dragId != null) onMove(dragId, st); setDragId(null); setOver(null) }}>
+            <div className="flex items-center justify-between px-1 py-1">
+              <span className="flex items-center gap-2"><span className={cn("size-2.5 rounded-full", STATUS_BAR[st])} /><StatusBadge status={st} /></span>
+              <span className="text-xs text-muted-foreground">{col.length}</span>
+            </div>
             {col.map((a) => (
               <div key={a.id} draggable onDragStart={() => setDragId(a.id)}
-                className="grid cursor-grab gap-2 rounded-lg border bg-background p-3 shadow-xs active:cursor-grabbing">
+                className="grid cursor-grab gap-2 rounded-lg border bg-background p-3 shadow-xs transition-shadow hover:shadow-md active:cursor-grabbing">
                 <div className="flex items-center gap-2">
                   <ScoreRing value={a.score} size={36} stroke={4} />
                   <Link to={`/recruiter/applications/${a.id}`} className="text-sm font-medium hover:text-primary">#{rank.get(a.id)} · Ứng viên #{a.id}</Link>
