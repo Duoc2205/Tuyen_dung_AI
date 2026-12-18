@@ -1,6 +1,6 @@
 # Chạy dev:  docker compose up -d db        (chỉ CSDL, backend chạy bằng uvicorn trên máy)
 # Chạy đủ:   docker compose up -d --build   -> http://localhost (frontend nginx, proxy /api sang backend)
-# Nạp tin:   docker compose exec backend python -X utf8 backend/scripts/seed_vietjobs.py --embed
+# Nạp tin:   docker compose exec backend python -X utf8 backend/scripts/seed_vietjobs.py --split all --embed
 services:
   db:
     image: pgvector/pgvector:pg17
@@ -34,6 +34,7 @@ services:
       - uploads:/app/uploads
       - hf_cache:/root/.cache/huggingface   # mô hình embedding tải một lần
       - ./data/processed:/app/data/processed:ro
+      - ./data/cache/emb:/app/data/cache/emb:ro   # vector tin đã mã hóa lúc thực nghiệm (nạp tin nhanh)
     restart: unless-stopped
     depends_on:
       db:

@@ -30,6 +30,9 @@ git clone https://github.com/Duoc2205/Tuyen_dung_AI.git && cd Tuyen_dung_AI
 ```bash
 ssh user@IP "mkdir -p ~/Tuyen_dung_AI/data/processed/vietjobs"
 scp data/processed/vietjobs/jobs_clean.parquet user@IP:~/Tuyen_dung_AI/data/processed/vietjobs/
+# (nên có) vector tin đã mã hóa lúc thực nghiệm, ~48 MB -> nạp tin không phải mã hóa lại trên CPU VPS
+ssh user@IP "mkdir -p ~/Tuyen_dung_AI/data/cache/emb/intfloat__multilingual-e5-small"
+scp data/cache/emb/intfloat__multilingual-e5-small/jd.npz user@IP:~/Tuyen_dung_AI/data/cache/emb/intfloat__multilingual-e5-small/
 ```
 
 **Không** mang `data/private/` (CV thật, bảng ánh xạ) hay `data/review/` lên VPS.
@@ -56,8 +59,9 @@ nếu còn khóa/mật khẩu mặc định (xem `Settings.production_problems` 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 docker compose logs -f backend          # chờ "Application startup complete"
-# nạp tin tuyển dụng demo (split test VietJobs) + tính embedding (CPU VPS: vài phút)
-docker compose exec backend python -X utf8 backend/scripts/seed_vietjobs.py --embed
+# nạp toàn bộ 35.440 tin VietJobs (train + val + test) + embedding: lấy từ jd.npz nếu đã chép,
+# tin còn thiếu mới mã hóa lại (~1.900 tin, vài phút; không có jd.npz thì ~35k tin, có thể tới cả giờ)
+docker compose exec backend python -X utf8 backend/scripts/seed_vietjobs.py --split all --embed
 ```
 
 Kiểm tra: `https://DOMAIN/api/health` trả `{"status":"ok"}`, đăng nhập bằng tài khoản quản trị ở `.env`.

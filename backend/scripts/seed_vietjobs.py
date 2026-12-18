@@ -1,9 +1,12 @@
-"""Nạp tin tuyển dụng VietJobs (split test — mô hình chưa từng học) vào CSDL để demo.
+"""Nạp tin tuyển dụng VietJobs vào CSDL để demo.
 
-  .venv/Scripts/python.exe -X utf8 backend/scripts/seed_vietjobs.py [--limit 0] [--embed]
+  .venv/Scripts/python.exe -X utf8 backend/scripts/seed_vietjobs.py [--split test|train|all] [--limit 0] [--embed]
 
-Chạy lại an toàn (bỏ qua tin đã có theo source_id). --embed: tính embedding cho tin chưa có vector
-(dùng lại cache data/cache/emb nếu đã mã hóa khi chạy thực nghiệm).
+--split: mặc định test (tin mô hình chưa từng học); all = cả train để gợi ý việc làm đa dạng hơn.
+Tin train trong CSDL KHÔNG ảnh hưởng số liệu thực nghiệm (scripts/eval đọc thẳng file parquet).
+Chạy lại an toàn (bỏ qua tin đã có theo source_id). --embed: gán embedding cho tin chưa có vector —
+lấy lại từ cache thực nghiệm data/cache/emb/<model>/jd.npz (cùng mô hình, cùng cách dựng văn bản),
+tin nào không có trong cache mới mã hóa lại.
 """
 import argparse
 import sys
@@ -24,15 +27,43 @@ def _f(x):
     return None if x is None or (isinstance(x, float) and np.isnan(x)) else float(x)
 
 
+def fill_from_cache(db) -> int:
+    """Gán vector đã mã hóa lúc chạy thực nghiệm cho tin VietJobs chưa có embedding.
+
+    Chỉ dùng khi văn bản dựng embedding trùng khớp (tiêu đề không bị cắt ở 255 ký tự) để kết quả
+    giống hệt mã hóa lại."""
+    from tdai.embed import CACHE
+    from app.config import settings
+    f = CACHE / settings.embed_model.replace("/", "__") / "jd.npz"
+    if not f.exists():
+        return 0
+    z = np.load(f, allow_pickle=True)
+    vec = dict(zip(z["ids"].tolist(), z["vecs"]))
+    n = 0
+    jobs = db.scalars(select(Job).where(Job.source == "vietjobs", Job.embedding.is_(None))).all()
+    for j in jobs:
+        v = vec.get(j.source_id)
+        if v is not None and len(j.title) < 255:
+            j.embedding = v.tolist()
+            n += 1
+            if n % 2000 == 0:
+                db.commit()
+    db.commit()
+    return n
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=0, help="0 = tất cả")
+    ap.add_argument("--split", choices=["test", "train", "all"], default="test")
     ap.add_argument("--embed", action="store_true")
     a = ap.parse_args()
     init_db()
     seed()
     df = pd.read_parquet(PROC / "vietjobs" / "jobs_clean.parquet")
-    df = df[df.split == "test"].sort_values("jd_id")
+    if a.split != "all":
+        df = df[df.split == a.split]
+    df = df.sort_values("jd_id")
     if a.limit:
         df = df.head(a.limit)
     with SessionLocal() as db:
@@ -52,6 +83,7 @@ def main():
         print(f"Đã nạp {new} tin mới (tổng VietJobs trong CSDL: {len(have) + new})")
         if a.embed:
             from app.services.embedding import embed_missing_jobs
+            print("Lấy embedding từ cache thực nghiệm:", fill_from_cache(db), "tin")
             print("Đã tính embedding cho", embed_missing_jobs(db), "tin")
 
 
