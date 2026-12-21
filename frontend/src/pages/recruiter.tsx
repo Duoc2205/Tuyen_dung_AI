@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
-  ArrowLeft, BriefcaseBusiness, CalendarClock, ChartColumn, CircleCheck, CircleX, Clock, Download, EyeOff, Filter, Gauge, Inbox, Info, KanbanSquare,
+  ArrowLeft, BriefcaseBusiness, CalendarClock, ChartColumn, CircleCheck, CircleX, Clock, Columns3, Download, EyeOff, Filter, Gauge, Inbox, Info, KanbanSquare,
   Lightbulb, List, LoaderCircle, Mail, MapPin, Pencil, Plus, Search, ShieldCheck, TrendingUp, Trophy, UserRound, Users, Wallet,
 } from "lucide-react"
 import { useEffect, useState, type FormEvent } from "react"
@@ -376,6 +376,9 @@ export function ApplicantsPage() {
   const { socket } = useAuth()
   const [view, setView] = useState<"list" | "board">("list")
   const [filter, setFilter] = useState<string>("all")
+  const [picked, setPicked] = useState<number[]>([])
+  const [comparing, setComparing] = useState(false)
+  const toggle = (appId: number) => setPicked((p) => (p.includes(appId) ? p.filter((x) => x !== appId) : p.length < 3 ? [...p, appId] : p))
   const job = useQuery({ queryKey: ["job", id], queryFn: () => api.job(id) })
   const apps = useQuery({ queryKey: ["applicants", id], queryFn: () => api.jobApplications(id) })
   const upd = useMutation({
@@ -425,8 +428,19 @@ export function ApplicantsPage() {
             })}
           </div>
           <div className="grid gap-3">
-            {apps.data.map((a, i) => (filter === "all" || a.status === filter) && <ApplicantRow key={a.id} a={a} rank={i + 1} onMove={move} />)}
+            {apps.data.map((a, i) => (filter === "all" || a.status === filter) &&
+              <ApplicantRow key={a.id} a={a} rank={i + 1} onMove={move} selected={picked.includes(a.id)}
+                canSelect={picked.length < 3} onToggle={() => toggle(a.id)} />)}
           </div>
+          {picked.length > 0 && (
+            <div className="sticky bottom-4 z-10 mx-auto flex w-fit flex-wrap items-center gap-3 rounded-full border bg-background/95 px-4 py-2 shadow-lg backdrop-blur">
+              <span className="text-sm">Đã chọn <b>{picked.length}</b>/3 ứng viên</span>
+              <Button size="sm" disabled={picked.length < 2} onClick={() => setComparing(true)}><Columns3 />So sánh</Button>
+              <Button size="sm" variant="ghost" onClick={() => setPicked([])}>Bỏ chọn</Button>
+            </div>
+          )}
+          <CompareDialog open={comparing} onClose={() => setComparing(false)} job={job.data}
+            items={apps.data.map((a, i) => ({ a, rank: i + 1 })).filter((x) => picked.includes(x.a.id))} />
         </>
       )}
       {!!apps.data?.length && view === "board" && <Board apps={apps.data} onMove={move} />}
@@ -470,11 +484,15 @@ function JobSummary({ job, apps }: { job: Job; apps: Application[] }) {
 
 const MEDAL = ["bg-amber-400 text-amber-950", "bg-slate-300 text-slate-800", "bg-orange-300 text-orange-950"]
 
-function ApplicantRow({ a, rank, onMove }: { a: Application; rank: number; onMove: (id: number, s: AppStatus) => void }) {
+function ApplicantRow({ a, rank, onMove, selected, canSelect, onToggle }: {
+  a: Application; rank: number; onMove: (id: number, s: AppStatus) => void; selected: boolean; canSelect: boolean; onToggle: () => void
+}) {
   const b = a.score_breakdown
   return (
-    <Card className={cn("transition-shadow hover:shadow-md", rank <= 3 && "border-amber-200/70")}>
+    <Card className={cn("transition-shadow hover:shadow-md", rank <= 3 && "border-amber-200/70", selected && "ring-2 ring-primary")}>
       <CardContent className="flex flex-wrap items-center gap-4">
+        <input type="checkbox" className="size-4 accent-primary" checked={selected} disabled={!selected && !canSelect} onChange={onToggle}
+          aria-label={`Chọn ứng viên #${a.id} để so sánh`} title={!selected && !canSelect ? "So sánh tối đa 3 ứng viên" : "Chọn để so sánh"} />
         <span className={cn("grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold", MEDAL[rank - 1] ?? "bg-muted")}>
           {rank <= 3 ? <Trophy className="size-4" /> : `#${rank}`}
         </span>
@@ -725,5 +743,89 @@ export function ApplicantDetailPage() {
         </div>
       </div>
     </>
+  )
+}
+
+// ---------------- So sánh 2–3 ứng viên (vẫn ẩn danh) — chỉ đặt cạnh nhau kết quả thuật toán, NTD tự quyết định ----------------
+function CompareDialog({ open, onClose, job, items }: {
+  open: boolean; onClose: () => void; job?: Job; items: { a: Application; rank: number }[]
+}) {
+  const bs = items.map((x) => x.a.score_breakdown)
+  // tô xanh giá trị tốt nhất của mỗi dòng (so theo giá trị đang hiển thị; bằng nhau cùng tô; tất cả bằng nhau thì không tô)
+  const row = (label: string, vals: (number | null | undefined)[], show: (v: number) => string) => {
+    const v = vals.filter((x): x is number => x != null)
+    const top = v.length ? show(Math.max(...v)) : null
+    const differ = new Set(v.map(show)).size > 1
+    return (
+      <tr key={label} className="border-t">
+        <th className="py-2 pr-3 text-left font-normal text-muted-foreground">{label}</th>
+        {vals.map((x, i) => (
+          <td key={i} className={cn("px-3 py-2 tabular-nums", x != null && differ && show(x) === top && "font-semibold text-emerald-700")}>{x == null ? "—" : show(x)}</td>
+        ))}
+      </tr>
+    )
+  }
+  const matched = bs.map((b) => new Set(b?.matched_skills ?? []))
+  const only = matched.map((m, i) => [...m].filter((s) => matched.every((o, j) => j === i || !o.has(s))))
+  const common = [...(matched[0] ?? [])].filter((s) => matched.every((m) => m.has(s)))
+  const nSkills = job?.skills.length ?? 0
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
+        <DialogHeader><DialogTitle>So sánh ứng viên{job ? ` · ${job.title}` : ""}</DialogTitle></DialogHeader>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[560px] text-sm">
+            <thead>
+              <tr>
+                <th className="w-44" />
+                {items.map(({ a, rank }) => (
+                  <th key={a.id} className="px-3 pb-3 text-left align-bottom">
+                    <div className="flex items-center gap-2">
+                      <ScoreRing value={a.score} size={44} stroke={5} />
+                      <div className="grid">
+                        <Link to={`/recruiter/applications/${a.id}`} className="font-semibold hover:text-primary">Ứng viên #{a.id}</Link>
+                        <span className="text-xs font-normal text-muted-foreground">hạng {rank} · <StatusBadge status={a.status} /></span>
+                      </div>
+                    </div>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {row("Điểm phù hợp", items.map((x) => x.a.score), pct)}
+              {Object.keys(PART_LABEL).map((k) => row(`Điểm ${PART_LABEL[k].toLowerCase()}`, bs.map((b) => b?.parts[k]), pct))}
+              {row(`Kỹ năng đáp ứng${nSkills ? ` (/${nSkills})` : ""}`, bs.map((b) => b?.matched_skills.length), String)}
+              {row("Thời gian kinh nghiệm", bs.map((b) => b?.cv_experience_months), (v) => months(v))}
+              <tr className="border-t">
+                <th className="py-2 pr-3 text-left font-normal text-muted-foreground">Học vấn</th>
+                {bs.map((b, i) => <td key={i} className="px-3 py-2">{EDU_LABEL[b?.cv_education ?? ""] ?? "chưa rõ"}</td>)}
+              </tr>
+              <tr className="border-t align-top">
+                <th className="py-2 pr-3 text-left font-normal text-muted-foreground">Kỹ năng chỉ người này có</th>
+                {only.map((o, i) => (
+                  <td key={i} className="px-3 py-2"><div className="flex flex-wrap gap-1">
+                    {o.length ? o.map((s) => <Badge key={s} className="bg-emerald-50 text-emerald-700">{s}</Badge>) : <span className="text-muted-foreground">—</span>}
+                  </div></td>
+                ))}
+              </tr>
+              <tr className="border-t align-top">
+                <th className="py-2 pr-3 text-left font-normal text-muted-foreground">Còn thiếu</th>
+                {bs.map((b, i) => (
+                  <td key={i} className="px-3 py-2"><div className="flex flex-wrap gap-1">
+                    {b?.missing_skills.length ? b.missing_skills.slice(0, 8).map((s) => <Badge key={s} variant="outline" className="text-muted-foreground">{s}</Badge>)
+                      : <span className="text-muted-foreground">—</span>}
+                  </div></td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        {common.length > 0 && <p className="text-sm text-muted-foreground">Kỹ năng cả {items.length} ứng viên đều có: {common.join(", ")}</p>}
+        <p className="flex items-start gap-2 rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
+          <Info className="mt-0.5 size-3.5 shrink-0" />
+          Bảng chỉ đặt cạnh nhau kết quả thuật toán so khớp trên hồ sơ đã ẩn danh; giá trị tốt nhất ở mỗi dòng được tô xanh. Quyết định mời phỏng vấn thuộc về nhà tuyển dụng.
+        </p>
+      </DialogContent>
+    </Dialog>
   )
 }

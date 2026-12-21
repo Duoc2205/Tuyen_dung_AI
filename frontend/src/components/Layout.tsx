@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { LucideIcon } from "lucide-react"
 import {
-  Bell, Bookmark, Bot, BriefcaseBusiness, ChartColumn, CheckCheck, FileText, FlaskConical, LayoutDashboard, LogOut, Menu, Search, Send, Sparkles,
+  Bell, Bookmark, Bot, BriefcaseBusiness, ChartColumn, ChartNoAxesCombined, CheckCheck, FileText, FlaskConical, LayoutDashboard, LogOut, Menu, Search, Send, Sparkles,
   Tags, UserRound, Users, X,
 } from "lucide-react"
 import { Suspense, useState } from "react"
@@ -23,6 +23,7 @@ const NAV: Record<Role, { to: string; label: string; icon: LucideIcon }[]> = {
   candidate: [
     { to: "/candidate", label: "Tổng quan", icon: LayoutDashboard },
     { to: "/jobs", label: "Tìm việc làm", icon: Search },
+    { to: "/market", label: "Thị trường việc làm", icon: ChartNoAxesCombined },
     { to: "/cvs", label: "CV của tôi", icon: FileText },
     { to: "/saved", label: "Việc đã lưu", icon: Bookmark },
     { to: "/applications", label: "Việc đã ứng tuyển", icon: Send },
@@ -33,6 +34,7 @@ const NAV: Record<Role, { to: string; label: string; icon: LucideIcon }[]> = {
     { to: "/recruiter", label: "Tổng quan", icon: LayoutDashboard },
     { to: "/recruiter/jobs", label: "Tin tuyển dụng", icon: BriefcaseBusiness },
     { to: "/jobs", label: "Tin công khai", icon: Search },
+    { to: "/market", label: "Thị trường việc làm", icon: ChartNoAxesCombined },
   ],
   admin: [
     { to: "/admin", label: "Thống kê", icon: ChartColumn },
@@ -65,6 +67,9 @@ function PublicShell() {
           <nav className="hidden gap-1 text-sm sm:flex">
             <NavLink to="/jobs" className={({ isActive }) => cn("rounded-md px-3 py-2", isActive ? "text-primary" : "text-muted-foreground hover:text-foreground")}>
               Việc làm
+            </NavLink>
+            <NavLink to="/market" className={({ isActive }) => cn("rounded-md px-3 py-2", isActive ? "text-primary" : "text-muted-foreground hover:text-foreground")}>
+              Thị trường
             </NavLink>
           </nav>
           <div className="ml-auto flex items-center gap-2">

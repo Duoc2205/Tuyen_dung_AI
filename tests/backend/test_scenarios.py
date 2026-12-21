@@ -511,3 +511,17 @@ def test_tc33_job_draft_check(w):
     clean = c.post("/api/jobs/check", json={**draft, "requirements": "Java, Spring Boot, 1 năm kinh nghiệm"}, headers=w["rec"]).json()
     assert clean["bias"] == [] and clean["ok"] is True
     assert c.post("/api/jobs/check", json=draft, headers=w["cand"]).status_code == 403
+
+
+def test_tc34_job_market(w):
+    """TC34: trang thị trường việc làm (công khai): lương theo kinh nghiệm/nhóm ngành, kỹ năng, địa điểm; lọc theo nhóm ngành;
+    tin mới làm mới số liệu."""
+    c = w["c"]
+    m = c.get("/api/jobs/market").json()
+    assert m["jobs"] >= 1 and len(m["salary_by_experience"]) == 5 and sum(x["count"] for x in m["experience"]) == m["jobs"]
+    cat = JOB["category"]
+    before = c.get(f"/api/jobs/market?category={cat}").json()
+    c.post("/api/jobs", json={**JOB, "title": "Kỹ sư TC34", "salary_min": 15, "salary_max": 25, "skills": ["tc34skill"]}, headers=w["rec"])
+    after = c.get(f"/api/jobs/market?category={cat}").json()
+    assert after["jobs"] == before["jobs"] + 1 and after["with_salary"] == before["with_salary"] + 1
+    assert after["salary_by_category"] == [] and all(x["count"] <= after["jobs"] for x in after["top_skills"])

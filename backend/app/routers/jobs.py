@@ -1,6 +1,8 @@
 import time
 from collections import Counter
 
+import numpy as np
+
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
@@ -74,6 +76,60 @@ def overview(db: Session = Depends(get_db)):
     return data
 
 
+_MARKET: dict = {}
+EXP_BANDS = [(0, 0, "Không yêu cầu"), (1, 11, "Dưới 1 năm"), (12, 35, "1–2 năm"), (36, 59, "3–4 năm"), (60, 10**6, "Từ 5 năm")]
+
+
+def _quant(xs: list[float]) -> dict:
+    if not xs:
+        return {"n": 0, "p25": None, "median": None, "p75": None}
+    q = np.quantile(xs, [.25, .5, .75])
+    return {"n": len(xs), "p25": round(float(q[0]), 1), "median": round(float(q[1]), 1), "p75": round(float(q[2]), 1)}
+
+
+@router.get("/market")
+def market(category: str | None = None, db: Session = Depends(get_db)):
+    """Thị trường việc làm (công khai, cache 5 phút theo nhóm ngành): lương (triệu/tháng, điểm giữa khoảng lương)
+    theo kinh nghiệm và nhóm ngành, kỹ năng/địa điểm tuyển nhiều, yêu cầu học vấn và kinh nghiệm. Thống kê mô tả trên tin đang mở."""
+    now = time.monotonic()
+    hit = _MARKET.get(category)
+    if hit and now - hit[0] < OVERVIEW_TTL:
+        return hit[1]
+    stmt = select(Job.category, Job.location, Job.skills, Job.salary_min, Job.salary_max, Job.exp_months, Job.edu_min
+                  ).where(Job.is_open.is_(True))
+    if category:
+        stmt = stmt.where(Job.category == category)
+    rows = db.execute(stmt).all()
+    n = len(rows)
+    sal_all, by_band, by_cat = [], {b[2]: [] for b in EXP_BANDS}, {}
+    band_n, edu, locs, skills = Counter(), Counter(), Counter(), Counter()
+    for cat, loc, sk, lo, hi, exp, edu_min in rows:
+        band = next(b[2] for b in EXP_BANDS if b[0] <= (exp or 0) <= b[1])
+        band_n[band] += 1
+        edu[edu_min or "khong_yeu_cau"] += 1
+        locs.update({x.strip() for x in (loc or "").split(",") if x.strip()})
+        skills.update({x.strip().lower() for x in sk or [] if 2 <= len(x.strip()) <= 30})
+        if lo or hi:
+            mid = ((lo or hi) + (hi or lo)) / 2
+            if 0 < mid <= 200:  # bỏ giá trị bất thường (lỗi nhập đơn vị)
+                sal_all.append(mid)
+                by_band[band].append(mid)
+                by_cat.setdefault(cat, []).append(mid)
+    data = {
+        "category": category, "jobs": n, "with_salary": len(sal_all),
+        "salary": _quant(sal_all),
+        "salary_by_experience": [{"band": b[2], **_quant(by_band[b[2]])} for b in EXP_BANDS],
+        "salary_by_category": sorted(({"category": c, **_quant(v)} for c, v in by_cat.items() if c and len(v) >= 20),
+                                     key=lambda r: -r["median"]) if not category else [],
+        "experience": [{"band": b[2], "count": band_n[b[2]]} for b in EXP_BANDS],
+        "education": [{"level": k, "count": v} for k, v in edu.most_common()],
+        "top_skills": [{"skill": k, "count": v, "share": round(v / n, 3)} for k, v in skills.most_common(20)] if n else [],
+        "top_locations": [{"location": k, "count": v} for k, v in locs.most_common(10)],
+    }
+    _MARKET[category] = (now, data)
+    return data
+
+
 @router.get("/mine", response_model=list[JobOut])
 def my_jobs(user: User = Depends(require(Role.recruiter)), db: Session = Depends(get_db)):
     return db.scalars(select(Job).where(Job.company_id == user.company_id).order_by(Job.created_at.desc())).all()
@@ -132,6 +188,7 @@ def create_job(body: JobIn, bg: BackgroundTasks, user: User = Depends(require(Ro
     db.add(job)
     db.commit()
     _OVERVIEW["data"] = None  # số liệu trang chủ đổi
+    _MARKET.clear()
     bg.add_task(_embed_job, job.id)
     bg.add_task(_alert_candidates, job.id)  # chạy sau khi đã có vector của tin
     return job
@@ -195,6 +252,7 @@ def update_job(job_id: int, body: JobIn, bg: BackgroundTasks, user: User = Depen
     job.embedding = None  # nội dung đổi -> tính lại vector
     db.commit()
     _OVERVIEW["data"] = None  # số liệu trang chủ đổi
+    _MARKET.clear()
     bg.add_task(_embed_job, job.id)
     return job
 
@@ -205,3 +263,4 @@ def close_job(job_id: int, user: User = Depends(require(Role.recruiter)), db: Se
     _own_job(job_id, user, db).is_open = False
     db.commit()
     _OVERVIEW["data"] = None  # số liệu trang chủ đổi
+    _MARKET.clear()

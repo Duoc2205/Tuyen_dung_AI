@@ -112,6 +112,20 @@ export interface JobCheck {
   match_threshold: number
   ok: boolean
 }
+// Thị trường việc làm (thống kê mô tả trên tin đang mở; lương = điểm giữa khoảng, triệu/tháng)
+export interface Quant { n: number; p25: number | null; median: number | null; p75: number | null }
+export interface Market {
+  category: string | null
+  jobs: number
+  with_salary: number
+  salary: Quant
+  salary_by_experience: (Quant & { band: string })[]
+  salary_by_category: (Quant & { category: string })[]
+  experience: { band: string; count: number }[]
+  education: { level: string; count: number }[]
+  top_skills: { skill: string; count: number; share: number }[]
+  top_locations: { location: string; count: number }[]
+}
 export interface SkillGain { skill: string; jobs_requiring: number; jobs: number; avg_gain: number; max_gain: number }
 
 export interface Application {
@@ -300,6 +314,7 @@ export const api = {
   matchJob: (jobId: number, cvId: number) => request<JobMatch>(`/api/match/job/${jobId}?cv_id=${cvId}`),
   whatIf: (cvId: number, skills: string[], k = 10) =>
     request<WhatIf>("/api/match/what-if", { method: "POST", body: JSON.stringify({ cv_id: cvId, add_skills: skills, k }) }),
+  market: (category?: string | null) => request<Market>(`/api/jobs/market${category ? `?category=${encodeURIComponent(category)}` : ""}`),
   checkJob: (body: JobInput, jobId?: number) =>
     request<JobCheck>(`/api/jobs/check${jobId ? `?job_id=${jobId}` : ""}`, { method: "POST", body: JSON.stringify(body) }),
   skillGains: (cvId: number, k = 10) => request<SkillGain[]>(`/api/match/skill-gains?cv_id=${cvId}&k=${k}`),
