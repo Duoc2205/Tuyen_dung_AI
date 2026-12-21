@@ -34,7 +34,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Socket.IO: chỉ kết nối khi đã đăng nhập; backend đưa vào phòng "user:<id>"
   useEffect(() => {
     if (!user) return
-    const s = io({ auth: { token: getToken() } })
+    // chỉ dùng WebSocket: long-polling giữ chỗ 1 kết nối HTTP mỗi tab (trình duyệt giới hạn ~6/trang) làm API phải xếp hàng
+    const s = io({ auth: { token: getToken() }, transports: ["websocket"] })
     // mỗi sự kiện: hiện toast + làm mới chuông thông báo (thông báo đã được backend lưu lại)
     for (const ev of EVENTS) s.on(ev, (d) => {
       toast(notificationText({ type: ev, data: d }))

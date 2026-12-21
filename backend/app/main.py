@@ -37,12 +37,27 @@ def seed():
         db.commit()
 
 
+def warm_up():
+    """Nạp sẵn mô hình embedding + bộ trích xuất (mất ~8 s) ngay khi khởi động, để CV/tìm việc đầu tiên không phải chờ."""
+    import logging
+    try:
+        from .services.cv_pipeline import _get_parser
+        from .services.embedding import encoder
+        encoder().encode(["khởi động"], "cv")
+        _get_parser()
+    except Exception:  # không có mô hình (vd. môi trường test) thì để nạp lười như cũ
+        logging.getLogger(__name__).exception("warm_up lỗi")
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     if settings.app_env == "prod" and (bad := settings.production_problems()):
         raise RuntimeError("Cấu hình chưa an toàn để triển khai: " + "; ".join(bad))
     init_db()
     seed()
+    if settings.warm_up:
+        import threading
+        threading.Thread(target=warm_up, daemon=True).start()
     yield
 
 
