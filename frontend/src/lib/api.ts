@@ -82,6 +82,38 @@ export interface JobMatch {
   breakdown: ScoreBreakdown
 }
 
+// Thử thêm kỹ năng: điểm do thuật toán tính lại trên bản sao CV (không sửa CV)
+export interface WhatIfItem {
+  job: Job
+  before: number
+  after: number
+  delta: number
+  parts_before: Record<string, number | null>
+  parts_after: Record<string, number | null>
+  newly_matched: string[]
+  still_missing: string[]
+}
+export interface WhatIf {
+  added: string[]
+  items: WhatIfItem[]
+  summary: { jobs: number; improved: number; avg_before: number; avg_after: number }
+}
+// Kiểm tra tin trước khi đăng (quy tắc + thống kê tin tương tự, không dùng AI)
+export interface JobCheck {
+  bias: { key: string; label: string; severity: "high" | "medium"; match: string; quote: string; advice: string }[]
+  completeness: { field: string; text: string }[]
+  similar: { n: number; examples: { id: number; title: string; company_name: string | null; similarity: number }[] }
+  suggested_skills: { skill: string; share: number }[]
+  salary: { n: number; p25: number | null; median: number | null; p75: number | null; position?: "low" | "typical" | "high" }
+  experience_median: number | null
+  category_votes: { category: string; share: number }[]
+  category_ok: boolean
+  matching_candidates: number
+  match_threshold: number
+  ok: boolean
+}
+export interface SkillGain { skill: string; jobs_requiring: number; jobs: number; avg_gain: number; max_gain: number }
+
 export interface Application {
   id: number
   job_id: number
@@ -266,6 +298,11 @@ export const api = {
 
   matchJobs: (cvId: number, k = 10) => request<JobMatch[]>(`/api/match/jobs?cv_id=${cvId}&k=${k}`),
   matchJob: (jobId: number, cvId: number) => request<JobMatch>(`/api/match/job/${jobId}?cv_id=${cvId}`),
+  whatIf: (cvId: number, skills: string[], k = 10) =>
+    request<WhatIf>("/api/match/what-if", { method: "POST", body: JSON.stringify({ cv_id: cvId, add_skills: skills, k }) }),
+  checkJob: (body: JobInput, jobId?: number) =>
+    request<JobCheck>(`/api/jobs/check${jobId ? `?job_id=${jobId}` : ""}`, { method: "POST", body: JSON.stringify(body) }),
+  skillGains: (cvId: number, k = 10) => request<SkillGain[]>(`/api/match/skill-gains?cv_id=${cvId}&k=${k}`),
 
   chatHistory: (cvId: number) => request<ChatMsg[]>(`/api/chat/${cvId}`),
   chatSend: (cvId: number, message: string) => request<ChatMsg>(`/api/chat/${cvId}`, { method: "POST", body: json({ message }) }),

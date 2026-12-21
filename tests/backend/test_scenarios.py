@@ -475,3 +475,39 @@ def test_tc31_home_overview_insights(w):
     assert ov["jobs_open"] == before + 1
     assert all({"location", "count"} <= set(x) for x in ov["top_locations"])
     assert all({"skill", "count"} <= set(x) for x in ov["top_skills"])
+
+
+def test_tc32_what_if_skills(w):
+    """TC32: ứng viên thử thêm kỹ năng còn thiếu -> điểm được thuật toán tính lại trên bản sao CV (không sửa CV);
+    xếp hạng kỹ năng nên bổ sung theo mức tăng điểm; không thử được trên CV người khác."""
+    c, h, cv = w["c"], w["cand"], w["cv"]
+    before = c.get(f"/api/cvs/{cv}", headers=h).json()["parsed"]["technical_skills"]
+    jobs = c.get(f"/api/match/jobs?cv_id={cv}&k=5", headers=h).json()
+    missing = next(s for j in jobs for s in j["breakdown"]["missing_skills"])
+    r = c.post("/api/match/what-if", json={"cv_id": cv, "add_skills": [missing], "k": 5}, headers=h).json()
+    assert r["added"] == [missing] and len(r["items"]) == len(jobs)
+    hit = [x for x in r["items"] if missing in x["newly_matched"]]
+    assert hit and all(x["parts_after"]["skills"] > x["parts_before"]["skills"] for x in hit)
+    assert c.get(f"/api/cvs/{cv}", headers=h).json()["parsed"]["technical_skills"] == before  # CV không đổi
+    g = c.get(f"/api/match/skill-gains?cv_id={cv}&k=5", headers=h).json()
+    assert g and g == sorted(g, key=lambda x: -x["avg_gain"]) and missing in {x["skill"] for x in g}
+    assert c.post("/api/match/what-if", json={"cv_id": cv, "add_skills": [before[0]]}, headers=h).status_code == 422
+    assert c.post("/api/match/what-if", json={"cv_id": cv, "add_skills": ["x"]}, headers=w["cand2"]).status_code == 404
+
+
+def test_tc33_job_draft_check(w):
+    """TC33: NTD kiểm tra tin trước khi đăng -> cảnh báo câu chữ phân biệt (kèm trích dẫn), gợi ý kỹ năng/lương từ tin
+    tương tự, số ứng viên phù hợp (chỉ con số); ứng viên không dùng được chức năng này."""
+    c = w["c"]
+    draft = {**JOB, "title": "Lập trình viên Java", "requirements": "Giới tính: Nam, tuổi từ 22-30. Java, Spring Boot", "skills": ["java"]}
+    r = c.post("/api/jobs/check", json=draft, headers=w["rec"])
+    assert r.status_code == 200
+    d = r.json()
+    assert {b["key"] for b in d["bias"]} >= {"gender", "age"} and d["ok"] is False
+    assert any("Giới tính: Nam" in b["quote"] for b in d["bias"])
+    assert any(t["field"] == "salary" for t in d["completeness"])
+    assert d["similar"]["n"] > 0 and isinstance(d["matching_candidates"], int)
+    assert all(s["skill"] != "java" for s in d["suggested_skills"])
+    clean = c.post("/api/jobs/check", json={**draft, "requirements": "Java, Spring Boot, 1 năm kinh nghiệm"}, headers=w["rec"]).json()
+    assert clean["bias"] == [] and clean["ok"] is True
+    assert c.post("/api/jobs/check", json=draft, headers=w["cand"]).status_code == 403

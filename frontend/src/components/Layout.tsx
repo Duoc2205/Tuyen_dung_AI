@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { LucideIcon } from "lucide-react"
 import {
-  Bell, Bookmark, Bot, BriefcaseBusiness, ChartColumn, CheckCheck, FileText, LayoutDashboard, LogOut, Menu, Search, Send, Sparkles,
+  Bell, Bookmark, Bot, BriefcaseBusiness, ChartColumn, CheckCheck, FileText, FlaskConical, LayoutDashboard, LogOut, Menu, Search, Send, Sparkles,
   Tags, UserRound, Users, X,
 } from "lucide-react"
 import { Suspense, useState } from "react"
@@ -26,6 +26,7 @@ const NAV: Record<Role, { to: string; label: string; icon: LucideIcon }[]> = {
     { to: "/cvs", label: "CV của tôi", icon: FileText },
     { to: "/saved", label: "Việc đã lưu", icon: Bookmark },
     { to: "/applications", label: "Việc đã ứng tuyển", icon: Send },
+    { to: "/skills", label: "Thử thêm kỹ năng", icon: FlaskConical },
     { to: "/chat", label: "Trợ lý AI", icon: Bot },
   ],
   recruiter: [

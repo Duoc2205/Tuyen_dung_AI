@@ -137,6 +137,15 @@ def create_job(body: JobIn, bg: BackgroundTasks, user: User = Depends(require(Ro
     return job
 
 
+@router.post("/check")
+def check_job_draft(body: JobIn, job_id: int | None = None, user: User = Depends(require(Role.recruiter)),
+                    db: Session = Depends(get_db)):
+    """Kiểm tra tin trước khi đăng/lưu: câu chữ phân biệt đối xử, độ đầy đủ, so với tin tương tự (kỹ năng, lương,
+    kinh nghiệm, nhóm ngành) và số ứng viên phù hợp trong hệ thống. Chỉ gợi ý — NTD tự quyết định sửa hay không."""
+    from ..services.job_check import check_job
+    return check_job(db, body, exclude_id=job_id)
+
+
 async def _alert_candidates(job_id: int):
     """Tin mới -> báo (Socket.IO + chuông) cho ứng viên có CV đạt điểm phù hợp. Điểm do thuật toán so khớp tính."""
     from starlette.concurrency import run_in_threadpool

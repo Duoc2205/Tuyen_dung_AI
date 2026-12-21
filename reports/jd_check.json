@@ -1,0 +1,193 @@
+{
+ "jobs": 35440,
+ "flagged_any": 6674,
+ "flagged_any_rate": 0.1883,
+ "by_rule": {
+  "gender": {
+   "label": "Giới tính",
+   "severity": "high",
+   "jobs": 1786,
+   "rate": 0.0504
+  },
+  "age": {
+   "label": "Độ tuổi",
+   "severity": "high",
+   "jobs": 4213,
+   "rate": 0.1189
+  },
+  "family": {
+   "label": "Hôn nhân, thai sản",
+   "severity": "high",
+   "jobs": 58,
+   "rate": 0.0016
+  },
+  "ethnic_religion": {
+   "label": "Dân tộc, tôn giáo",
+   "severity": "high",
+   "jobs": 0,
+   "rate": 0.0
+  },
+  "appearance": {
+   "label": "Ngoại hình",
+   "severity": "medium",
+   "jobs": 2012,
+   "rate": 0.0568
+  },
+  "origin": {
+   "label": "Hộ khẩu, quê quán",
+   "severity": "medium",
+   "jobs": 68,
+   "rate": 0.0019
+  }
+ },
+ "by_category": {
+  "kinh_doanh_bán_hàng_chăm_sóc_khách_hàng": {
+   "jobs": 7413,
+   "gender": 0.054,
+   "appearance": 0.0944,
+   "age": 0.1565,
+   "family": 0.0016,
+   "origin": 0.0008
+  },
+  "sản_xuất_lao_động_phổ_thông_cơ_khí": {
+   "jobs": 5265,
+   "age": 0.1419,
+   "appearance": 0.0484,
+   "gender": 0.0712,
+   "origin": 0.0053,
+   "family": 0.0017
+  },
+  "marketing_truyền_thông_quảng_cáo_nội_dung": {
+   "jobs": 4900,
+   "age": 0.0753,
+   "appearance": 0.0494,
+   "gender": 0.0247,
+   "family": 0.0008,
+   "origin": 0.0002
+  },
+  "tài_chính_kế_toán_ngân_hàng_bảo_hiểm": {
+   "jobs": 4384,
+   "age": 0.1111,
+   "gender": 0.0509,
+   "appearance": 0.0269,
+   "family": 0.0039,
+   "origin": 0.0018
+  },
+  "thiết_kế_nghệ_thuật_giải_trí_truyền_hình_báo_chí": {
+   "jobs": 2314,
+   "gender": 0.0346,
+   "age": 0.0735,
+   "family": 0.0009,
+   "appearance": 0.0112,
+   "origin": 0.0004
+  },
+  "nhân_sự_hành_chính_pháp_chế_tư_vấn": {
+   "jobs": 2228,
+   "age": 0.1095,
+   "appearance": 0.0687,
+   "family": 0.0018,
+   "gender": 0.0588,
+   "origin": 0.004
+  },
+  "xây_dựng_kiến_trúc_bất_động_sản": {
+   "jobs": 1915,
+   "age": 0.1133,
+   "gender": 0.059,
+   "appearance": 0.0198,
+   "origin": 0.0016
+  },
+  "du_lịch_nhà_hàng_khách_sạn_dịch_vụ": {
+   "jobs": 1905,
+   "age": 0.1696,
+   "appearance": 0.1659,
+   "gender": 0.0541,
+   "origin": 0.0026
+  },
+  "công_nghệ_thông_tin_kỹ_thuật_số": {
+   "jobs": 1224,
+   "age": 0.04,
+   "gender": 0.0098,
+   "family": 0.0008,
+   "appearance": 0.0098
+  },
+  "logistics_vận_tải_chuỗi_cung_ứng": {
+   "jobs": 1195,
+   "gender": 0.0695,
+   "appearance": 0.0092,
+   "age": 0.1038,
+   "origin": 0.0025,
+   "family": 0.0017
+  },
+  "kỹ_thuật_điện_điện_tử_viễn_thông": {
+   "jobs": 754,
+   "gender": 0.0703,
+   "age": 0.1605,
+   "appearance": 0.0212,
+   "origin": 0.0013,
+   "family": 0.0013
+  },
+  "giáo_dục_đào_tạo_nghiên_cứu": {
+   "jobs": 653,
+   "age": 0.1026,
+   "appearance": 0.0842,
+   "gender": 0.0306,
+   "family": 0.0015
+  },
+  "y_tế_dược_chăm_sóc_sức_khỏe_công_nghệ_sinh_học": {
+   "jobs": 595,
+   "age": 0.0992,
+   "gender": 0.042,
+   "appearance": 0.0756,
+   "family": 0.0017
+  },
+  "ngôn_ngữ_dịch_thuật": {
+   "jobs": 270,
+   "gender": 0.0593,
+   "age": 0.1222,
+   "family": 0.0148,
+   "appearance": 0.037,
+   "origin": 0.0074
+  },
+  "nhóm_nghề_khác": {
+   "jobs": 257,
+   "age": 0.0934,
+   "gender": 0.0506,
+   "appearance": 0.0584
+  },
+  "nông_nghiệp_năng_lượng_môi_trường": {
+   "jobs": 168,
+   "gender": 0.1071,
+   "age": 0.1131,
+   "origin": 0.006
+  }
+ },
+ "examples": {
+  "age": [
+   "…Trung thực, cẩn thận, tỉ mỉ và có khả năng làm việc dưới áp lực. Độ tuổi từ 25-35, sức khỏe tốt và sẵn sàng đi công tác…",
+   "…Tuổi từ 22-35 tuổi…",
+   "…Giới tính: Nam, tuổi từ 30 - 40 tuổi…"
+  ],
+  "appearance": [
+   "…Nam cao 1m65 – 1m72; Nữ cao 1m56-1m63…",
+   "…Làm việc được Thứ 7, Chủ Nhật, Lễ Tết. Ngoại hình ưa nhìn, thân thiện, cởi mở…",
+   "…Ngoại hình ưa nhìn, giọng nói dễ nghe, không nói giọng địa phương…"
+  ],
+  "family": [
+   "…Ưu tiên nữ đã có gia đình, trên 30 tuổi có kinh nghiệm vị trí tương đương > 1 năm…",
+   "…Ưu tiên đã có gia đình…",
+   "…Độ tuổi: Từ 25 đến 35 (Ưu tiên người đã có gia đình)…"
+  ],
+  "gender": [
+   "…Nam/Nữ độ tuổi từ 22 - 28 tuổi (ưu tiên Nữ)…",
+   "…Giới tính Nam…",
+   "…Giới tính: không giới hạn, ưu tiên Nữ…"
+  ],
+  "origin": [
+   "…Ưu tiên người có kinh nghiệm và có hộ khẩu Hưng Yên…",
+   "…Chấp nhận ứng viên mới ra trường, ưu tiên ứng viên có hộ khẩu tại Hải Dương…",
+   "…Có hộ khẩu tại tỉnh ứng tuyển…"
+  ]
+ },
+ "note": "Quy tắc dò trên chính VietJobs; độ chính xác cảnh báo cần người xem mẫu data/review/jd_check_sample.csv.",
+ "seconds": 30.9
+}

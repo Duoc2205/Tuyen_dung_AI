@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   ArrowLeft, BriefcaseBusiness, CalendarClock, ChartColumn, CircleCheck, CircleX, Clock, Download, EyeOff, Filter, Gauge, Inbox, Info, KanbanSquare,
-  Lightbulb, List, Mail, MapPin, Pencil, Plus, Search, TrendingUp, Trophy, UserRound, Users, Wallet,
+  Lightbulb, List, LoaderCircle, Mail, MapPin, Pencil, Plus, Search, ShieldCheck, TrendingUp, Trophy, UserRound, Users, Wallet,
 } from "lucide-react"
 import { useEffect, useState, type FormEvent } from "react"
 import { Link, useParams } from "react-router-dom"
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import { toast } from "sonner"
 
+import { JobCheckPanel } from "@/components/JobCheck"
 import { EmptyState, Loading, PageHeader, ScoreRing, StatCard, StatusBadge, categoryIcon } from "@/components/common"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -304,9 +305,11 @@ function JobForm({ job, onClose }: { job: Job | "new" | null; onClose: () => voi
   const qc = useQueryClient()
   const cats = useQuery({ queryKey: ["categories"], queryFn: api.categories })
   const [v, setV] = useState<JobInput>(EMPTY)
+  const check = useMutation({ mutationFn: () => api.checkJob(v, job && job !== "new" ? job.id : undefined), onError: (e) => toast.error(e.message) })
   useEffect(() => {
     setV(job && job !== "new" ? { ...job } : EMPTY)
-  }, [job])
+    check.reset()
+  }, [job])  // eslint-disable-line react-hooks/exhaustive-deps
   const save = useMutation({
     mutationFn: () => (job && job !== "new" ? api.updateJob(job.id, v) : api.createJob(v)),
     onSuccess: () => {
@@ -322,7 +325,7 @@ function JobForm({ job, onClose }: { job: Job | "new" | null; onClose: () => voi
   const submit = (e: FormEvent) => { e.preventDefault(); save.mutate() }
   return (
     <Dialog open={!!job} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader><DialogTitle>{job === "new" ? "Đăng tin mới" : "Sửa tin"}</DialogTitle></DialogHeader>
         <form onSubmit={submit} className="grid gap-3">
           <div className="grid gap-1.5"><Label>Chức danh</Label><Input required value={v.title} onChange={(e) => set("title", e.target.value)} /></div>
@@ -351,7 +354,15 @@ function JobForm({ job, onClose }: { job: Job | "new" | null; onClose: () => voi
             <Input value={v.skills.join(", ")} onChange={(e) => set("skills", e.target.value.split(",").map((s) => s.trim()).filter(Boolean))} /></div>
           <div className="grid gap-1.5"><Label>Yêu cầu ứng viên</Label><Textarea rows={4} value={v.requirements} onChange={(e) => set("requirements", e.target.value)} /></div>
           <div className="grid gap-1.5"><Label>Mô tả công việc</Label><Textarea rows={4} value={v.description} onChange={(e) => set("description", e.target.value)} /></div>
-          <Button type="submit" disabled={save.isPending}>Lưu</Button>
+          {check.data && <JobCheckPanel r={check.data} skills={v.skills} category={v.category}
+            onAddSkill={(x) => set("skills", [...v.skills, x])} onCategory={(c) => set("category", c)} />}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" disabled={check.isPending || v.title.trim().length < 2} onClick={() => check.mutate()}>
+              {check.isPending ? <LoaderCircle className="animate-spin" /> : <ShieldCheck />}{check.data ? "Kiểm tra lại" : "Kiểm tra tin"}
+            </Button>
+            <Button type="submit" disabled={save.isPending}>Lưu</Button>
+            {!check.data && <span className="text-xs text-muted-foreground">Kiểm tra câu chữ phân biệt đối xử, so với tin tương tự trước khi đăng</span>}
+          </div>
         </form>
       </DialogContent>
     </Dialog>

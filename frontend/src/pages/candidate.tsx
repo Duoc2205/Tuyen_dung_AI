@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
-  ArrowLeft, Bookmark, Bot, BriefcaseBusiness, CalendarClock, CalendarDays, Check, Circle, CircleCheck, CircleX, Clock, FileImage, FileText, FileUp,
+  ArrowLeft, ArrowRight, Bookmark, Bot, BriefcaseBusiness, CalendarClock, CalendarDays, Check, Circle, CircleCheck, CircleX, Clock, FileImage, FileText, FileUp,
   FolderOpen, GraduationCap, Layers, Lightbulb, ListChecks, LoaderCircle, MapPin, ScanSearch, Search, Send, ShieldCheck, SlidersHorizontal,
   Sparkles, Target, Trash2, TrendingUp, Undo2, Wallet, X, type LucideIcon,
 } from "lucide-react"
@@ -151,6 +151,9 @@ export function CandidateDashboard() {
                       {s}<span className="text-xs text-amber-700/70">{n}</span>
                     </Link>
                   ))}
+                  <Link to="/skills" className="flex w-full items-center gap-1 pt-1 text-sm font-medium text-primary hover:underline">
+                    Thử thêm kỹ năng để xem điểm tăng bao nhiêu<ArrowRight className="size-3.5" />
+                  </Link>
                 </CardContent>
               </Card>
             )}

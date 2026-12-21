@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel
+import numpy as np
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from ..db import get_db
@@ -7,7 +8,7 @@ from ..models import CV, Job, ParseStatus, Role, User
 from ..schemas import JobOut
 from ..security import require
 from ..services.recommend import recommend_jobs
-from ..services.scoring import score_application
+from ..services.scoring import score_application, score_cv_job
 
 router = APIRouter(prefix="/api/match", tags=["match"])
 
@@ -43,3 +44,76 @@ def cv_vs_job(job_id: int, cv_id: int, user: User = Depends(require(Role.candida
         raise HTTPException(status.HTTP_409_CONFLICT, "CV chưa phân tích xong")
     b = score_application(cv, job)
     return JobMatch(job=JobOut.model_validate(job), score=b["total"], breakdown=b)
+
+
+
+class WhatIfIn(BaseModel):
+    cv_id: int
+    add_skills: list[str] = Field(min_length=1, max_length=10)
+    k: int = Field(10, ge=1, le=30)
+
+
+def _done_cv(db: Session, cv_id: int, user: User) -> CV:
+    cv = db.get(CV, cv_id)
+    if not cv or cv.owner_id != user.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Không tìm thấy CV")
+    if cv.parse_status != ParseStatus.done or cv.embedding is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "CV chưa phân tích xong")
+    return cv
+
+
+def _simulate(cv: CV, recs: list, add: list[str]) -> list[dict]:
+    """Chấm lại các việc đã gợi ý với bản sao CV có thêm kỹ năng `add` (kỹ năng + vector CV tính lại)."""
+    from ..services.embedding import embed_cv
+    parsed = cv.parsed or {}
+    new_parsed = {**parsed, "technical_skills": [*(parsed.get("technical_skills") or []), *add]}
+    new_vec = np.asarray(embed_cv(new_parsed, (cv.text_anonymized or "")[:300]))
+    out = []
+    for job, before in recs:
+        sem = float(np.dot(new_vec, np.asarray(job.embedding))) if job.embedding is not None else None
+        after = score_cv_job(new_parsed, job, semantic=sem)
+        out.append({"job": job, "before": before, "after": after, "delta": round(after["total"] - before["total"], 4)})
+    return out
+
+
+@router.post("/what-if")
+def what_if(body: WhatIfIn, user: User = Depends(require(Role.candidate)), db: Session = Depends(get_db)):
+    """Thử "nếu CV có thêm kỹ năng X": chấm lại bằng CÙNG thuật toán trên bản sao CV, so với điểm hiện tại ở các việc
+    đang được gợi ý. Không sửa CV, không lưu gì; không dùng LLM."""
+    cv = _done_cv(db, body.cv_id, user)
+    have = {s.lower() for s in (cv.parsed or {}).get("technical_skills") or []}
+    add = [s for s in dict.fromkeys(x.strip().lower()[:60] for x in body.add_skills) if s and s not in have]
+    if not add:
+        raise HTTPException(422, "Các kỹ năng này CV đã có")
+    sim = _simulate(cv, recommend_jobs(db, cv, k=body.k), add)
+    items = sorted(({"job": JobOut.model_validate(x["job"]).model_dump(mode="json"),
+                     "before": x["before"]["total"], "after": x["after"]["total"], "delta": x["delta"],
+                     "parts_before": x["before"]["parts"], "parts_after": x["after"]["parts"],
+                     "newly_matched": [s for s in x["after"]["matched_skills"] if s not in x["before"]["matched_skills"]],
+                     "still_missing": x["after"]["missing_skills"]} for x in sim), key=lambda x: -x["delta"])
+    n = len(items) or 1
+    return {"added": add, "items": items,
+            "summary": {"jobs": len(items), "improved": sum(1 for x in items if x["delta"] > 0.0005),
+                        "avg_before": round(sum(x["before"] for x in items) / n, 4),
+                        "avg_after": round(sum(x["after"] for x in items) / n, 4)}}
+
+
+@router.get("/skill-gains")
+def skill_gains(cv_id: int, k: int = Query(10, ge=1, le=30), top: int = Query(8, ge=1, le=15),
+                user: User = Depends(require(Role.candidate)), db: Session = Depends(get_db)):
+    """Xếp hạng kỹ năng nên bổ sung: với mỗi kỹ năng còn thiếu hay gặp nhất ở các việc được gợi ý, thử thêm riêng
+    kỹ năng đó và đo điểm trung bình tăng bao nhiêu (cùng thuật toán chấm điểm)."""
+    cv = _done_cv(db, cv_id, user)
+    recs = recommend_jobs(db, cv, k=k)
+    cnt: dict[str, int] = {}
+    for _, b in recs:
+        for s in b["missing_skills"]:
+            cnt[s] = cnt.get(s, 0) + 1
+    out = []
+    for skill, n in sorted(cnt.items(), key=lambda x: -x[1])[:top]:
+        sim = _simulate(cv, recs, [skill])
+        out.append({"skill": skill, "jobs_requiring": n, "jobs": len(recs),
+                    "avg_gain": round(sum(x["delta"] for x in sim) / (len(sim) or 1), 4),
+                    "max_gain": round(max((x["delta"] for x in sim), default=0), 4)})
+    out.sort(key=lambda x: -x["avg_gain"])
+    return out
