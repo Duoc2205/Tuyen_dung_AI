@@ -30,7 +30,7 @@ Hệ thống tuyển dụng thông minh ứng dụng AI phân tích hồ sơ ứ
 - AI: Python 3.12, sentence-transformers (mặc định `intfloat/multilingual-e5-small`), BM25, underthesea, scikit-learn. LLM: **Claude API** (SDK `anthropic`, key trong `.env` → `ANTHROPIC_API_KEY`, không commit; model/effort cấu hình ở `backend/app/config.py`). Dùng structured output/tool use cho JSON.
 - Đọc CV: pdfplumber, python-docx, Tesseract OCR (`tdai.readers`).
 - Backend: FastAPI + SQLAlchemy + JWT, python-socketio; PostgreSQL + pgvector. Frontend: React + TypeScript + Tailwind + shadcn/ui (trên Base UI) + Recharts.
-- Thiết kế: Figma, draw.io (sơ đồ ca sử dụng, trình tự). Kiểm thử: pytest, Playwright, Locust.
+- Thiết kế: Figma, draw.io (sơ đồ ca sử dụng, trình tự — `docs/diagrams/`, sinh bằng script). Kiểm thử: pytest, Playwright, Locust.
 - Triển khai: Docker Compose lên VPS để demo; Git/GitHub, CI GitHub Actions.
 
 ## Cấu trúc
@@ -41,7 +41,7 @@ scripts/eval/    thực nghiệm -> reports/*.json (số liệu cho chương 4)
 backend/app/     FastAPI: routers/ (auth, jobs, cvs, applications, admin, match, chat), services/ (cv_pipeline, scoring, recommend, embedding, llm, chat)
 frontend/src/    React: pages/ (candidate, recruiter, admin, chat), lib/api.ts
 tests/           pytest (pytest.ini đặt pythonpath = src, scripts/data); tests/backend cần Postgres
-docs/            plan.md, data.md (thẻ dữ liệu), data_schema.md (hợp đồng schema), references.md
+docs/            plan.md, design.md, diagrams/ (draw.io), data.md (thẻ dữ liệu), data_schema.md (hợp đồng schema), references.md
 data/            KHÔNG commit. data/private/ = CV thật + bảng ánh xạ id: tuyệt đối không đọc ra ngoài, không gửi đi đâu
 ```
 
@@ -72,6 +72,8 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build  #
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_human_review.py    # sau khi người chấm data/review/review_sheet.csv
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_functional.py --e2e  # kịch bản kiểm thử 3 phân hệ -> reports/functional.md (cần db + backend :8000)
 .venv/Scripts/python.exe -X utf8 backend/scripts/cleanup_test_data.py --apply   # xóa tài khoản/tin do e2e, Locust tạo (chạy sau kiểm thử, trước demo)
+.venv/Scripts/python.exe -X utf8 scripts/docs/make_diagrams.py         # sơ đồ draw.io chương 3 -> docs/diagrams/*.drawio
+cd frontend && node scripts/render-diagrams.mjs                       # xuất PNG -> docs/diagrams/png/
 ```
 Máy dev: Windows, GPU RTX 3050 4GB nhưng driver cũ → torch đang chạy CPU. Lệnh dài (mã hóa embedding) chạy nền.
 

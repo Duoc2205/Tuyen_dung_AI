@@ -14,7 +14,7 @@ frontend/          giao diện demo React + Vite (làm sau khi có mô hình)
 notebooks/         EDA, thử nghiệm
 tests/             pytest
 reports/           kết quả đánh giá (JSON, hình) dùng cho báo cáo
-docs/              data.md (thẻ dữ liệu), data_schema.md (hợp đồng schema)
+docs/              design.md + diagrams/ (thiết kế, sơ đồ draw.io), data.md (thẻ dữ liệu), data_schema.md (hợp đồng schema)
 data/              dữ liệu (không commit); data/private/ chứa CV thật — tuyệt đối không chia sẻ
 ```
 
