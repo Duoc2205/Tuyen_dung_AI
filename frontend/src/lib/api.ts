@@ -157,7 +157,7 @@ export interface AdminStats {
   timeline: { date: string; users: number; cvs: number; applications: number }[]
   companies: number
   users_locked: number
-  jobs_by_source: Record<string, number>                         // user (NTD đăng) | vietjobs (dữ liệu mẫu)
+  jobs_by_source: Record<string, number>                         // user (NTD đăng) | vietjobs
   chat: { questions: number; by_source: Record<string, number> }  // câu trả lời: rule (cơ bản) | llm
   recent_users: { id: number; full_name: string; email: string; role: Role; created_at: string }[]
   top_companies: { name: string; jobs: number; applications: number }[]

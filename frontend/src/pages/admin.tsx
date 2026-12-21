@@ -89,7 +89,7 @@ export function AdminDashboard() {
         </div>
       </section>
 
-      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
         <StatCard icon={Users} label="Tài khoản" value={nf(users)}
           hint={`${nf(d?.users_by_role.candidate)} ứng viên · ${nf(d?.users_by_role.recruiter)} NTD${d?.users_locked ? ` · ${d.users_locked} bị khóa` : ""}`} />
         <StatCard icon={BriefcaseBusiness} label="Tin đang mở" value={nf(d?.jobs_open)}
@@ -98,8 +98,8 @@ export function AdminDashboard() {
         <StatCard icon={Send} label="Hồ sơ ứng tuyển" value={nf(apps)} hint={`điểm phù hợp TB ${d?.avg_score != null ? pct(d.avg_score) : "—"}`} tone="amber" />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-5">
-        <Card className="lg:col-span-3">
+      <div className="grid gap-6 xl:grid-cols-5">
+        <Card className="xl:col-span-3">
           <CardHeader className="flex flex-wrap items-start justify-between gap-3">
             <div><CardTitle className="flex items-center gap-2"><TrendingUp className="size-5 text-primary" />Hoạt động theo ngày</CardTitle>
               <CardDescription>Đăng ký mới, CV tải lên, hồ sơ ứng tuyển</CardDescription></div>
@@ -136,7 +136,7 @@ export function AdminDashboard() {
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-2">
+        <Card className="xl:col-span-2">
           <CardHeader><CardTitle className="flex items-center gap-2"><Cpu className="size-5 text-violet-600" />Xử lý AI</CardTitle>
             <CardDescription>CV được ẩn danh trước khi phân tích và trước khi gửi LLM</CardDescription></CardHeader>
           <CardContent className="grid gap-4 text-sm">
@@ -171,16 +171,16 @@ export function AdminDashboard() {
         </Card>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-5">
-        <Card className="lg:col-span-3">
+      <div className="grid gap-6 xl:grid-cols-5">
+        <Card className="xl:col-span-3">
           <CardHeader><CardTitle className="flex items-center gap-2"><Layers className="size-5 text-primary" />Tin tuyển dụng theo nhóm ngành</CardTitle>
             <CardDescription>{cats.length} nhóm ngành · tính cả tin đã đóng</CardDescription></CardHeader>
           <CardContent className="grid gap-x-8 gap-y-2.5 sm:grid-cols-2">
             {cats.map(([k, v]) => {
               const Icon = categoryIcon(k)
               return (
-                <div key={k} className="grid gap-1">
-                  <div className="flex items-center gap-2 text-sm">
+                <div key={k} className="grid min-w-0 gap-1">
+                  <div className="flex min-w-0 items-center gap-2 text-sm">
                     <Icon className="size-4 shrink-0 text-muted-foreground" /><span className="min-w-0 truncate" title={categoryName(k)}>{categoryName(k)}</span>
                     <span className="ml-auto shrink-0 tabular-nums text-muted-foreground">{nf(v)}</span>
                   </div>
@@ -190,7 +190,7 @@ export function AdminDashboard() {
             })}
           </CardContent>
         </Card>
-        <Card className="lg:col-span-2">
+        <Card className="xl:col-span-2">
           <CardHeader><CardTitle className="flex items-center gap-2"><ChartColumn className="size-5 text-primary" />Hồ sơ theo trạng thái</CardTitle>
             <CardDescription>{nf(apps)} hồ sơ trên toàn hệ thống</CardDescription></CardHeader>
           <CardContent className="grid gap-3">
@@ -204,7 +204,7 @@ export function AdminDashboard() {
         </Card>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
         <Card>
           <CardHeader><CardTitle className="flex items-center gap-2"><Lightbulb className="size-5 text-amber-600" />Cung – cầu kỹ năng</CardTitle>
             <CardDescription>Kỹ năng được tin đang mở yêu cầu nhiều nhất và tỷ lệ CV có kỹ năng đó</CardDescription></CardHeader>
@@ -366,7 +366,7 @@ export function AdminJobs() {
       <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
         <StatCard icon={Database} label="Tổng số tin" value={nf(st?.jobs_total)} />
         <StatCard icon={BriefcaseBusiness} label="Đang mở" value={nf(st?.jobs_open)} tone="green" />
-        <StatCard icon={Layers} label="Mẫu VietJobs" value={nf(st?.jobs_by_source.vietjobs)} tone="violet" />
+        <StatCard icon={Layers} label="Từ VietJobs" value={nf(st?.jobs_by_source.vietjobs)} tone="violet" />
         <StatCard icon={Building2} label="Do NTD đăng" value={nf(st?.jobs_by_source.user)} tone="amber" />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -401,7 +401,7 @@ export function AdminJobs() {
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell>{j.company_name ?? <Badge variant="secondary">VietJobs (dữ liệu mẫu)</Badge>}</TableCell>
+                  <TableCell>{j.company_name ?? <Badge variant="secondary">VietJobs</Badge>}</TableCell>
                   <TableCell className="text-muted-foreground">{salary(j.salary_min, j.salary_max)}</TableCell>
                   <TableCell>{j.is_open ? <Badge className="bg-emerald-50 text-emerald-700">Đang mở</Badge> : <Badge variant="secondary">Đã ẩn</Badge>}</TableCell>
                   <TableCell className="pr-4 text-right">
