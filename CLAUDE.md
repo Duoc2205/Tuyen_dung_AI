@@ -68,6 +68,7 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build  #
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_fairness.py        # kiểm định công bằng bằng CV đối chứng, có/không ẩn danh (~9 phút)
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_chatbot.py        # chatbot chế độ cơ bản: nhận dạng ý định (dev/test) + độ trung thực câu trả lời (~1 phút)
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_jd_check.py       # tỷ lệ tin VietJobs có câu chữ phân biệt (tuổi, giới tính...) + mẫu cho người chấm
+.venv/Scripts/python.exe -X utf8 scripts/eval/label_jd_check.py     # xem/sửa nhãn 150 cảnh báo (AI đã chấm, 127.0.0.1:8766) -> eval_jd_check.py --review
 .venv/Scripts/python.exe -X utf8 scripts/eval/label_review.py        # trang chấm nhãn cho người (127.0.0.1:8765, ghi thẳng review_sheet.csv)
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_human_review.py    # sau khi người chấm data/review/review_sheet.csv
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_functional.py --e2e  # kịch bản kiểm thử 3 phân hệ -> reports/functional.md (cần db + backend :8000)
@@ -86,6 +87,7 @@ Báo cáo 5 chương: 1 Tổng quan · 2 Cơ sở lý thuyết · 3 Phân tích 
 - Split train/val/test cố định (seed 42); không fit gì trên test. Nhãn 0–3. Các nhóm chống rò rỉ: `desc_group_id` (JD), `person_group` (CV thật); JD test gần trùng train có cờ `near_dup_train`.
 - Số liệu đưa vào báo cáo phải sinh từ script trong `scripts/eval/` và lưu ở `reports/`, không ghi tay.
 - Nhãn hiện có (`label_source = llm_annotation`) do AI gán — khi viết báo cáo phải nói rõ và có phần người kiểm tra lại.
+- Nhãn do AI chấm thì báo cáo ghi rõ nguồn (`label_source`), không trình bày như người chấm. `review_sheet.csv` (100 cặp CV–JD) là nhãn người.
 - Test gọi LLM thì thay `services.llm.complete`/`complete_json` bằng hàm giả; không gọi API thật trong pytest.
 - shadcn trên Base UI: `<Button>` mặc định `type="button"` -> nút gửi form PHẢI ghi `type="submit"`.
 - Không commit trừ khi người dùng yêu cầu. Không commit `data/`, `.env`, `.venv/`.

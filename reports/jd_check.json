@@ -189,5 +189,111 @@
   ]
  },
  "note": "Quy tắc dò trên chính VietJobs; độ chính xác cảnh báo cần người xem mẫu data/review/jd_check_sample.csv.",
- "seconds": 30.9
+ "seconds": 30.9,
+ "label_review": {
+  "label_source": "AI (Claude) chấm đúng/sai từng cảnh báo theo tiêu chí của label_jd_check.py, căn cứ BLLĐ 2019 Điều 3 khoản 8 — báo cáo ghi rõ là nhãn AI",
+  "n": 150,
+  "correct": 143,
+  "precision": 0.9533,
+  "ci95": [
+   0.9068,
+   0.9772
+  ],
+  "by_rule": {
+   "age": {
+    "label": "Độ tuổi",
+    "n": 30,
+    "correct": 30,
+    "precision": 1.0,
+    "ci95": [
+     0.8865,
+     1.0
+    ]
+   },
+   "appearance": {
+    "label": "Ngoại hình",
+    "n": 30,
+    "correct": 28,
+    "precision": 0.9333,
+    "ci95": [
+     0.7868,
+     0.9815
+    ]
+   },
+   "family": {
+    "label": "Hôn nhân, thai sản",
+    "n": 30,
+    "correct": 30,
+    "precision": 1.0,
+    "ci95": [
+     0.8865,
+     1.0
+    ]
+   },
+   "gender": {
+    "label": "Giới tính",
+    "n": 30,
+    "correct": 29,
+    "precision": 0.9667,
+    "ci95": [
+     0.8333,
+     0.9941
+    ]
+   },
+   "origin": {
+    "label": "Hộ khẩu, quê quán",
+    "n": 30,
+    "correct": 26,
+    "precision": 0.8667,
+    "ci95": [
+     0.7032,
+     0.9469
+    ]
+   }
+  },
+  "estimated_true_rate": {
+   "age": 0.1189,
+   "appearance": 0.053,
+   "family": 0.0016,
+   "gender": 0.0487,
+   "origin": 0.0016
+  },
+  "errors": [
+   {
+    "key": "appearance",
+    "match": "xinh đẹp",
+    "ly_do": "mô tả khách hàng ('chị xinh đẹp ở văn phòng'), không phải yêu cầu với ứng viên"
+   },
+   {
+    "key": "appearance",
+    "match": "Ngoại hình",
+    "ly_do": "nói về tác phong (gọn gàng, tươi tắn, nụ cười thân thiện), không phải đặc điểm cơ thể"
+   },
+   {
+    "key": "gender",
+    "match": "ưu tiên nam",
+    "ly_do": "đặt ngưỡng chiều cao cho cả nam và nữ, không ưu tiên một giới (đúng ra là cảnh báo ngoại hình)"
+   },
+   {
+    "key": "origin",
+    "match": "Hộ khẩu",
+    "ly_do": "hộ khẩu là giấy tờ của khách hàng cần kiểm tra (nhiệm vụ công việc)"
+   },
+   {
+    "key": "origin",
+    "match": "Hộ khẩu",
+    "ly_do": "hộ khẩu là giấy tờ trong hồ sơ xin việc, không đặt điều kiện nơi đăng ký"
+   },
+   {
+    "key": "origin",
+    "match": "hộ khẩu",
+    "ly_do": "sổ hộ khẩu hoặc xác nhận cư trú là giấy tờ hồ sơ (nếu có), không đặt điều kiện"
+   },
+   {
+    "key": "origin",
+    "match": "Hộ khẩu",
+    "ly_do": "hộ khẩu là giấy tờ của khách hàng cần kiểm tra (nhiệm vụ công việc)"
+   }
+  ]
+ }
 }

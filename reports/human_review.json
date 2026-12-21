@@ -1,0 +1,119 @@
+{
+  "n_reviewed": 100,
+  "n_total": 100,
+  "agreement": {
+    "all": {
+      "n": 100,
+      "exact": 0.17,
+      "within_1": 0.45,
+      "kappa_quadratic": -0.0323,
+      "spearman": -0.1623,
+      "confusion_human_rows_ai_cols": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          3,
+          1,
+          5,
+          4
+        ],
+        [
+          25,
+          27,
+          23,
+          12
+        ]
+      ]
+    },
+    "real_vi": {
+      "n": 60,
+      "exact": 0.1167,
+      "within_1": 0.4,
+      "kappa_quadratic": -0.0182,
+      "spearman": -0.1449,
+      "confusion_human_rows_ai_cols": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          2,
+          1
+        ],
+        [
+          17,
+          18,
+          16,
+          5
+        ]
+      ]
+    },
+    "synthetic_vi_manual": {
+      "n": 40,
+      "exact": 0.25,
+      "within_1": 0.525,
+      "kappa_quadratic": -0.041,
+      "spearman": -0.1339,
+      "confusion_human_rows_ai_cols": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          2,
+          1,
+          3,
+          3
+        ],
+        [
+          8,
+          9,
+          7,
+          7
+        ]
+      ]
+    }
+  },
+  "methods_vs_human_spearman": {
+    "real_vi": {
+      "n": 60,
+      "keyword": -0.0973,
+      "system_scoring": -0.1621,
+      "ai_label": -0.1449
+    },
+    "synthetic_vi_manual": {
+      "n": 40,
+      "keyword": 0.1672,
+      "system_scoring": -0.1557,
+      "ai_label": -0.1339
+    }
+  }
+}
