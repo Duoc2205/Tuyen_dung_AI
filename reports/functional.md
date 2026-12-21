@@ -1,6 +1,6 @@
 # Kết quả kịch bản kiểm thử chức năng
 
-Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-16T21:20:23. Tổng 37 kịch bản: 37 đạt, 0 không đạt, 0 bỏ qua.
+Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-21T21:56:48. Tổng 43 kịch bản: 43 đạt, 0 không đạt, 0 bỏ qua.
 
 | Mã | Phân hệ | Kịch bản | Công cụ | Kết quả |
 |---|---|---|---|---|
@@ -36,6 +36,12 @@ Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-16T21:20:23. Tổng 37
 | TC28 | Ứng viên | Chưa có khóa Claude API -> chatbot chế độ cơ bản (source = rule) trả lời theo mẫu từ kết quả thuật toán (việc phù hợp, giải thích điểm, kỹ năng thiếu, nhóm ngành, thông tin CV); có khóa nhưng LLM lỗi -> cũng về chế độ cơ bản. | pytest | Đạt |
 | TC29 | Ứng viên | Chatbot chế độ cơ bản nhận dạng đúng ý định câu hỏi tiếng Việt có/không dấu. | pytest | Đạt |
 | TC30 | Bảo mật | Sai mật khẩu 5 lần -> email bị khóa tạm (429, kể cả khi nhập đúng), email khác không bị ảnh hưởng, đăng nhập đúng trước ngưỡng thì xóa bộ đếm; file đổi đuôi (nội dung không phải PDF/PNG) bị từ chối 415. | pytest | Đạt |
+| TC31 | Trang chung | Trang chủ có số nhóm ngành, lương theo nhóm, địa điểm và kỹ năng tuyển nhiều; tin mới làm mới số liệu. | pytest | Đạt |
+| TC32 | Ứng viên | Ứng viên thử thêm kỹ năng còn thiếu -> điểm được thuật toán tính lại trên bản sao CV (không sửa CV); xếp hạng kỹ năng nên bổ sung theo mức tăng điểm; không thử được trên CV người khác. | pytest | Đạt |
+| TC33 | Nhà tuyển dụng | NTD kiểm tra tin trước khi đăng -> cảnh báo câu chữ phân biệt (kèm trích dẫn), gợi ý kỹ năng/lương từ tin tương tự, số ứng viên phù hợp (chỉ con số); ứng viên không dùng được chức năng này. | pytest | Đạt |
+| TC34 | Trang chung | Trang thị trường việc làm (công khai): lương theo kinh nghiệm/nhóm ngành, kỹ năng, địa điểm; lọc theo nhóm ngành; tin mới làm mới số liệu. | pytest | Đạt |
+| TC35 | Nhà tuyển dụng | Ứng viên nhận lời / từ chối lời mời nhận việc (NTD được báo); NTD chuyển trạng thái nhiều hồ sơ cùng lúc (chỉ hồ sơ của công ty mình). | pytest | Đạt |
+| TC36 | Tự động hóa | Tự động hóa — sàng lọc sơ bộ theo ngưỡng (chỉ chuyển "Đang xem xét", không tự loại), nhắc phỏng vấn trước 24 giờ (một lần), đóng tin quá hạn nộp và chặn nộp hồ sơ. | pytest | Đạt |
 | E2E01 | Giao diện (e2e) | Luồng tuyển dụng đầy đủ | playwright | Đạt |
 | E2E02 | Giao diện (e2e) | Phân quyền: ứng viên không vào được trang quản trị | playwright | Đạt |
 | E2E03 | Giao diện (e2e) | Quản trị: xem thống kê, khóa và mở khóa tài khoản | playwright | Đạt |

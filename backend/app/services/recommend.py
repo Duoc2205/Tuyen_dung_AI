@@ -9,7 +9,7 @@ import numpy as np
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from tdai.industry import IndustryKNN
+from tdai.industry import TUNED, IndustryKNN
 
 from ..models import CV, Job
 from .scoring import score_cv_job
@@ -56,12 +56,30 @@ def candidates_for_job(db: Session, job: Job, min_score: float, limit: int, n=30
     return sorted(best.items(), key=lambda x: -x[1])[:limit]
 
 
-def suggest_categories(db: Session, vec, k=30, top=3):
+_CLASS_COUNTS: dict = {"at": 0.0, "data": None}
+
+
+def class_counts(db: Session) -> dict:
+    """Số tin mỗi nhóm ngành (có vector) — để hiệu chỉnh cỡ nhóm trong kNN; cache 10 phút."""
+    import time
+
+    from sqlalchemy import func
+    if _CLASS_COUNTS["data"] is None or time.monotonic() - _CLASS_COUNTS["at"] > 600:
+        rows = db.execute(select(Job.category, func.count()).where(Job.embedding.is_not(None), Job.category.is_not(None))
+                          .group_by(Job.category)).all()
+        _CLASS_COUNTS.update(at=time.monotonic(), data={c: n for c, n in rows})
+    return _CLASS_COUNTS["data"]
+
+
+def suggest_categories(db: Session, vec, top=3):
+    """kNN nhóm ngành trên các tin đã biết trong CSDL, cùng cấu hình đã hiệu chỉnh trên val (tdai.industry.TUNED):
+    k láng giềng gần nhất (pgvector), phiếu sim^p, chia theo cỡ nhóm^alpha."""
+    k = TUNED["k"]
     rows = db.execute(select(Job.source_id, Job.id, Job.category, Job.embedding)
                       .where(Job.embedding.is_not(None), Job.category.is_not(None))
                       .order_by(Job.embedding.cosine_distance(vec)).limit(k)).all()
     if not rows:
         return None
-    knn = IndustryKNN(k=k).fit(np.stack([np.asarray(r.embedding) for r in rows]), [r.category for r in rows],
-                               [r.source_id or f"job_{r.id}" for r in rows])
+    knn = IndustryKNN(**TUNED).fit(np.stack([np.asarray(r.embedding) for r in rows]), [r.category for r in rows],
+                                   [r.source_id or f"job_{r.id}" for r in rows], class_counts=class_counts(db))
     return knn.predict(np.asarray(vec)[None, :], top=top)[0]["top"]

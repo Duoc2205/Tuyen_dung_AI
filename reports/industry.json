@@ -1,38 +1,158 @@
 {
+  "config": {
+    "knn_baseline": {
+      "k": 30,
+      "power": 4.0,
+      "prior": 0.0
+    },
+    "knn_tuned": {
+      "k": 50,
+      "power": 16.0,
+      "prior": 0.75
+    },
+    "knn_hybrid": {
+      "k": 10,
+      "power": 8,
+      "prior": 0.75,
+      "beta": 0.4
+    }
+  },
   "synthetic_vi": {
-    "knn_emb": {
+    "knn_baseline": {
       "top1": 0.6838,
       "top3": 0.9259,
-      "n": 351
+      "n": 351,
+      "top1_ci95": [
+        0.6353,
+        0.7322
+      ]
+    },
+    "knn_tuned": {
+      "top1": 0.7806,
+      "top3": 0.9573,
+      "n": 351,
+      "top1_ci95": [
+        0.7379,
+        0.8234
+      ]
+    },
+    "knn_hybrid": {
+      "top1": 0.8234,
+      "top3": 0.963,
+      "n": 351,
+      "top1_ci95": [
+        0.7835,
+        0.8632
+      ]
     },
     "svm_tfidf": {
       "top1": 0.9886,
       "top3": 1.0,
       "n": 351
+    },
+    "tuned_vs_baseline_top1": {
+      "diff": 0.0969,
+      "ci95": [
+        0.057,
+        0.1368
+      ],
+      "mcnemar": {
+        "b_only_correct": 45,
+        "a_only_correct": 11,
+        "p_exact": 5e-06
+      }
     }
   },
   "livecareer": {
-    "knn_emb": {
+    "knn_baseline": {
       "top1": 0.4315,
       "top3": 0.625,
-      "n": 248
+      "n": 248,
+      "top1_ci95": [
+        0.371,
+        0.496
+      ]
+    },
+    "knn_tuned": {
+      "top1": 0.4153,
+      "top3": 0.6613,
+      "n": 248,
+      "top1_ci95": [
+        0.3548,
+        0.4758
+      ]
+    },
+    "knn_hybrid": {
+      "top1": 0.4274,
+      "top3": 0.5927,
+      "n": 248,
+      "top1_ci95": [
+        0.3629,
+        0.4879
+      ]
     },
     "svm_tfidf": {
       "top1": 0.0524,
       "top3": 0.254,
       "n": 248
+    },
+    "tuned_vs_baseline_top1": {
+      "diff": -0.0161,
+      "ci95": [
+        -0.0685,
+        0.0323
+      ],
+      "mcnemar": {
+        "b_only_correct": 18,
+        "a_only_correct": 22,
+        "p_exact": 0.635828
+      }
     }
   },
   "real_vi": {
-    "knn_emb": {
+    "knn_baseline": {
       "top1": 1.0,
       "top3": 1.0,
-      "n": 14
+      "n": 14,
+      "top1_ci95": [
+        1.0,
+        1.0
+      ]
+    },
+    "knn_tuned": {
+      "top1": 1.0,
+      "top3": 1.0,
+      "n": 14,
+      "top1_ci95": [
+        1.0,
+        1.0
+      ]
+    },
+    "knn_hybrid": {
+      "top1": 0.9286,
+      "top3": 1.0,
+      "n": 14,
+      "top1_ci95": [
+        0.7857,
+        1.0
+      ]
     },
     "svm_tfidf": {
       "top1": 1.0,
       "top3": 1.0,
       "n": 14
+    },
+    "tuned_vs_baseline_top1": {
+      "diff": 0.0,
+      "ci95": [
+        0.0,
+        0.0
+      ],
+      "mcnemar": {
+        "b_only_correct": 0,
+        "a_only_correct": 0,
+        "p_exact": 1.0
+      }
     }
   }
 }

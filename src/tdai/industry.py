@@ -2,26 +2,45 @@
 
 kNN: lấy k JD gần CV nhất (cosine trên embedding đã chuẩn hóa), mỗi JD bỏ phiếu cho ngành của nó với trọng số
 sim^p; điểm ngành chuẩn hóa về tổng 1. Kết quả kèm JD láng giềng làm bằng chứng giải thích.
+prior (alpha): chia phiếu của ngành c cho (số JD của c / số JD trung bình)^alpha — bù lệch cỡ nhóm (VietJobs: nhóm
+lớn nhất ~40 lần nhóm nhỏ nhất, kNN thuần dễ nghiêng về nhóm đông). alpha = 0 là kNN gốc.
+Tham số chọn bằng scripts/eval/tune_industry.py trên tập val -> reports/industry_tuning.json.
 """
 import numpy as np
 
+# Cấu hình dùng trong hệ thống: tốt nhất trên val trong nhóm "chỉ embedding" (chạy được trực tiếp với pgvector)
+# — scripts/eval/tune_industry.py -> reports/industry_tuning.json; kết quả test: reports/industry.json.
+TUNED = {"k": 50, "power": 16.0, "prior": 0.75}
+BASELINE = {"k": 30, "power": 4.0, "prior": 0.0}
+
 
 class IndustryKNN:
-    def __init__(self, k=30, power=4.0):
-        self.k, self.power = k, power
+    def __init__(self, k=30, power=4.0, prior=0.0):
+        self.k, self.power, self.prior = k, power, prior
 
-    def fit(self, jd_vecs, jd_categories, jd_ids=None):
+    def fit(self, jd_vecs, jd_categories, jd_ids=None, class_counts=None):
+        """class_counts: số JD mỗi ngành trên toàn bộ tập đã biết (khi chỉ fit trên k láng giềng, vd. backend);
+        mặc định đếm từ jd_categories."""
         self.V = np.asarray(jd_vecs, dtype=np.float32)
         self.cats = np.asarray(jd_categories)
         self.ids = np.asarray(jd_ids) if jd_ids is not None else np.arange(len(self.cats))
         self.labels = sorted(set(self.cats))
+        if class_counts is None:
+            u, n = np.unique(self.cats, return_counts=True)
+            class_counts = dict(zip(u.tolist(), n.tolist()))
+        mean = np.mean(list(class_counts.values())) if class_counts else 1.0
+        self.class_w = {c: (n / mean) ** -self.prior if self.prior else 1.0 for c, n in class_counts.items()}
         return self
 
     def predict(self, cv_vecs, top=3, with_neighbors=0):
         """cv_vecs: (n, d). Trả list (mỗi CV) các dict {category, score} giảm dần;
         with_neighbors>0 -> kèm danh sách JD gần nhất làm bằng chứng."""
         Q = np.atleast_2d(np.asarray(cv_vecs, dtype=np.float32))
-        S = Q @ self.V.T
+        return self.predict_sims(Q @ self.V.T, top, with_neighbors)
+
+    def predict_sims(self, S, top=3, with_neighbors=0):
+        """Như predict nhưng nhận sẵn ma trận tương đồng CV x JD (vd. cosine embedding + tương đồng từ khóa)."""
+        S = np.atleast_2d(S)
         k = min(self.k, S.shape[1])
         out = []
         for s in S:
@@ -29,7 +48,7 @@ class IndustryKNN:
             w = np.clip(s[nn], 0, None) ** self.power
             score = {}
             for c, wi in zip(self.cats[nn], w):
-                score[c] = score.get(c, 0.0) + float(wi)
+                score[c] = score.get(c, 0.0) + float(wi) * self.class_w.get(c, 1.0)
             tot = sum(score.values()) or 1.0
             ranked = sorted(({"category": c, "score": round(v / tot, 4)} for c, v in score.items()),
                             key=lambda x: -x["score"])[:top]
