@@ -87,7 +87,12 @@ export function notificationText(n: { type: string; data: Record<string, unknown
     return `${d.rescheduled ? "Lịch phỏng vấn đã đổi" : "Bạn được mời phỏng vấn"} “${d.job_title ?? ""}”: ${fmtDateTime(String(d.at))} · ${d.location ?? ""}`
   if (n.type === "job_match") return `Việc làm mới phù hợp với CV của bạn (${Math.round(Number(d.score ?? 0) * 100)}%): “${d.job_title ?? ""}”`
   if (n.type === "interview_cancelled") return `Lịch phỏng vấn “${d.job_title ?? ""}” đã bị hủy`
-  if (n.type === "application_status") return `Hồ sơ “${d.job_title ?? ""}” chuyển sang: ${STATUS_LABEL[String(d.status)] ?? d.status}`
+  if (n.type === "application_status")
+    return `Hồ sơ “${d.job_title ?? ""}” chuyển sang: ${STATUS_LABEL[String(d.status)] ?? d.status}${d.auto ? " (sàng lọc sơ bộ tự động theo điểm phù hợp)" : ""}`
+  if (n.type === "offer_response") return `Ứng viên ${d.accepted ? "đã NHẬN" : "đã TỪ CHỐI"} lời mời nhận việc “${d.job_title ?? ""}”`
+  if (n.type === "interview_reminder")
+    return `Nhắc lịch: ${d.for === "recruiter" ? "phỏng vấn ứng viên cho" : "bạn có buổi phỏng vấn"} “${d.job_title ?? ""}” lúc ${fmtDateTime(String(d.at))} · ${d.location ?? ""}`
+  if (n.type === "job_closed") return `Tin “${d.job_title ?? ""}” đã tự đóng vì hết hạn nộp hồ sơ`
   return n.type
 }
 

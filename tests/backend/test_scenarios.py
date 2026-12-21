@@ -525,3 +525,59 @@ def test_tc34_job_market(w):
     after = c.get(f"/api/jobs/market?category={cat}").json()
     assert after["jobs"] == before["jobs"] + 1 and after["with_salary"] == before["with_salary"] + 1
     assert after["salary_by_category"] == [] and all(x["count"] <= after["jobs"] for x in after["top_skills"])
+
+
+def _upload_cv(c, h):
+    with open(CV_FILE, "rb") as f:
+        return c.post("/api/cvs", files={"file": ("cv.pdf", f, "application/pdf")}, headers=h).json()["id"]
+
+
+def test_tc35_offer_answer_and_bulk_status(w):
+    """TC35: ứng viên nhận lời / từ chối lời mời nhận việc (NTD được báo); NTD chuyển trạng thái nhiều hồ sơ cùng lúc
+    (chỉ hồ sơ của công ty mình)."""
+    c = w["c"]
+    jid = c.post("/api/jobs", json={**JOB, "title": "Tin TC35"}, headers=w["rec"]).json()["id"]
+    cv2 = _upload_cv(c, w["cand2"])
+    a1 = c.post("/api/applications", json={"job_id": jid, "cv_id": w["cv"]}, headers=w["cand"]).json()["id"]
+    a2 = c.post("/api/applications", json={"job_id": jid, "cv_id": cv2}, headers=w["cand2"]).json()["id"]
+    assert c.post(f"/api/applications/{a1}/offer", json={"accept": True}, headers=w["cand"]).status_code == 409  # chưa có lời mời
+    r = c.post("/api/applications/bulk-status", json={"ids": [a1, a2], "status": "offered"}, headers=w["rec"]).json()
+    assert r == {"updated": 2, "found": 2}
+    assert c.post("/api/applications/bulk-status", json={"ids": [a1], "status": "rejected"}, headers=w["rec2"]).json()["found"] == 0
+    assert c.post(f"/api/applications/{a1}/offer", json={"accept": True}, headers=w["cand2"]).status_code == 404
+    ok = c.post(f"/api/applications/{a1}/offer", json={"accept": True}, headers=w["cand"]).json()
+    no = c.post(f"/api/applications/{a2}/offer", json={"accept": False}, headers=w["cand2"]).json()
+    assert (ok["status"], ok["offer_response"]) == ("hired", "accepted") and (no["status"], no["offer_response"]) == ("rejected", "declined")
+    kinds = [n["type"] for n in c.get("/api/notifications", headers=w["rec"]).json()["items"]]
+    assert kinds.count("offer_response") >= 2
+
+
+def test_tc36_automation(w):
+    """TC36: tự động hóa — sàng lọc sơ bộ theo ngưỡng (chỉ chuyển "Đang xem xét", không tự loại), nhắc phỏng vấn trước 24 giờ
+    (một lần), đóng tin quá hạn nộp và chặn nộp hồ sơ."""
+    import asyncio
+    from datetime import date, datetime, timedelta, timezone
+
+    from app.services.automation import tick
+    c = w["c"]
+    # sàng lọc sơ bộ: ngưỡng 0.3 -> hồ sơ vừa nộp chuyển ngay "Đang xem xét"; ngưỡng 1.0 -> giữ "Đã nộp"
+    j_lo = c.post("/api/jobs", json={**JOB, "title": "Tin TC36 thấp", "auto_review_min": 0.3}, headers=w["rec"]).json()["id"]
+    j_hi = c.post("/api/jobs", json={**JOB, "title": "Tin TC36 cao", "auto_review_min": 1.0}, headers=w["rec"]).json()["id"]
+    assert c.post("/api/applications", json={"job_id": j_lo, "cv_id": w["cv"]}, headers=w["cand"]).json()["status"] == "reviewing"
+    assert c.post("/api/applications", json={"job_id": j_hi, "cv_id": w["cv"]}, headers=w["cand"]).json()["status"] == "submitted"
+    assert c.post("/api/jobs", json={**JOB, "auto_review_min": 0.1}, headers=w["rec"]).status_code == 422  # ngưỡng quá thấp
+    # nhắc lịch: phỏng vấn sau 3 giờ -> nhắc 1 lần cho cả ứng viên và NTD
+    app_id = next(a["id"] for a in c.get("/api/applications/mine", headers=w["cand"]).json() if a["job_id"] == j_hi)
+    at = (datetime.now(timezone.utc) + timedelta(hours=3)).isoformat()
+    assert c.put(f"/api/applications/{app_id}/interview", json={"at": at, "location": "Phòng 1"}, headers=w["rec"]).status_code == 200
+    ev = asyncio.run(tick())
+    rem = [e for e in ev if e[1] == "interview_reminder" and e[2]["application_id"] == app_id]
+    assert len(rem) == 2
+    assert not [e for e in asyncio.run(tick()) if e[1] == "interview_reminder" and e[2]["application_id"] == app_id]
+    # hết hạn nộp: tin tự đóng, NTD được báo; tin hết hạn không nhận hồ sơ
+    yesterday = (date.today() - timedelta(days=2)).isoformat()
+    j_old = c.post("/api/jobs", json={**JOB, "title": "Tin TC36 hết hạn", "deadline": yesterday}, headers=w["rec"]).json()["id"]
+    assert c.post("/api/applications", json={"job_id": j_old, "cv_id": w["cv"]}, headers=w["cand"]).status_code == 409
+    ev = asyncio.run(tick())
+    assert any(e[1] == "job_closed" and e[2]["job_id"] == j_old for e in ev)
+    assert c.get(f"/api/jobs/{j_old}").json()["is_open"] is False

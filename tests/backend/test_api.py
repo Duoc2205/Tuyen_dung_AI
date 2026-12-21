@@ -14,6 +14,7 @@ os.environ["DATABASE_URL"] = TEST_DB
 os.environ["UPLOAD_DIR"] = str(ROOT / "data" / "cache" / "test_uploads")
 os.environ["ADMIN_EMAIL"], os.environ["ADMIN_PASSWORD"] = "admin@example.com", "Admin@12345"
 os.environ["ANTHROPIC_API_KEY"] = ""  # không bao giờ gọi API thật trong test
+os.environ["AUTOMATION_INTERVAL"] = "0"  # test gọi trực tiếp automation.tick() để kiểm soát thời điểm
 sys.path.insert(0, str(ROOT / "backend"))
 
 sqlalchemy = pytest.importorskip("sqlalchemy")

@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -14,6 +14,7 @@ from ..models import CV, Application, AppStatus, Job, ParseStatus, Role, User
 from ..realtime import notify
 from ..schemas import ApplicationOut, ApplicationUpdate, ApplyIn, InterviewIn, JobOut
 from ..security import require
+from ..services.automation import auto_review, send, today_vn
 from ..services.scoring import score_application
 
 router = APIRouter(prefix="/api/applications", tags=["applications"])
@@ -24,6 +25,8 @@ async def apply(body: ApplyIn, user: User = Depends(require(Role.candidate)), db
     job = db.get(Job, body.job_id)
     if not job or not job.is_open:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Tin tuyển dụng không tồn tại hoặc đã đóng")
+    if job.deadline and job.deadline < today_vn():
+        raise HTTPException(status.HTTP_409_CONFLICT, "Tin đã hết hạn nộp hồ sơ")
     cv = db.get(CV, body.cv_id)
     if not cv or cv.owner_id != user.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Không tìm thấy CV")
@@ -34,10 +37,13 @@ async def apply(body: ApplyIn, user: User = Depends(require(Role.candidate)), db
     br = score_application(cv, job)
     app = Application(job_id=job.id, cv_id=cv.id, candidate_id=user.id, score=br["total"], score_breakdown=br)
     db.add(app)
+    db.flush()
+    events = auto_review(db, job)  # tin có bật sàng lọc sơ bộ -> hồ sơ đạt ngưỡng chuyển "Đang xem xét"
     db.commit()
     if job.created_by:
         await notify(job.created_by, "new_application",
                      {"job_id": job.id, "job_title": job.title, "application_id": app.id, "score": app.score})
+    await send(events)
     return app
 
 
@@ -200,6 +206,7 @@ async def schedule_interview(app_id: int, body: InterviewIn, user: User = Depend
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Thời gian phỏng vấn phải ở tương lai")
     rescheduled = app.interview_at is not None
     app.interview_at, app.interview_location, app.status = at, body.location.strip(), AppStatus.interview
+    app.interview_reminded_at = None  # dời lịch -> nhắc lại theo giờ mới
     db.commit()
     await notify(app.candidate_id, "interview_scheduled",
                  {"application_id": app.id, "job_id": job.id, "job_title": job.title, "at": at.isoformat(),
@@ -234,3 +241,46 @@ async def update_application(app_id: int, body: ApplicationUpdate, user: User = 
         await notify(app.candidate_id, "application_status",
                      {"application_id": app.id, "job_id": job.id, "job_title": job.title, "status": app.status.value})
     return app
+
+
+class OfferAnswer(BaseModel):
+    accept: bool
+
+
+@router.post("/{app_id}/offer", response_model=ApplicationOut)
+async def answer_offer(app_id: int, body: OfferAnswer, user: User = Depends(require(Role.candidate)), db: Session = Depends(get_db)):
+    """Ứng viên trả lời lời mời nhận việc: nhận lời -> "Đã tuyển"; từ chối -> hồ sơ kết thúc (ghi rõ do ứng viên từ chối).
+    Báo ngay cho nhà tuyển dụng. Đây là quyết định của ứng viên, hệ thống không tự làm thay."""
+    app = db.get(Application, app_id)
+    if not app or app.candidate_id != user.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Không tìm thấy hồ sơ ứng tuyển")
+    if app.status != AppStatus.offered:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Hồ sơ chưa có lời mời nhận việc")
+    app.status = AppStatus.hired if body.accept else AppStatus.rejected
+    app.offer_response = "accepted" if body.accept else "declined"
+    db.commit()
+    if app.job.created_by:
+        await notify(app.job.created_by, "offer_response", {"application_id": app.id, "job_id": app.job_id,
+                                                            "job_title": app.job.title, "accepted": body.accept})
+    return app
+
+
+class BulkStatus(BaseModel):
+    ids: list[int] = Field(min_length=1, max_length=500)
+    status: AppStatus
+
+
+@router.post("/bulk-status")
+async def bulk_status(body: BulkStatus, user: User = Depends(require(Role.recruiter)), db: Session = Depends(get_db)):
+    """Chuyển trạng thái nhiều hồ sơ cùng lúc (NTD chọn — vẫn là quyết định của người). Chỉ hồ sơ thuộc công ty mình;
+    mỗi ứng viên bị đổi trạng thái được báo như khi đổi từng hồ sơ."""
+    apps = db.scalars(select(Application).join(Job, Job.id == Application.job_id)
+                      .where(Application.id.in_(body.ids), Job.company_id == user.company_id)).all()
+    changed = [a for a in apps if a.status != body.status]
+    for a in changed:
+        a.status = body.status
+    db.commit()
+    for a in changed:
+        await notify(a.candidate_id, "application_status",
+                     {"application_id": a.id, "job_id": a.job_id, "job_title": a.job.title, "status": a.status.value})
+    return {"updated": len(changed), "found": len(apps)}

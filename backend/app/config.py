@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     job_alert_min_score: float = 0.6  # tin mới đạt điểm phù hợp (thuật toán) từ mức này -> báo cho ứng viên
     job_alert_max: int = 50           # tối đa số ứng viên được báo cho một tin
     embed_model: str = "intfloat/multilingual-e5-small"
+    automation_interval: int = 300   # giây giữa hai lượt tự động hóa (nhắc phỏng vấn, đóng tin quá hạn, sàng lọc sơ bộ); 0 = tắt
     warm_up: bool = True  # nạp sẵn mô hình khi khởi động (WARM_UP=false để tắt)
     embed_dim: int = 384
 

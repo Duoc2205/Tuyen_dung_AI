@@ -223,17 +223,27 @@ async def _alert_candidates(job_id: int):
         await notify(uid, "job_match", {"job_id": job_id, "job_title": title, "score": round(score, 4)})
 
 
-def _embed_job(job_id: int):
-    """Tính vector cho tin mới/sửa (chạy nền) để tin xuất hiện trong gợi ý việc làm; chấm lại hồ sơ của tin."""
+async def _embed_job(job_id: int):
+    """Tính vector cho tin mới/sửa (chạy nền) để tin xuất hiện trong gợi ý việc làm; chấm lại hồ sơ của tin,
+    rồi sàng lọc sơ bộ theo ngưỡng mới (nếu NTD bật) và báo cho ứng viên được chuyển trạng thái."""
+    from starlette.concurrency import run_in_threadpool
+
     from ..db import SessionLocal
+    from ..services.automation import auto_review, send
     from ..services.embedding import embed_jobs
     from ..services.scoring import rescore
-    with SessionLocal() as db:
-        job = db.get(Job, job_id)
-        if job:
+
+    def work():
+        with SessionLocal() as db:
+            job = db.get(Job, job_id)
+            if not job:
+                return []
             embed_jobs([job])
             rescore(db, job_id=job.id)  # tin đã sửa -> chấm lại hồ sơ đã nộp theo yêu cầu mới
+            events = auto_review(db, job)
             db.commit()
+            return events
+    await send(await run_in_threadpool(work))
 
 
 def _own_job(job_id: int, user: User, db: Session) -> Job:

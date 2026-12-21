@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   ArrowLeft, BriefcaseBusiness, CalendarClock, ChartColumn, CircleCheck, CircleX, Clock, Columns3, Download, EyeOff, Filter, Gauge, Inbox, Info, KanbanSquare,
-  Lightbulb, List, LoaderCircle, Mail, MapPin, Pencil, Plus, Search, ShieldCheck, TrendingUp, Trophy, UserRound, Users, Wallet,
+  Lightbulb, List, LoaderCircle, Mail, MapPin, Pencil, Plus, Search, ShieldCheck, TrendingUp, Trophy, UserRound, Users, Wallet, Zap,
 } from "lucide-react"
 import { useEffect, useState, type FormEvent } from "react"
 import { Link, useParams } from "react-router-dom"
@@ -26,7 +26,7 @@ import {
 import { cn } from "@/lib/utils"
 
 const EMPTY: JobInput = { title: "", category: null, description: "", requirements: "", skills: [], edu_min: "khong_yeu_cau",
-  exp_months: 0, location: "", salary_min: null, salary_max: null, is_open: true }
+  exp_months: 0, location: "", salary_min: null, salary_max: null, is_open: true, deadline: null, auto_review_min: null }
 
 function StatusSelect({ value, onChange, className }: { value: AppStatus; onChange: (s: AppStatus) => void; className?: string }) {
   return (
@@ -275,6 +275,8 @@ export function MyJobsPage() {
                           <span className="inline-flex items-center gap-1"><MapPin className="size-3" />{j.location ? titleCase(j.location) : "—"}</span>
                           <span className="inline-flex items-center gap-1"><Wallet className="size-3" />{salary(j.salary_min, j.salary_max)}</span>
                           <span className="inline-flex items-center gap-1"><Clock className="size-3" />Đăng {timeAgo(j.created_at)}</span>
+                          {j.deadline && <span className="inline-flex items-center gap-1"><CalendarClock className="size-3" />Hạn {new Date(j.deadline).toLocaleDateString("vi-VN")}</span>}
+                          {j.auto_review_min != null && <span className="inline-flex items-center gap-1 text-primary"><Zap className="size-3" />Tự sàng lọc ≥{pct(j.auto_review_min)}</span>}
                         </div>
                       </div>
                     </div>
@@ -349,6 +351,15 @@ function JobForm({ job, onClose }: { job: Job | "new" | null; onClose: () => voi
               <Input type="number" min={0} value={v.salary_min ?? ""} onChange={(e) => set("salary_min", num(e.target.value))} /></div>
             <div className="grid gap-1.5"><Label>Lương đến (triệu/tháng)</Label>
               <Input type="number" min={0} value={v.salary_max ?? ""} onChange={(e) => set("salary_max", num(e.target.value))} /></div>
+            <div className="grid gap-1.5"><Label htmlFor="job-deadline">Hạn nộp hồ sơ</Label>
+              <Input id="job-deadline" type="date" min={new Date().toISOString().slice(0, 10)} value={v.deadline ?? ""}
+                onChange={(e) => set("deadline", e.target.value || null)} />
+              <span className="text-xs text-muted-foreground">Quá hạn hệ thống tự đóng tin và báo cho bạn</span></div>
+            <div className="grid gap-1.5"><Label htmlFor="job-auto">Sàng lọc sơ bộ tự động (%)</Label>
+              <Input id="job-auto" type="number" min={30} max={100} placeholder="Để trống = tắt"
+                value={v.auto_review_min == null ? "" : Math.round(v.auto_review_min * 100)}
+                onChange={(e) => set("auto_review_min", e.target.value === "" ? null : Math.min(100, Math.max(30, Number(e.target.value))) / 100)} />
+              <span className="text-xs text-muted-foreground">Hồ sơ đạt từ mức này tự chuyển “Đang xem xét”; hệ thống không tự từ chối ai</span></div>
           </div>
           <div className="grid gap-1.5"><Label>Kỹ năng yêu cầu (cách nhau bởi dấu phẩy)</Label>
             <Input value={v.skills.join(", ")} onChange={(e) => set("skills", e.target.value.split(",").map((s) => s.trim()).filter(Boolean))} /></div>
@@ -378,7 +389,16 @@ export function ApplicantsPage() {
   const [filter, setFilter] = useState<string>("all")
   const [picked, setPicked] = useState<number[]>([])
   const [comparing, setComparing] = useState(false)
-  const toggle = (appId: number) => setPicked((p) => (p.includes(appId) ? p.filter((x) => x !== appId) : p.length < 3 ? [...p, appId] : p))
+  const toggle = (appId: number) => setPicked((p) => (p.includes(appId) ? p.filter((x) => x !== appId) : [...p, appId]))
+  const bulk = useMutation({
+    mutationFn: (s: AppStatus) => api.bulkStatus(picked, s),
+    onSuccess: (r, s) => {
+      toast.success(`Đã chuyển ${r.updated} hồ sơ sang “${STATUS_LABEL[s]}” · ứng viên được báo ngay`)
+      setPicked([])
+      qc.invalidateQueries({ queryKey: ["applicants", id] }); qc.invalidateQueries({ queryKey: ["recruiter-summary"] })
+    },
+    onError: (e) => toast.error(e.message),
+  })
   const job = useQuery({ queryKey: ["job", id], queryFn: () => api.job(id) })
   const apps = useQuery({ queryKey: ["applicants", id], queryFn: () => api.jobApplications(id) })
   const upd = useMutation({
@@ -427,15 +447,29 @@ export function ApplicantsPage() {
               )
             })}
           </div>
+          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <span>Chọn nhanh:</span>
+            <Button size="sm" variant="outline" className="h-7" onClick={() => setPicked(apps.data.filter((a) => filter === "all" || a.status === filter).map((a) => a.id))}>
+              Tất cả đang hiện</Button>
+            <Button size="sm" variant="outline" className="h-7" onClick={() => setPicked(apps.data.filter((a) => (filter === "all" || a.status === filter) && (a.score ?? 0) >= 0.7).map((a) => a.id))}>
+              Điểm từ 70%</Button>
+            <Button size="sm" variant="outline" className="h-7" onClick={() => setPicked(apps.data.filter((a) => a.status === "submitted").map((a) => a.id))}>
+              Hồ sơ mới (Đã nộp)</Button>
+          </div>
           <div className="grid gap-3">
             {apps.data.map((a, i) => (filter === "all" || a.status === filter) &&
-              <ApplicantRow key={a.id} a={a} rank={i + 1} onMove={move} selected={picked.includes(a.id)}
-                canSelect={picked.length < 3} onToggle={() => toggle(a.id)} />)}
+              <ApplicantRow key={a.id} a={a} rank={i + 1} onMove={move} selected={picked.includes(a.id)} onToggle={() => toggle(a.id)} />)}
           </div>
           {picked.length > 0 && (
             <div className="sticky bottom-4 z-10 mx-auto flex w-fit flex-wrap items-center gap-3 rounded-full border bg-background/95 px-4 py-2 shadow-lg backdrop-blur">
-              <span className="text-sm">Đã chọn <b>{picked.length}</b>/3 ứng viên</span>
-              <Button size="sm" disabled={picked.length < 2} onClick={() => setComparing(true)}><Columns3 />So sánh</Button>
+              <span className="text-sm">Đã chọn <b>{picked.length}</b> hồ sơ</span>
+              <Select items={STATUS_LABEL} value={null} onValueChange={(s) => s && bulk.mutate(s as AppStatus)}>
+                <SelectTrigger size="sm" className="h-8 w-48" aria-label="Chuyển trạng thái các hồ sơ đã chọn" disabled={bulk.isPending}>
+                  <SelectValue placeholder="Chuyển trạng thái…" /></SelectTrigger>
+                <SelectContent>{STATUS_ORDER.map((k) => <SelectItem key={k} value={k}>{STATUS_LABEL[k]}</SelectItem>)}</SelectContent>
+              </Select>
+              <Button size="sm" variant="outline" disabled={picked.length < 2 || picked.length > 3} onClick={() => setComparing(true)}
+                title="So sánh 2–3 hồ sơ"><Columns3 />So sánh</Button>
               <Button size="sm" variant="ghost" onClick={() => setPicked([])}>Bỏ chọn</Button>
             </div>
           )}
@@ -484,15 +518,15 @@ function JobSummary({ job, apps }: { job: Job; apps: Application[] }) {
 
 const MEDAL = ["bg-amber-400 text-amber-950", "bg-slate-300 text-slate-800", "bg-orange-300 text-orange-950"]
 
-function ApplicantRow({ a, rank, onMove, selected, canSelect, onToggle }: {
-  a: Application; rank: number; onMove: (id: number, s: AppStatus) => void; selected: boolean; canSelect: boolean; onToggle: () => void
+function ApplicantRow({ a, rank, onMove, selected, onToggle }: {
+  a: Application; rank: number; onMove: (id: number, s: AppStatus) => void; selected: boolean; onToggle: () => void
 }) {
   const b = a.score_breakdown
   return (
     <Card className={cn("transition-shadow hover:shadow-md", rank <= 3 && "border-amber-200/70", selected && "ring-2 ring-primary")}>
       <CardContent className="flex flex-wrap items-center gap-4">
-        <input type="checkbox" className="size-4 accent-primary" checked={selected} disabled={!selected && !canSelect} onChange={onToggle}
-          aria-label={`Chọn ứng viên #${a.id} để so sánh`} title={!selected && !canSelect ? "So sánh tối đa 3 ứng viên" : "Chọn để so sánh"} />
+        <input type="checkbox" className="size-4 accent-primary" checked={selected} onChange={onToggle}
+          aria-label={`Chọn ứng viên #${a.id}`} title="Chọn để so sánh hoặc chuyển trạng thái hàng loạt" />
         <span className={cn("grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold", MEDAL[rank - 1] ?? "bg-muted")}>
           {rank <= 3 ? <Trophy className="size-4" /> : `#${rank}`}
         </span>
@@ -502,6 +536,8 @@ function ApplicantRow({ a, rank, onMove, selected, canSelect, onToggle }: {
             <Link to={`/recruiter/applications/${a.id}`} className="font-medium hover:text-primary">#{rank} · Ứng viên ẩn danh #{a.id}</Link>
             <span className="text-xs text-muted-foreground">nộp {timeAgo(a.created_at)}</span>
             {a.interview_at && <Badge className="bg-violet-50 text-violet-700"><CalendarClock />{fmtDateTime(a.interview_at)}</Badge>}
+            {a.offer_response === "accepted" && <Badge className="bg-emerald-50 text-emerald-700"><CircleCheck />Ứng viên đã nhận lời</Badge>}
+            {a.offer_response === "declined" && <Badge className="bg-red-50 text-red-700"><CircleX />Ứng viên từ chối lời mời</Badge>}
           </div>
           {b && (
             <>
@@ -534,7 +570,9 @@ function Board({ apps, onMove }: { apps: Application[]; onMove: (id: number, s: 
   const [over, setOver] = useState<string | null>(null)
   const rank = new Map(apps.map((a, i) => [a.id, i + 1]))
   return (
-    <div className="grid grid-flow-col auto-cols-[minmax(220px,1fr)] gap-3 overflow-x-auto pb-2">
+    // 6 cột vừa màn laptop (>=150px/cột); màn nhỏ cuộn ngang. Mỗi thẻ có ô chọn trạng thái — không bắt buộc kéo thả
+    // (kéo thả không dùng được trên điện thoại và không với tới cột nằm ngoài màn hình)
+    <div className="grid grid-flow-col auto-cols-[minmax(150px,1fr)] gap-2 overflow-x-auto pb-2">
       {STATUS_ORDER.map((st) => {
         const col = apps.filter((a) => a.status === st)
         return (
@@ -547,12 +585,13 @@ function Board({ apps, onMove }: { apps: Application[]; onMove: (id: number, s: 
             </div>
             {col.map((a) => (
               <div key={a.id} draggable onDragStart={() => setDragId(a.id)}
-                className="grid cursor-grab gap-2 rounded-lg border bg-background p-3 shadow-xs transition-shadow hover:shadow-md active:cursor-grabbing">
-                <div className="flex items-center gap-2">
+                className="grid min-w-0 cursor-grab gap-2 rounded-lg border bg-background p-2.5 shadow-xs transition-shadow hover:shadow-md active:cursor-grabbing">
+                <div className="flex min-w-0 items-center gap-2">
                   <ScoreRing value={a.score} size={36} stroke={4} />
-                  <Link to={`/recruiter/applications/${a.id}`} className="text-sm font-medium hover:text-primary">#{rank.get(a.id)} · Ứng viên #{a.id}</Link>
+                  <Link to={`/recruiter/applications/${a.id}`} className="min-w-0 text-sm font-medium hover:text-primary">#{rank.get(a.id)} · Ứng viên #{a.id}</Link>
                 </div>
-                <div className="flex flex-wrap gap-1">{a.score_breakdown?.matched_skills.slice(0, 3).map((s) => <Badge key={s} variant="secondary">{s}</Badge>)}</div>
+                <div className="flex flex-wrap gap-1">{a.score_breakdown?.matched_skills.slice(0, 3).map((s) => <Badge key={s} variant="secondary" className="max-w-full truncate">{s}</Badge>)}</div>
+                <StatusSelect value={a.status} onChange={(s) => onMove(a.id, s)} className="h-8 w-full text-xs" />
               </div>
             ))}
             {col.length === 0 && <p className="px-1 py-4 text-center text-xs text-muted-foreground">Kéo thả hồ sơ vào đây</p>}

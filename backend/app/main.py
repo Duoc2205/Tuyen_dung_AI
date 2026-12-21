@@ -58,7 +58,15 @@ async def lifespan(_: FastAPI):
     if settings.warm_up:
         import threading
         threading.Thread(target=warm_up, daemon=True).start()
+    task = None
+    if settings.automation_interval > 0:
+        import asyncio
+
+        from .services.automation import loop
+        task = asyncio.create_task(loop(settings.automation_interval))
     yield
+    if task:
+        task.cancel()
 
 
 app = FastAPI(title="Hệ thống tuyển dụng thông minh", version="0.1.0", lifespan=lifespan)

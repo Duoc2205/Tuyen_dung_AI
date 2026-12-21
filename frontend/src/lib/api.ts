@@ -27,6 +27,8 @@ export interface Job {
   salary_min: number | null
   salary_max: number | null
   is_open: boolean
+  deadline: string | null          // hạn nộp (yyyy-mm-dd); quá hạn hệ thống tự đóng tin
+  auto_review_min: number | null   // sàng lọc sơ bộ: điểm >= mức này tự chuyển "Đang xem xét"
   source: string
   company_name: string | null
   created_at: string
@@ -139,6 +141,7 @@ export interface Application {
   note: string | null
   interview_at: string | null
   interview_location: string | null
+  offer_response: "accepted" | "declined" | null
   job_title: string | null
   company_name: string | null
   created_at: string
@@ -325,6 +328,10 @@ export const api = {
 
   apply: (job_id: number, cv_id: number) => request<Application>("/api/applications", { method: "POST", body: json({ job_id, cv_id }) }),
   myApplications: () => request<Application[]>("/api/applications/mine"),
+  answerOffer: (id: number, accept: boolean) =>
+    request<Application>(`/api/applications/${id}/offer`, { method: "POST", body: JSON.stringify({ accept }) }),
+  bulkStatus: (ids: number[], status: AppStatus) =>
+    request<{ updated: number; found: number }>("/api/applications/bulk-status", { method: "POST", body: JSON.stringify({ ids, status }) }),
   withdrawApplication: (id: number) => request<void>(`/api/applications/${id}`, { method: "DELETE" }),
   jobApplications: (jobId: number) => request<Application[]>(`/api/applications/job/${jobId}`),
   exportApplicants: (jobId: number) => download(`/api/applications/job/${jobId}/export`, `ung-vien-tin-${jobId}.csv`),

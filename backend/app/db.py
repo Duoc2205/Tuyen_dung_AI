@@ -26,6 +26,10 @@ def init_db():
         c.execute(text("ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS source VARCHAR(10)"))
         c.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS job_alerts BOOLEAN NOT NULL DEFAULT TRUE"))
         c.execute(text("ALTER TABLE applications ADD COLUMN IF NOT EXISTS interview_location VARCHAR(500)"))
+        c.execute(text("ALTER TABLE applications ADD COLUMN IF NOT EXISTS interview_reminded_at TIMESTAMPTZ"))
+        c.execute(text("ALTER TABLE applications ADD COLUMN IF NOT EXISTS offer_response VARCHAR(10)"))
+        c.execute(text("ALTER TABLE jobs ADD COLUMN IF NOT EXISTS deadline DATE"))
+        c.execute(text("ALTER TABLE jobs ADD COLUMN IF NOT EXISTS auto_review_min DOUBLE PRECISION"))
         # tìm việc theo từ khóa/địa điểm trên ~35 nghìn tin: không có chỉ mục trigram phải quét cả bảng (~0,45 s/lượt)
         for col in ("title", "requirements", "location"):
             c.execute(text(f"CREATE INDEX IF NOT EXISTS ix_jobs_{col}_trgm ON jobs USING gin ({col} gin_trgm_ops)"))

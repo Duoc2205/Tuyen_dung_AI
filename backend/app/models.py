@@ -1,9 +1,9 @@
 """Mô hình dữ liệu. Vector (pgvector) lưu embedding CV/JD để tìm kiếm ngữ nghĩa."""
 import enum
-from datetime import datetime
+from datetime import date, datetime
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import (JSON, Boolean, DateTime, Enum, Float, ForeignKey, Integer, String, Text,
+from sqlalchemy import (JSON, Boolean, Date, DateTime, Enum, Float, ForeignKey, Integer, String, Text,
                         UniqueConstraint, func)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -82,6 +82,8 @@ class Job(TimestampMixin, Base):
     salary_min: Mapped[float | None] = mapped_column(Float)  # triệu VND/tháng
     salary_max: Mapped[float | None] = mapped_column(Float)
     is_open: Mapped[bool] = mapped_column(Boolean, default=True, index=True)
+    deadline: Mapped[date | None] = mapped_column(Date)            # hạn nộp; quá hạn -> tự đóng tin (services/automation)
+    auto_review_min: Mapped[float | None] = mapped_column(Float)   # hồ sơ đạt điểm này tự chuyển "Đang xem xét" (không tự loại)
     source: Mapped[str] = mapped_column(String(20), default="user")  # user | vietjobs
     source_id: Mapped[str | None] = mapped_column(String(40), unique=True)  # jd_id VietJobs khi nạp sẵn
     embedding: Mapped[list[float] | None] = mapped_column(Vector(settings.embed_dim))
@@ -120,6 +122,8 @@ class Application(TimestampMixin, Base):
     note: Mapped[str | None] = mapped_column(Text)              # ghi chú của nhà tuyển dụng
     interview_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # lịch phỏng vấn (NTD hẹn)
     interview_location: Mapped[str | None] = mapped_column(String(500))             # địa chỉ hoặc link họp trực tuyến
+    interview_reminded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # đã nhắc lịch trước 24 giờ
+    offer_response: Mapped[str | None] = mapped_column(String(10))  # ứng viên trả lời lời mời nhận việc: accepted | declined
     job: Mapped[Job] = relationship(lazy="joined")
 
     @property

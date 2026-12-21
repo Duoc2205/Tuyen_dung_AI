@@ -167,7 +167,10 @@ function AccountMenu() {
 function notificationLink(n: Notification) {
   if (n.type === "cv_parsed") return "/cvs"
   if (n.type === "new_application") return `/recruiter/applications/${n.data.application_id}`
+  if (n.type === "interview_reminder" && n.data.for === "recruiter") return `/recruiter/applications/${n.data.application_id}`
   if (n.type === "application_status" || n.type.startsWith("interview")) return "/applications"
+  if (n.type === "offer_response") return `/recruiter/applications/${n.data.application_id}`
+  if (n.type === "job_closed") return "/recruiter/jobs"
   if (n.type === "job_match") return `/jobs/${n.data.job_id}`
   if (n.type === "application_withdrawn") return `/recruiter/jobs/${n.data.job_id}`
   return "/"

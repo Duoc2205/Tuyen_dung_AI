@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   ArrowLeft, ArrowRight, Bookmark, Bot, BriefcaseBusiness, CalendarClock, CalendarDays, Check, Circle, CircleCheck, CircleX, Clock, FileImage, FileText, FileUp,
   FolderOpen, GraduationCap, Layers, Lightbulb, ListChecks, LoaderCircle, MapPin, ScanSearch, Search, Send, ShieldCheck, SlidersHorizontal,
-  Sparkles, Target, Trash2, TrendingUp, Undo2, Wallet, X, type LucideIcon,
+  PartyPopper, Sparkles, Target, Trash2, TrendingUp, Undo2, Wallet, X, type LucideIcon,
 } from "lucide-react"
 import { useEffect, useRef, useState, type DragEvent } from "react"
 import { openChat } from "@/components/ChatWidget"
@@ -553,6 +553,8 @@ export function JobDetailPage() {
                 <Badge variant="outline" className="gap-1"><CatIcon className="size-3" />{categoryName(j.category)}</Badge>
                 {j.is_open ? <Badge className="bg-emerald-50 text-emerald-700">Đang tuyển</Badge> : <Badge variant="destructive">Đã đóng</Badge>}
                 <span className="text-xs text-muted-foreground">Đăng {timeAgo(j.created_at)}</span>
+                {j.deadline && <span className="flex items-center gap-1 text-xs text-muted-foreground"><CalendarClock className="size-3.5" />
+                  Hạn nộp {new Date(j.deadline).toLocaleDateString("vi-VN")}</span>}
               </div>
               {user?.role === "candidate" && (
                 <div className="flex flex-wrap items-center gap-2">
@@ -917,6 +919,14 @@ export function ApplicationsPage() {
     onSuccess: () => { toast.success("Đã rút hồ sơ"); qc.invalidateQueries({ queryKey: ["applications"] }) },
     onError: (e) => toast.error(e.message),
   })
+  const answer = useMutation({
+    mutationFn: ({ id, accept }: { id: number; accept: boolean }) => api.answerOffer(id, accept),
+    onSuccess: (_, v) => {
+      toast.success(v.accept ? "Đã nhận lời mời nhận việc · nhà tuyển dụng đã được báo" : "Đã từ chối lời mời · nhà tuyển dụng đã được báo")
+      qc.invalidateQueries({ queryKey: ["applications"] })
+    },
+    onError: (e) => toast.error(e.message),
+  })
   const f = APP_FILTERS.find((x) => x.key === filter)!
   const list = (apps.data ?? []).filter((a) => f.match(a.status))
   return (
@@ -962,6 +972,21 @@ export function ApplicationsPage() {
                     </div>
                   </div>
                   <StatusStepper status={a.status} />
+                  {a.status === "offered" && (
+                    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
+                      <span className="flex min-w-0 flex-1 items-center gap-1.5 font-medium"><PartyPopper className="size-4 shrink-0" />
+                        Bạn nhận được lời mời nhận việc. Hãy trả lời để nhà tuyển dụng biết.</span>
+                      <ConfirmButton title="Nhận lời mời nhận việc?" confirmLabel="Nhận lời" busy={answer.isPending}
+                        description={<>Hồ sơ “{a.job_title}” sẽ chuyển sang “Đã tuyển” và nhà tuyển dụng được báo ngay.</>}
+                        onConfirm={() => answer.mutate({ id: a.id, accept: true })}
+                        trigger={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700"><CircleCheck />Nhận lời</Button>} />
+                      <ConfirmButton title="Từ chối lời mời nhận việc?" confirmLabel="Từ chối lời mời" busy={answer.isPending}
+                        description={<>Hồ sơ “{a.job_title}” sẽ kết thúc; nhà tuyển dụng thấy bạn đã từ chối lời mời.</>}
+                        onConfirm={() => answer.mutate({ id: a.id, accept: false })}
+                        trigger={<Button size="sm" variant="outline"><CircleX />Từ chối</Button>} />
+                    </div>
+                  )}
+                  {a.offer_response === "declined" && <p className="text-sm text-muted-foreground">Bạn đã từ chối lời mời nhận việc này.</p>}
                   {a.interview_at && a.status === "interview" && (
                     <div className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-lg border border-violet-200 bg-violet-50 p-3 text-sm text-violet-900">
                       <span className="flex items-center gap-1.5 font-medium"><CalendarClock className="size-4" />{fmtDateTime(a.interview_at)}</span>

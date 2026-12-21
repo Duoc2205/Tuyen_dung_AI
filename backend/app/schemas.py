@@ -1,5 +1,5 @@
 """Schema vào/ra của API (Pydantic v2)."""
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
@@ -54,6 +54,8 @@ class JobIn(BaseModel):
     salary_min: float | None = Field(None, ge=0)
     salary_max: float | None = Field(None, ge=0)
     is_open: bool = True
+    deadline: date | None = None                           # hạn nộp hồ sơ (quá hạn tự đóng tin)
+    auto_review_min: float | None = Field(None, ge=0.3, le=1)  # tự chuyển "Đang xem xét" khi điểm >= mức này
 
 
 class JobOut(ORM):
@@ -70,6 +72,8 @@ class JobOut(ORM):
     salary_min: float | None
     salary_max: float | None
     is_open: bool
+    deadline: date | None = None
+    auto_review_min: float | None = None
     source: str
     company_name: str | None = None
     created_at: datetime
@@ -109,6 +113,7 @@ class ApplicationOut(ORM):
     note: str | None
     interview_at: datetime | None = None
     interview_location: str | None = None
+    offer_response: str | None = None
     job_title: str | None = None
     company_name: str | None = None
     created_at: datetime
