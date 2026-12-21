@@ -76,6 +76,8 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build  #
 .venv/Scripts/python.exe -X utf8 backend/scripts/seed_demo.py --base http://localhost   # dữ liệu demo bảo vệ (docs/demo.md); tạo lại: cleanup_test_data.py --demo --apply
 .venv/Scripts/python.exe -X utf8 scripts/docs/make_diagrams.py         # sơ đồ draw.io chương 3 -> docs/diagrams/*.drawio
 cd frontend && node scripts/render-diagrams.mjs                       # xuất PNG -> docs/diagrams/png/
+.venv/Scripts/python.exe -X utf8 scripts/eval/make_tables.py          # bảng số liệu chương 4 từ reports/*.json -> reports/tables.md (chạy lại sau mỗi thực nghiệm)
+cd frontend && DEMO_PASSWORD=<mật khẩu seed_demo> node scripts/screenshots.mjs   # 21 ảnh giao diện từ dữ liệu demo -> docs/screenshots/ (che tài khoản ngoài demo)
 ```
 Máy dev: Windows, GPU RTX 3050 4GB nhưng driver cũ → torch đang chạy CPU. Lệnh dài (mã hóa embedding) chạy nền.
 
@@ -86,7 +88,8 @@ Báo cáo 5 chương: 1 Tổng quan · 2 Cơ sở lý thuyết · 3 Phân tích 
 ## Quy ước
 - Docstring, comment, tài liệu viết **tiếng Việt**; tên biến/hàm tiếng Anh.
 - Split train/val/test cố định (seed 42); không fit gì trên test. Nhãn 0–3. Các nhóm chống rò rỉ: `desc_group_id` (JD), `person_group` (CV thật); JD test gần trùng train có cờ `near_dup_train`.
-- Số liệu đưa vào báo cáo phải sinh từ script trong `scripts/eval/` và lưu ở `reports/`, không ghi tay.
+- Số liệu đưa vào báo cáo phải sinh từ script trong `scripts/eval/` và lưu ở `reports/`, không ghi tay; bảng tổng hợp lấy từ `reports/tables.md` (`make_tables.py`).
+- Ảnh đưa lên repo (công khai) không được có tài khoản/email thật của người dùng — chỉ dữ liệu demo hư cấu.
 - Nhãn hiện có (`label_source = llm_annotation`) do AI gán — khi viết báo cáo phải nói rõ và có phần người kiểm tra lại.
 - Nhãn do AI chấm thì báo cáo ghi rõ nguồn (`label_source`), không trình bày như người chấm. `review_sheet.csv` (100 cặp CV–JD) là nhãn người.
 - Test gọi LLM thì thay `services.llm.complete`/`complete_json` bằng hàm giả; không gọi API thật trong pytest.

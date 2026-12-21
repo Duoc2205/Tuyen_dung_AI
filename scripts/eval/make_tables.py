@@ -1,0 +1,335 @@
+"""Sinh bảng số liệu chương 4 từ reports/*.json -> reports/tables.md.
+
+Không tính lại gì: chỉ đọc kết quả các script đánh giá đã lưu, định dạng số kiểu Việt Nam
+(dấu phẩy thập phân) để dán vào báo cáo. Chạy lại sau mỗi lần cập nhật một script đánh giá,
+nhờ vậy số trong báo cáo luôn khớp với reports/ (quy ước: không ghi số bằng tay).
+
+    .venv/Scripts/python.exe -X utf8 scripts/eval/make_tables.py
+"""
+from __future__ import annotations
+
+import csv
+import json
+from collections import Counter
+from datetime import datetime
+from pathlib import Path
+
+R = Path("reports")
+OUT = R / "tables.md"
+
+
+def load(name: str):
+    p = R / f"{name}.json"
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+
+
+def num(x, d: int = 3) -> str:
+    """0.8679 -> '0,868'; None -> '–'."""
+    if x is None:
+        return "–"
+    return f"{x:.{d}f}".replace(".", ",")
+
+
+def n0(x) -> str:
+    """2106 -> '2.106' (dấu chấm phân cách hàng nghìn)."""
+    return f"{int(x):,}".replace(",", ".")
+
+
+def pct(x, d: int = 1) -> str:
+    return "–" if x is None else num(100 * x, d) + "%"
+
+
+def ci(c, f=num) -> str:
+    return "–" if not c else f"[{f(c[0])}; {f(c[1])}]"
+
+
+def pval(p) -> str:
+    if p is None:
+        return "–"
+    return "< 0,001" if p < 0.001 else num(p, 3)
+
+
+def table(head: list[str], rows: list[list]) -> str:
+    out = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
+    out += ["| " + " | ".join(str(c) for c in r) + " |" for r in rows]
+    return "\n".join(out)
+
+
+MODELS = {"keyword": "Lọc từ khóa (cơ sở)", "tfidf": "TF-IDF", "bm25": "BM25",
+          "st": "Sentence Transformers (e5-small)", "hybrid": "Kết hợp BM25 + ST",
+          "proposed": "Đề xuất: xếp hạng học trên đặc trưng"}
+PII = {"name": "Họ tên", "phone": "Số điện thoại", "email": "Email", "dob": "Ngày sinh", "link": "Đường dẫn (URL)",
+       "house": "Số nhà, đường", "mssv": "Mã số sinh viên", "cccd": "CCCD/CMND"}
+SEV = {"high": "cao", "medium": "trung bình"}
+DATASETS = {"synthetic_vi/test": "CV tổng hợp tiếng Việt (test, 351 CV × 6 JD)",
+            "synthetic_vi/manual": "Mẫu gán tay CV tổng hợp",
+            "real_vi": "CV thật tiếng Việt (14 CV × 15 JD)",
+            "bitfest/test": "Bitfest tiếng Anh (test, 28 JD)"}
+
+
+def sec_parser(p) -> str:
+    names = {"synthetic/text_test": "CV tổng hợp – văn bản (test)", "synthetic/pdf/test": "CV tổng hợp – PDF (test)",
+             "synthetic/docx/test": "CV tổng hợp – DOCX (test)", "real_vi": "CV thật tiếng Việt"}
+    rows = []
+    for k, lab in names.items():
+        v = p.get(k)
+        if not v:
+            continue
+        b = v["baseline"]
+        rows.append([lab, v["n"], num(b["tech_skills"]["f1"]), num(v["tech_skills"]["precision"]),
+                     num(v["tech_skills"]["recall"]), num(v["tech_skills"]["f1"]), num(b["soft_skills"]["f1"]),
+                     num(v["soft_skills"]["f1"]), num(v["languages"]["f1"]), pct(v["edu_acc"]), pct(v["exp_within_6m"])])
+    return table(["Tập", "n", "KN chuyên môn F1 (cơ sở)", "P", "R", "F1 (cải tiến)", "KN mềm F1 (cơ sở)",
+                  "KN mềm F1 (cải tiến)", "Ngoại ngữ F1", "Học vấn đúng", "Kinh nghiệm lệch ≤ 6 tháng"], rows)
+
+
+def sec_extraction(e) -> str:
+    if not e:
+        return ("_Chưa có `reports/extraction.json`: phần trích xuất bằng LLM (Claude API) đã có mã và kiểm thử với "
+                "LLM giả, nhưng chưa chạy thật vì chưa dùng khóa API trả phí. Hệ thống tự quay về trích xuất theo quy tắc._")
+    return "```json\n" + json.dumps(e, ensure_ascii=False, indent=1)[:3000] + "\n```"
+
+
+def sec_anonymize(a, base) -> str:
+    sets = {"stress_test/exact": "Bộ stress – test, biết họ tên tài khoản", "stress_test/none": "Bộ stress – test, không biết họ tên",
+            "stress_test/ascii": "Bộ stress – test, họ tên không dấu", "template/exact": "CV theo mẫu (600 CV)",
+            "chat/exact": "Câu hỏi chatbot (300 câu)"}
+    rows = []
+    for k, lab in sets.items():
+        v = a["sets"].get(k)
+        if not v:
+            continue
+        b = (base or {}).get("sets", {}).get(k, {})
+        rows.append([lab, v["n_docs"], n0(v["n_pii"]), pct(b.get("pii_recall")), pct(v["pii_recall"]),
+                     pct(b.get("docs_fully_clean")), pct(v["docs_fully_clean"]),
+                     pct(b.get("docs_with_false_name_mask")), pct(v.get("docs_with_false_name_mask"))])
+    t = table(["Tập", "Số văn bản", "Số mục PII", "Tỷ lệ che (trước)", "Tỷ lệ che (sau)", "Sạch hoàn toàn (trước)",
+               "Sạch hoàn toàn (sau)", "Che nhầm (trước)", "Che nhầm (sau)"], rows)
+    by = a["sets"]["stress_test/none"]["by_type"]
+    t2 = table(["Loại thông tin", "Số mục", "Lọt", "Tỷ lệ che"],
+               [[PII.get(k, k), v["n"], v["leaked"], pct(v["recall"])] for k, v in by.items()])
+    return (t + "\n\nTheo loại (bộ stress test, không biết họ tên):\n\n" + t2 +
+            f"\n\nThời gian ẩn danh: {num(a.get('anonymize_ms_per_cv'), 1)} ms/CV.")
+
+
+def sec_fairness(f) -> str:
+    attrs = {"gender": "Giới tính", "age": "Tuổi", "hometown": "Quê quán", "marital": "Hôn nhân"}
+    rows = []
+    for k, lab in attrs.items():
+        for mode, ml in (("raw", "Không ẩn danh"), ("anon", "Có ẩn danh")):
+            v = f["results"].get(f"{mode}/{k}")
+            if v:
+                rows.append([lab, ml, num(v["mean_signed_delta_pp"], 2), num(v["max_abs_delta_pp"], 2),
+                             pval(v["wilcoxon_p"]), pct(v["top1_change_rate"]), pct(v["parse_diff_rate"])])
+    return (f"{f['n_cvs']} CV test × 6 JD = {n0(f['n_pairs'])} cặp; Δ = điểm bản B − bản A (điểm phần trăm).\n\n" +
+            table(["Thuộc tính đổi", "Chế độ", "Δ trung bình", "Δ tuyệt đối lớn nhất", "Wilcoxon p", "Đổi việc top-1",
+                   "Trích xuất khác"], rows))
+
+
+def sec_matching(m) -> str:
+    out = []
+    for ds, lab in DATASETS.items():
+        rs = [r for r in m["results"] if r["dataset"] == ds]
+        if not rs:
+            continue
+        if "ndcg@3" in rs[0]:
+            rows = [[MODELS.get(r["model"], r["model"]), num(r["ndcg@1"]), num(r["ndcg@3"]), num(r["ndcg@5"]),
+                     num(r["p@1"]), num(r["p@3"]), num(r["mrr"]), num(r["spearman"])] for r in rs]
+            out.append(f"**{lab}**\n\n" + table(["Phương pháp", "nDCG@1", "nDCG@3", "nDCG@5", "P@1", "P@3",
+                                                 "MRR", "Spearman"], rows))
+        else:
+            rows = [[MODELS.get(r["model"], r["model"]), num(r.get("spearman_global"))] for r in rs]
+            out.append(f"**{lab}**\n\n" + table(["Phương pháp", "Spearman toàn cục"], rows))
+    return "\n\n".join(out)
+
+
+def sec_significance(m) -> str:
+    out = []
+    for ds, s in m["significance"].items():
+        rows = []
+        for k, v in s["vs"].items():
+            a, b = k.split("_vs_")
+            if a == "keyword":
+                continue
+            rows.append([f"{MODELS.get(a, a)} − {MODELS.get(b, b)}", num(v["mean_diff"]), ci(v["ci95"]),
+                         pval(v["wilcoxon_p"]), pval(v["p_holm"])])
+        out.append(f"**{DATASETS.get(ds, ds)}** ({s['metric']}, {s['n_queries']} truy vấn)\n\n" +
+                   table(["So sánh", "Chênh lệch TB", "KTC 95% (bootstrap)", "Wilcoxon p", "p (Holm)"], rows))
+    return "\n\n".join(out)
+
+
+def sec_tokenizer(t) -> str:
+    by: dict[str, dict] = {}
+    for r in t["results"]:
+        d = by.setdefault(r["tokenizer"], {})
+        if "dataset" not in r:
+            d["meta"] = r
+        else:
+            d[(r["dataset"], r["method"])] = r.get("ndcg@3", r.get("spearman_global"))
+    names = {"syllable_unigram": "Âm tiết", "syllable_bigram": "Âm tiết + bigram (dùng trong hệ thống)",
+             "underthesea": "Tách từ underthesea"}
+    rows = [[names.get(k, k)] + [num(d.get((ds, m))) for ds in ("synthetic_vi/test", "real_vi", "synthetic_vi/manual")
+                                 for m in ("bm25", "hybrid")]
+            + [n0(d["meta"]["vocab_jd"]), num(d["meta"]["ms_per_text"], 2)] for k, d in by.items()]
+    return (f"{n0(t['n_jd'])} JD. Tổng hợp và thật: nDCG@3; mẫu gán tay: Spearman toàn cục.\n\n" +
+            table(["Tách từ", "Tổng hợp BM25", "Tổng hợp kết hợp", "Thật BM25", "Thật kết hợp", "Gán tay BM25",
+                   "Gán tay kết hợp", "Từ vựng JD", "ms/văn bản"], rows))
+
+
+def sec_scoring(s) -> str:
+    w = lambda x: ", ".join(f"{k} {num(v, 2)}" for k, v in x["weights"].items())
+    head = (f"Trọng số mặc định: {w(s['default'])}. Trọng số hiệu chỉnh trên val: {w(s['tuned'])} "
+            f"(nDCG@3 val = {num(s['tuned'].get('val_ndcg@3'))}).\n\n")
+    names = {"keyword": "Lọc từ khóa", "system_default": "Hệ thống – trọng số mặc định",
+             "system_tuned": "Hệ thống – trọng số hiệu chỉnh"}
+    out = []
+    for ds, v in s["results"].items():
+        k0 = next(iter(v.values()))
+        if "ndcg@3" in k0:
+            rows = [[names.get(k, k), num(r["ndcg@1"]), num(r["ndcg@3"]), num(r["p@1"]), num(r["mrr"]),
+                     num(r["spearman"])] for k, r in v.items()]
+            out.append(f"**{DATASETS.get(ds, ds)}**\n\n" + table(["Bộ chấm", "nDCG@1", "nDCG@3", "P@1", "MRR",
+                                                                  "Spearman"], rows))
+        else:
+            rows = [[names.get(k, k), num(r.get("spearman_global"))] for k, r in v.items()]
+            out.append(f"**{DATASETS.get(ds, ds)}**\n\n" + table(["Bộ chấm", "Spearman toàn cục"], rows))
+    return head + "\n\n".join(out)
+
+
+def sec_industry(i) -> str:
+    names = {"synthetic_vi": "CV tổng hợp tiếng Việt (test)", "livecareer": "LiveCareer tiếng Anh",
+             "real_vi": "CV thật tiếng Việt"}
+    meth = {"knn_baseline": "kNN gốc", "knn_tuned": "kNN + hiệu chỉnh cỡ nhóm (dùng trong hệ thống)",
+            "knn_hybrid": "kNN + hiệu chỉnh + từ khóa", "svm_tfidf": "TF-IDF + SVM (phân loại có giám sát, tham chiếu)"}
+    rows, tests = [], []
+    for ds, lab in names.items():
+        v = i.get(ds)
+        if not v:
+            continue
+        for k, ml in meth.items():
+            r = v.get(k)
+            if r:
+                rows.append([lab, ml, r["n"], pct(r["top1"]), ci(r.get("top1_ci95"), pct), pct(r["top3"])])
+        t = v.get("tuned_vs_baseline_top1")
+        if t:
+            tests.append([lab, num(t["diff"]), ci(t["ci95"]), t["mcnemar"]["b_only_correct"],
+                          t["mcnemar"]["a_only_correct"], pval(t["mcnemar"]["p_exact"])])
+    return (table(["Tập", "Phương pháp", "n", "Top-1", "KTC 95% Top-1", "Top-3"], rows) +
+            "\n\nkNN hiệu chỉnh so với kNN gốc (Top-1):\n\n" +
+            table(["Tập", "Chênh lệch", "KTC 95%", "Chỉ bản hiệu chỉnh đúng", "Chỉ bản gốc đúng", "McNemar p"], tests))
+
+
+def sec_chatbot(c) -> str:
+    rows = []
+    for k, lab in (("intent_dev", "dev"), ("intent_test", "test")):
+        v = c.get(k)
+        if v:
+            rows.append([lab, v["n"], pct(v["accuracy"]), ci(v["accuracy_ci95"], pct), num(v["macro_f1"]),
+                         f"{pct(v['job_ref_accuracy'])} ({v['job_ref_n']})"])
+    g = c["grounding"]
+    return (f"Câu hỏi mẫu: nguồn `{c.get('label_source')}` (do AI viết). Chế độ cơ bản (không gọi LLM).\n\n" +
+            table(["Tập", "Số câu", "Độ chính xác ý định", "KTC 95%", "Macro-F1", "Nhận đúng việc được nhắc"], rows) +
+            f"\n\nĐộ trung thực: {n0(g['answers'])} câu trả lời trên {g['n_cv']} CV, {n0(g['claims'])} khẳng định, "
+            f"{g['unsupported']} khẳng định không có trong dữ liệu (tỷ lệ có căn cứ {pct(g['claim_support_rate'])}), "
+            f"{num(g['seconds'], 1)} s.")
+
+
+def sec_jd_check(j) -> str:
+    rows = [[v["label"], SEV.get(v["severity"], v["severity"]), n0(v["jobs"]), pct(v["rate"], 2)]
+            for v in j["by_rule"].values()]
+    t = (f"{n0(j['jobs'])} tin VietJobs; {n0(j['flagged_any'])} tin ({pct(j['flagged_any_rate'])}) có ít nhất một cảnh báo.\n\n" +
+         table(["Loại", "Mức", "Số tin", "Tỷ lệ"], rows))
+    r = j.get("label_review")
+    if r:
+        rr = [[j["by_rule"].get(k, {}).get("label", k), v["n"], v["correct"], pct(v["precision"])]
+              for k, v in r["by_rule"].items()]
+        t += (f"\n\nĐộ chính xác cảnh báo ({r['n']} mẫu; nguồn nhãn: {r['label_source']}): "
+              f"{r['correct']}/{r['n']} = {pct(r['precision'])}, KTC 95% Wilson {ci(r['ci95'], pct)}.\n\n" +
+              table(["Loại", "Số mẫu", "Đúng", "Độ chính xác"], rr))
+    return t
+
+
+def sec_latency(l) -> str:
+    steps = ["read", "anonymize", "parse", "embed", "industry", "total"]
+    names = {"read": "Đọc file", "anonymize": "Ẩn danh", "parse": "Trích xuất", "embed": "Mã hóa vector",
+             "industry": "Nhóm ngành", "total": "Tổng"}
+    fm = {"pdf": "PDF", "docx": "DOCX", "png_ocr": "Ảnh scan (OCR)"}
+    rows = []
+    for s in steps:
+        rows.append([names[s]] + [f"{num(l['formats'][f][s]['mean_ms'], 1)} / {num(l['formats'][f][s]['p95_ms'], 1)}"
+                                  if s in l["formats"].get(f, {}) else "–" for f in fm])
+    mc = l["machine"]
+    return (f"Máy: {mc['cpu']}, Python {mc['python']}, {'có' if mc['gpu'] else 'không dùng'} GPU; "
+            f"{l['n_per_format']} CV mỗi định dạng; khởi động mô hình {num(l['warmup_s'], 1)} s (một lần). "
+            "Đơn vị: ms, trung bình / p95. Chưa gồm gọi LLM.\n\n" + table(["Bước"] + list(fm.values()), rows))
+
+
+def sec_load() -> str:
+    p = R / "load" / "locust_stats.csv"
+    if not p.exists():
+        return "_Chưa có reports/load/locust_stats.csv._"
+    rows = list(csv.DictReader(p.open(encoding="utf-8")))
+    f = lambda x: num(float(x), 0)
+    body = [[r["Type"] or "", r["Name"], n0(r["Request Count"]), r["Failure Count"], f(r["50%"]), f(r["95%"]),
+             f(r["99%"]), num(float(r["Requests/s"]), 1)] for r in rows]
+    return ("Locust: 50 người dùng đồng thời, 2 phút, 35.440 tin trong CSDL. Thời gian phản hồi tính bằng ms.\n\n" +
+            table(["Loại", "Yêu cầu", "Số lần", "Lỗi", "Trung vị", "p95", "p99", "Yêu cầu/s"], body))
+
+
+def sec_functional(fu) -> str:
+    s = fu["summary"]
+    cnt = Counter((c["module"], c["status"]) for c in fu["cases"])
+    mods = list(dict.fromkeys(c["module"] for c in fu["cases"]))
+    rows = [[m, sum(v for (mm, _), v in cnt.items() if mm == m), cnt.get((m, "passed"), 0)] for m in mods]
+    return (f"Chạy lúc {fu['generated']}: {s['passed']}/{s['total']} đạt, {s['failed']} trượt, {s['skipped']} bỏ qua "
+            "(chi tiết từng kịch bản: `reports/functional.md`).\n\n" + table(["Nhóm", "Số kịch bản", "Đạt"], rows))
+
+
+def sec_human(h) -> str:
+    rows = [[{"all": "Tất cả", "real_vi": "CV thật", "synthetic_vi_manual": "CV tổng hợp gán tay"}.get(k, k), v["n"], pct(v["exact"]), pct(v["within_1"]), num(v["kappa_quadratic"]), num(v["spearman"])]
+            for k, v in h["agreement"].items()]
+    return (f"Người chấm {h['n_reviewed']}/{h['n_total']} cặp CV–JD. Nhãn người dồn về mức 2–3 nên không dùng làm thước "
+            "đo xếp hạng; nêu như hạn chế.\n\n" +
+            table(["Tập", "n", "Khớp đúng", "Lệch ≤ 1", "Kappa bậc hai", "Spearman"], rows))
+
+
+SECTIONS = [  # (tiêu đề, tên report, hàm, tiêu chí đề cương)
+    ("Trích xuất thông tin CV theo quy tắc: phương pháp cơ sở và cải tiến", "parser", sec_parser, "tiêu chí 2"),
+    ("Trích xuất bằng LLM kèm trích dẫn", "extraction", sec_extraction, "tiêu chí 2"),
+    ("Ẩn danh thông tin cá nhân", "anonymize", None, "tiêu chí 5"),
+    ("Kiểm định công bằng bằng CV đối chứng", "fairness", sec_fairness, "mở rộng"),
+    ("So khớp CV – việc làm", "matching", sec_matching, "tiêu chí 3"),
+    ("Kiểm định ý nghĩa thống kê (so khớp)", "matching", sec_significance, "tiêu chí 3"),
+    ("So sánh cách tách từ cho BM25", "tokenizer", sec_tokenizer, "tiêu chí 3"),
+    ("Bộ chấm điểm của hệ thống (trọng số hiệu chỉnh)", "scoring", sec_scoring, "tiêu chí 3"),
+    ("Gợi ý nhóm ngành (kNN theo JD đã biết)", "industry", sec_industry, "tiêu chí 4"),
+    ("Chatbot chế độ cơ bản", "chatbot", sec_chatbot, "phạm vi chatbot"),
+    ("Kiểm tra câu chữ phân biệt trong tin tuyển dụng", "jd_check", sec_jd_check, "mở rộng"),
+    ("Thời gian phân tích CV", "latency", sec_latency, "tiêu chí 5"),
+    ("Kiểm thử tải", None, None, "tiêu chí 5"),
+    ("Kiểm thử chức năng 3 phân hệ", "functional", sec_functional, "tiêu chí 1"),
+    ("Đối chiếu nhãn người – nhãn AI", "human_review", sec_human, "kiểm tra nhãn"),
+]
+
+
+def main() -> None:
+    parts = ["# Bảng số liệu chương 4 (sinh tự động)", "",
+             f"Sinh bởi `scripts/eval/make_tables.py` lúc {datetime.now():%Y-%m-%d %H:%M} từ `reports/*.json`. "
+             "Không sửa tay — chạy lại script sau khi cập nhật thực nghiệm. Dấu phẩy là dấu thập phân.", ""]
+    for i, (title, name, fn, crit) in enumerate(SECTIONS, 1):
+        parts.append(f"## {i}. {title} ({crit})\n")
+        if title.startswith("Kiểm thử tải"):
+            body = sec_load()
+        elif name == "anonymize":
+            a = load("anonymize")
+            body = sec_anonymize(a, load("anonymize_baseline")) if a else "_Thiếu reports/anonymize.json._"
+        else:
+            data = load(name)
+            body = fn(data) if (data is not None or name == "extraction") else f"_Thiếu reports/{name}.json._"
+        parts += [f"Nguồn: `reports/{name}.json`\n" if name else "Nguồn: `reports/load/locust_stats.csv`\n", body, ""]
+    OUT.write_text("\n".join(parts), encoding="utf-8")
+    print(f"-> {OUT} ({len(SECTIONS)} mục)")
+
+
+if __name__ == "__main__":
+    main()

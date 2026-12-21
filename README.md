@@ -52,6 +52,7 @@ Kiểm thử: `pytest` (đơn vị + tích hợp API), `cd frontend && npx playw
 Kịch bản kiểm thử chức năng 3 phân hệ (21 TC + 2 luồng chính + 3 e2e, hiện 26/26 đạt): `scripts/eval/eval_functional.py --e2e` -> [reports/functional.md](reports/functional.md).
 Kiểm thử e2e/Locust tạo tài khoản `@example.com`; trước khi demo dọn bằng `backend/scripts/cleanup_test_data.py --apply`.
 Dữ liệu demo (tài khoản hư cấu cho 3 phân hệ): `backend/scripts/seed_demo.py` — kịch bản trình bày ở `docs/demo.md`.
+Bảng số liệu chương 4: `scripts/eval/make_tables.py` -> `reports/tables.md`; ảnh giao diện: `docs/screenshots/` (`frontend/scripts/screenshots.mjs`).
 
 ## Baseline hiện tại (`reports/baselines.json`)
 

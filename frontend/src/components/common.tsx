@@ -107,7 +107,7 @@ const LOGO_TONES = [
 ]
 
 export function CompanyLogo({ name, className }: { name: string | null; className?: string }) {
-  const initials = (name ?? "?").split(/\s+/).filter(Boolean).slice(-2).map((w) => w[0]).join("").toUpperCase()
+  const initials = (name ?? "?").split(/\s+/).map((w) => w.replace(/[^\p{L}\p{N}]/gu, "")).filter(Boolean).slice(-2).map((w) => w[0]).join("").toUpperCase()
   const tone = LOGO_TONES[[...(name ?? "")].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 997, 0) % LOGO_TONES.length]
   return (
     <div className={cn("grid size-12 shrink-0 place-items-center rounded-xl border border-black/5 bg-gradient-to-br font-heading font-semibold", tone, className)}>
