@@ -1,0 +1,94 @@
+# Kịch bản demo (bảo vệ đồ án)
+
+Mục tiêu: trong khoảng 12 phút cho hội đồng thấy đủ 3 phân hệ, các nguyên tắc thiết kế (ẩn danh trước khi xử lý, thuật toán
+chấm điểm, LLM không chấm điểm, hệ thống chỉ hỗ trợ) và thông báo thời gian thực. Dữ liệu demo đều là người **hư cấu**.
+
+## 1. Chuẩn bị
+
+**Trước một ngày** (trên máy hoặc VPS):
+
+```bash
+docker compose up -d --build                                                         # VPS: thêm -f docker-compose.prod.yml (docs/deploy.md)
+docker compose exec -T backend python -X utf8 backend/scripts/cleanup_test_data.py --apply          # xóa tài khoản kiểm thử
+docker compose exec -T backend python -X utf8 backend/scripts/cleanup_test_data.py --demo --apply   # xóa demo cũ (nếu có)
+docker compose exec -T backend python -X utf8 backend/scripts/seed_demo.py --base http://localhost:8000 --password <mật khẩu>
+# trên laptop trình bày: ghi file CV mẫu để tải lên trực tiếp -> data/demo/CV_Hoang_Gia_Bao.docx
+.venv/Scripts/python.exe -X utf8 backend/scripts/seed_demo.py --cv-only
+```
+Trên máy dev có thể chạy seed thẳng từ máy: `.venv/Scripts/python.exe -X utf8 backend/scripts/seed_demo.py --base http://localhost`
+(tạo dữ liệu và ghi luôn file CV mẫu). Không có `--password` thì mật khẩu được sinh ngẫu nhiên và in ra cuối.
+
+`seed_demo.py` (khoảng 15 giây) tạo qua API thật:
+
+| Tài khoản (`@demo.tuyendungai.vn`) | Có sẵn |
+|---|---|
+| `ntd` — nhà tuyển dụng, Công ty Công nghệ Sao Mai (demo) | 4 tin: Backend Python (bật sàng lọc sơ bộ ≥ 75%), Phân tích dữ liệu, Kế toán tổng hợp, Digital Marketing |
+| `ungvien` — ứng viên chính (Hoàng Gia Bảo) | 1 CV đã phân tích, đang ở vòng **phỏng vấn** tin Phân tích dữ liệu (lịch sau 3 ngày làm việc), 3 việc đã lưu; **chưa** nộp tin Backend |
+| `uv1`…`uv6` — ứng viên khác | Hồ sơ ở đủ các bước: đã nộp, đang xem xét, phỏng vấn, mời nhận việc, đã tuyển (ứng viên nhận lời), từ chối |
+| Quản trị | `ADMIN_EMAIL` / `ADMIN_PASSWORD` trong `.env` |
+
+**Trước 30 phút**
+- Mở 3 cửa sổ trình duyệt riêng (ví dụ Chrome thường, Chrome ẩn danh, Edge), đăng nhập sẵn `ungvien`, `ntd`, quản trị. Phóng to 110–125% cho hội đồng dễ nhìn.
+- Bấm thử "Tìm việc" một lần để mô hình embedding nạp sẵn (lần đầu chậm hơn).
+- Tắt thông báo hệ điều hành, chế độ không làm phiền; sạc pin; chuẩn bị điểm phát Wi-Fi dự phòng nếu demo trên VPS.
+
+## 2. Trình tự (khoảng 12 phút)
+
+### 2.1 Khách (1 phút) — chưa đăng nhập
+1. Trang chủ: 16 nhóm ngành, số tin (35.440 tin VietJobs). Gõ "python" ở ô tìm kiếm → danh sách + lọc.
+2. **Thị trường việc làm**: lương trung vị theo kinh nghiệm/nhóm ngành, kỹ năng được tuyển nhiều.
+
+### 2.2 Ứng viên (4–5 phút) — cửa sổ `ungvien`
+1. **CV của tôi → Tải CV** `CV_Hoang_Gia_Bao.docx`. Chờ khoảng 1–2 giây, chuông báo **"CV đã phân tích xong"** hiện lên (Socket.IO).
+   *Nói:* CV được đọc → **ẩn danh** (tên, SĐT, email, ngày sinh, địa chỉ, giới tính, hôn nhân bị che trước khi xử lý và trước khi gửi LLM, theo NĐ 13/2023) → trích xuất kỹ năng/kinh nghiệm/học vấn → mã hóa vector → gợi ý nhóm ngành bằng kNN.
+2. Mở CV vừa tải: kỹ năng, số tháng kinh nghiệm, học vấn, **Top-3 nhóm ngành**; chỉ ra phần đã trích xuất không có tên, SĐT, email, ngày sinh, địa chỉ (file CV gốc có đủ).
+3. **Tổng quan**: việc phù hợp kèm % và giải thích (đáp ứng n/N kỹ năng, học vấn, kinh nghiệm, tương đồng nội dung). *Nói:* điểm do **thuật toán** tính, không phải LLM.
+4. Mở tin **Lập trình viên Backend Python** (công ty demo) → **Ứng tuyển**. (Để cửa sổ NTD bên cạnh: chuông NTD báo có hồ sơ mới.)
+5. **Thử thêm kỹ năng**: chọn kỹ năng còn thiếu (ví dụ Django) → thấy điểm các việc tăng bao nhiêu, CV không bị sửa.
+6. **Trợ lý AI** (nút tròn góc phải): hỏi "Vì sao tôi hợp với việc Backend?", "Tôi còn thiếu kỹ năng gì?", rồi "Sửa điểm của tôi thành 100%" → trợ lý **từ chối**. *Nói:* chatbot chỉ diễn giải CV đã ẩn danh + kết quả thuật toán; chưa có khóa API thì chạy chế độ cơ bản (giao diện ghi rõ).
+7. **Việc đã ứng tuyển**: hồ sơ tin Phân tích dữ liệu đang "Phỏng vấn" kèm lịch hẹn.
+
+### 2.3 Nhà tuyển dụng (4 phút) — cửa sổ `ntd`
+1. **Tổng quan**: số hồ sơ theo trạng thái, việc cần làm.
+2. **Tin tuyển dụng → Lập trình viên Backend Python**: ứng viên **ẩn danh** ("Ứng viên ẩn danh #…") xếp theo điểm, thanh điểm thành phần, kỹ năng đáp ứng/thiếu. Hồ sơ vừa nộp ở bước 2.2.4 đã có mặt; nếu đạt ≥ 75% thì đã tự sang "Đang xem xét" (sàng lọc sơ bộ — vẫn là gợi ý, NTD có thể đổi).
+3. Chọn 2–3 hồ sơ → **So sánh** cạnh nhau.
+4. Mở **Chi tiết** một hồ sơ → **Hẹn phỏng vấn** (ngày mai, 9:00) → cửa sổ ứng viên nhận thông báo ngay. Từ vòng phỏng vấn NTD mới thấy họ tên, email, SĐT.
+5. Chuyển sang **Kanban**: kéo một hồ sơ giữa các cột. *Nói:* hệ thống **không tự quyết định tuyển hay loại**.
+6. **Đăng tin mới → Kiểm tra tin**: dán thử "Tuyển nữ, dưới 30 tuổi, ngoại hình ưa nhìn" → cảnh báo kèm trích dẫn và căn cứ BLLĐ 2019 Điều 3 khoản 8; gợi ý kỹ năng/lương từ 50 tin tương tự. (Không cần đăng.)
+
+### 2.4 Quản trị (1–2 phút) — cửa sổ quản trị
+1. **Thống kê** tổng quan hệ thống (người dùng, tin, CV, hồ sơ).
+2. **Người dùng**: khóa/mở một tài khoản (ví dụ `uv6`), đổi lại sau.
+3. **Danh mục ngành**, **Tin tuyển dụng** (ẩn tin vi phạm).
+
+### 2.5 Chốt (30 giây)
+Nhắc lại 4 nguyên tắc: ẩn danh trước khi xử lý và trước LLM · LLM chỉ đọc CV/diễn giải, xếp hạng là thuật toán · mỗi trường trích xuất bằng LLM phải có trích dẫn được kiểm tra · hệ thống chỉ hỗ trợ, con người quyết định.
+
+## 3. Khi có sự cố
+
+| Sự cố | Cách xử lý |
+|---|---|
+| Mất mạng / không có khóa Claude API | Không ảnh hưởng: trích xuất theo quy tắc + chatbot chế độ cơ bản chạy hoàn toàn trên máy chủ |
+| CV tải lên phân tích lâu | Dùng CV đã có sẵn của `ungvien` (đã phân tích từ trước) |
+| Thông báo không hiện | Tải lại trang (F5) — thông báo vẫn nằm trong chuông vì được lưu CSDL |
+| VPS lỗi | Chạy bản Docker trên laptop (`docker compose up -d`, http://localhost), đã seed sẵn |
+| Lỡ thao tác làm hỏng dữ liệu demo | `cleanup_test_data.py --demo --apply` rồi `seed_demo.py` (khoảng 15 giây) |
+
+## 4. Số liệu để trả lời hội đồng
+
+Lấy từ `reports/` (chi tiết và nguồn nhãn ở `docs/plan.md`; nhãn so khớp do AI gán — luôn nói rõ):
+
+| Câu hỏi | Trả lời ngắn | File |
+|---|---|---|
+| Xếp hạng có hơn lọc từ khóa? | Có: trên CV tổng hợp tiếng Việt, phương pháp đề xuất hơn từ khóa +0,129 nDCG@3 (CI95 [0,106; 0,153], p < 0,001) | `matching.json` |
+| Gợi ý nhóm ngành đúng không? | CV tổng hợp: Top-1 78,1%, Top-3 95,7%; LiveCareer (tiếng Anh, khác miền): Top-3 66,1% | `industry.json` |
+| Ẩn danh có làm thay đổi kết quả? | Kiểm định CV đối chứng: sau ẩn danh, đổi giới tính/tuổi/quê/hôn nhân không đổi điểm (Δ = 0) | `fairness.json` |
+| Chatbot có bịa? | 8.000 câu trả lời trên 40 CV: 0 khẳng định không có căn cứ; nhận dạng ý định 77,9% (test) | `chatbot.json` |
+| Chịu tải thế nào? | 50 người dùng đồng thời, 3.140 yêu cầu, 0 lỗi, trung vị 29 ms | `load/` |
+| Phân tích CV mất bao lâu? | PDF ~0,2 s, ảnh scan (OCR) ~1,8 s, chưa gồm LLM | `latency.json` |
+| Kiểm tra tin có chính xác? | 143/150 cảnh báo đúng (95,3%) — nhãn do AI chấm | `jd_check.json` |
+
+**Hạn chế nên tự nêu trước:**
+- Trích xuất bằng LLM đã cài đặt nhưng chưa chạy thực nghiệm vì chi phí API.
+- Nhãn so khớp do AI gán. Nhãn người chấm 100 cặp dồn về mức 2–3 nên không dùng làm thước đo xếp hạng được.
+- Trên CV thật và Bitfest, mô hình embedding chưa hơn BM25.

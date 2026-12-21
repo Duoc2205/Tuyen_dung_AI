@@ -73,6 +73,7 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build  #
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_human_review.py    # sau khi người chấm data/review/review_sheet.csv
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_functional.py --e2e  # kịch bản kiểm thử 3 phân hệ -> reports/functional.md (cần db + backend :8000)
 .venv/Scripts/python.exe -X utf8 backend/scripts/cleanup_test_data.py --apply   # xóa tài khoản/tin do e2e, Locust tạo (chạy sau kiểm thử, trước demo)
+.venv/Scripts/python.exe -X utf8 backend/scripts/seed_demo.py --base http://localhost   # dữ liệu demo bảo vệ (docs/demo.md); tạo lại: cleanup_test_data.py --demo --apply
 .venv/Scripts/python.exe -X utf8 scripts/docs/make_diagrams.py         # sơ đồ draw.io chương 3 -> docs/diagrams/*.drawio
 cd frontend && node scripts/render-diagrams.mjs                       # xuất PNG -> docs/diagrams/png/
 ```

@@ -2,6 +2,7 @@
 
   .venv/Scripts/python.exe -X utf8 backend/scripts/cleanup_test_data.py            # chỉ liệt kê (chạy thử)
   .venv/Scripts/python.exe -X utf8 backend/scripts/cleanup_test_data.py --apply    # xóa thật
+  ... cleanup_test_data.py --demo --apply   # xóa tài khoản demo do seed_demo.py tạo (@demo.tuyendungai.vn)
 
 Chỉ đụng tài khoản @example.com có tiền tố của kịch bản kiểm thử (KHÔNG xóa admin, không xóa tin VietJobs).
 Xóa kèm: tin của công ty các tài khoản đó, hồ sơ ứng tuyển, CV (cả file đã tải lên), tin nhắn chatbot, thông báo.
@@ -10,22 +11,25 @@ import argparse
 import sys
 from pathlib import Path
 
-from sqlalchemy import delete, or_, select
+from sqlalchemy import and_, delete, or_, select
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.db import SessionLocal  # noqa: E402
 from app.models import CV, Application, ChatMessage, Company, Job, Notification, User  # noqa: E402
 
 PREFIXES = ("load_", "ntd_", "uv_", "uv2_", "uv3_", "uv4_", "uv5_")  # tests/load/*.py, frontend/e2e/flow.spec.ts
+DEMO_DOMAIN = "demo.tuyendungai.vn"  # backend/scripts/seed_demo.py
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--apply", action="store_true")
+    ap.add_argument("--demo", action="store_true", help=f"xóa tài khoản demo @{DEMO_DOMAIN} thay vì tài khoản kiểm thử")
     a = ap.parse_args()
+    who = User.email.like("%@" + DEMO_DOMAIN) if a.demo else \
+        and_(User.email.like("%@example.com"), or_(*[User.email.like(p + "%") for p in PREFIXES]))
     with SessionLocal() as db:
-        users = db.scalars(select(User).where(User.email.like("%@example.com"),
-                                              or_(*[User.email.like(p + "%") for p in PREFIXES]))).all()
+        users = db.scalars(select(User).where(who)).all()
         uids = [u.id for u in users]
         cids = sorted({u.company_id for u in users if u.company_id})
         jids = db.scalars(select(Job.id).where(Job.company_id.in_(cids))).all() if cids else []

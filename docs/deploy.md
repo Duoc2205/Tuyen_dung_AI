@@ -79,6 +79,10 @@ cd frontend && E2E_BASE_URL=https://DOMAIN E2E_ADMIN_EMAIL=... E2E_ADMIN_PASSWOR
 Kiểm thử tạo tài khoản `@example.com` (Locust tự tạo ứng viên + CV và nhà tuyển dụng); xóa sau buổi đo:
 `docker compose exec -T backend python -X utf8 backend/scripts/cleanup_test_data.py --apply` (xóa cả file CV đã tải lên).
 
+Sau đó tạo dữ liệu demo cho buổi bảo vệ (tài khoản hư cấu `@demo.tuyendungai.vn`, kịch bản ở `docs/demo.md`):
+`docker compose exec -T backend python -X utf8 backend/scripts/seed_demo.py --base http://localhost:8000 --password <mật khẩu>`;
+tạo lại thì xóa trước bằng `cleanup_test_data.py --demo --apply`.
+
 ## 7. Cập nhật, sao lưu, sự cố
 
 ```bash
