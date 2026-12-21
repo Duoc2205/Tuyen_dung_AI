@@ -24,7 +24,7 @@ export function SkillsLabPage() {
   if (cvs.isLoading) return <Loading />
   return (
     <>
-      <PageHeader title="Thử thêm kỹ năng"
+      <PageHeader icon={FlaskConical} title="Thử thêm kỹ năng"
         description="Xem điểm phù hợp với các việc được gợi ý thay đổi thế nào nếu CV có thêm kỹ năng. Điểm do thuật toán tính lại trên bản sao CV — CV của bạn không bị thay đổi." />
       {cv ? <Lab cv={cv} /> : (
         <EmptyState icon={FlaskConical} title="Chưa có CV đã phân tích"

@@ -48,6 +48,7 @@ class User(TimestampMixin, Base):
     company_id: Mapped[int | None] = mapped_column(ForeignKey("companies.id"))
     consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # thời điểm đồng ý xử lý dữ liệu (NĐ 13/2023)
     job_alerts: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")  # ứng viên nhận báo việc mới phù hợp
+    phone: Mapped[str | None] = mapped_column(String(20))  # SĐT liên hệ (tùy chọn); NTD chỉ thấy từ vòng phỏng vấn, như email
     company: Mapped["Company | None"] = relationship(back_populates="members")
 
 

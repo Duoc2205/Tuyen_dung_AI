@@ -35,7 +35,7 @@ export function ProfilePage() {
     save.mutate({
       full_name: f.full_name,
       ...(isRec ? { company_name: f.company_name, company_description: f.company_description } : {}),
-      ...(user?.role === "candidate" ? { job_alerts: f.job_alerts === "on" } : {}),
+      ...(user?.role === "candidate" ? { job_alerts: f.job_alerts === "on", phone: f.phone ?? "" } : {}),
     })
   }
   const submitPw = (e: FormEvent<HTMLFormElement>) => {
@@ -48,7 +48,7 @@ export function ProfilePage() {
   if (!user) return null
   return (
     <>
-      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-blue-600 to-indigo-700 p-6 text-white md:p-8">
+      <section className="relative overflow-hidden rounded-2xl bg-hero p-6 md:p-8">
         <div className="absolute -top-20 -right-16 size-64 rounded-full bg-white/10" aria-hidden />
         <div className="relative flex flex-wrap items-center gap-5">
           <span className="grid size-16 shrink-0 place-items-center rounded-full bg-white/20 text-2xl font-bold ring-4 ring-white/25">
@@ -79,6 +79,14 @@ export function ProfilePage() {
                   <div className="grid gap-1.5"><Label htmlFor="company_description">Giới thiệu công ty</Label>
                     <Textarea id="company_description" name="company_description" rows={4} defaultValue={company.data?.description ?? ""} /></div>
                 </>
+              )}
+              {user.role === "candidate" && (
+                <div className="grid gap-1.5">
+                  <Label htmlFor="phone">Số điện thoại liên hệ <span className="font-normal text-muted-foreground">(không bắt buộc)</span></Label>
+                  <Input id="phone" name="phone" type="tel" inputMode="tel" maxLength={20} pattern="(\+?[0-9][0-9 .\-]{7,18})?"
+                    title="8–19 chữ số, có thể bắt đầu bằng +" placeholder="vd: 0912 345 678" defaultValue={user.phone ?? ""} />
+                  <span className="text-xs text-muted-foreground">Giống email: nhà tuyển dụng chỉ thấy khi đã mời bạn phỏng vấn. Không đưa vào CV hay gửi cho AI.</span>
+                </div>
               )}
               {user.role === "candidate" && (
                 <label className="flex items-start gap-2 text-sm">

@@ -110,16 +110,25 @@ Khởi động một lần (nạp mô hình, từ điển): khoảng 16 giây. P
 
 ## Kiểm thử tải (`reports/load/locust_stats.csv`, `tests/load/locustfile.py`)
 
-Bản Docker Compose trên máy dev, 50 người dùng đồng thời (tăng 5 người/giây), 2 phút, 2 585 yêu cầu, **0 lỗi**, khoảng 21,8 yêu cầu/giây.
-Tài khoản ứng viên + CV đã phân tích cho tác vụ gợi ý được tạo bằng `tests/load/prepare_candidate.py`.
+Bản Docker Compose trên máy dev (CPU, 35.440 tin trong CSDL), 50 người dùng đồng thời (tăng 5 người/giây), 2 phút:
+3 140 yêu cầu, **0 lỗi**, trung vị 29 ms, p95 350 ms, khoảng 26,4 yêu cầu/giây.
+Ba nhóm người dùng tự tạo dữ liệu: khách duyệt tin (4 phần), ứng viên tự đăng ký + tải CV DOCX rồi dùng gợi ý (2 phần),
+nhà tuyển dụng kiểm tra tin nháp (1 phần). Dọn dữ liệu sau khi đo: `backend/scripts/cleanup_test_data.py --apply`.
 
 | API | Số yêu cầu | Trung vị (ms) | p95 (ms) | Lớn nhất (ms) |
 |---|---|---|---|---|
-| Tìm tin tuyển dụng `/api/jobs?q` | 1 144 | 59 | 79 | 407 |
-| Gợi ý việc làm `/api/match/jobs` (pgvector + chấm điểm) | 426 | 37 | 55 | 157 |
-| Chi tiết tin `/api/jobs/{id}` | 462 | 6 | 13 | 56 |
-| Danh mục, CV của tôi | 466 | 5–7 | 14–16 | 70 |
-| Đăng nhập / đăng ký (bcrypt) | 87 | 290–320 | 370–417 | 418 |
+| Tìm tin tuyển dụng `/api/jobs?q` | 777 | 66 | 150 | 428 |
+| Chi tiết tin `/api/jobs/{id}` | 454 | 8 | 32 | 265 |
+| Việc tương tự `/api/jobs/{id}/similar` (pgvector) | 454 | 220 | 370 | 537 |
+| Gợi ý việc làm `/api/match/jobs` (pgvector + chấm điểm) | 212 | 140 | 250 | 509 |
+| Kỹ năng nên bổ sung `/api/match/skill-gains` (chấm lại 8 phương án) | 65 | 470 | 730 | 987 |
+| Kiểm tra tin trước khi đăng `/api/jobs/check` | 69 | 350 | 590 | 951 |
+| Thị trường việc làm, trang chủ, danh mục (có bộ đệm) | 522 | 5–6 | 14–24 | 643 |
+| Ứng tuyển, đơn của tôi, thông báo, tổng quan NTD | 489 | 8–21 | 21–67 | 89 |
+| **CV DOCX: tải lên -> phân tích xong** (đọc, ẩn danh, trích xuất, embedding, nhóm ngành) | 14 | 1 098 | 1 098 | 1 098 |
+| Đăng nhập / đăng ký (bcrypt) | 42 | 290–350 | 400–530 | 549 |
+
+"Kỹ năng nên bổ sung" trước khi gộp mã hóa 8 phương án vào một lần gọi mô hình: trung vị 1 300 ms, p95 3 700 ms (cùng kịch bản).
 
 ## Tách từ tiếng Việt cho BM25 (`reports/tokenizer.json`, `scripts/eval/eval_tokenizer.py`)
 

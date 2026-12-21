@@ -1,8 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   Bot, BriefcaseBusiness, Building2, ChartColumn, Cpu, Database, FileText, Layers, Lightbulb, Pencil, Plus, Search, Send,
-  ShieldCheck, Trash2, TrendingUp, UserPlus, Users,
-} from "lucide-react"
+  ShieldCheck, Trash2, TrendingUp, UserPlus, Users, Tags} from "lucide-react"
 import { useState, type FormEvent, type ReactNode } from "react"
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import { toast } from "sonner"
@@ -78,7 +77,7 @@ export function AdminDashboard() {
   const answers = sum(d?.chat.by_source)
   return (
     <>
-      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-900 p-6 text-white md:p-8">
+      <section className="relative overflow-hidden rounded-2xl bg-hero p-6 md:p-8">
         <div className="absolute -right-20 -top-20 size-64 rounded-full bg-indigo-500/20" aria-hidden />
         <div className="relative grid gap-1">
           <span className="flex items-center gap-2 text-sm text-white/70"><ShieldCheck className="size-4" />Bảng điều khiển quản trị</span>
@@ -280,7 +279,7 @@ export function AdminUsers() {
   const pick = (v: typeof role) => { setRole(v); setPage(1) }
   return (
     <>
-      <PageHeader title="Người dùng" description="Khóa tài khoản vi phạm; tài khoản bị khóa không đăng nhập được và phiên cũ mất hiệu lực." />
+      <PageHeader icon={Users} title="Người dùng" description="Khóa tài khoản vi phạm; tài khoản bị khóa không đăng nhập được và phiên cũ mất hiệu lực." />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Chips value={role} onChange={pick} items={[
           { key: "all", label: "Tất cả", count: all.length },
@@ -362,7 +361,7 @@ export function AdminJobs() {
   const st = stats.data
   return (
     <>
-      <PageHeader title="Tin tuyển dụng" description="Ẩn tin vi phạm hoặc hết hạn (không xóa để giữ lịch sử ứng tuyển)." />
+      <PageHeader icon={BriefcaseBusiness} title="Tin tuyển dụng" description="Ẩn tin vi phạm hoặc hết hạn (không xóa để giữ lịch sử ứng tuyển)." />
       <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
         <StatCard icon={Database} label="Tổng số tin" value={nf(st?.jobs_total)} />
         <StatCard icon={BriefcaseBusiness} label="Đang mở" value={nf(st?.jobs_open)} tone="green" />
@@ -442,7 +441,7 @@ export function AdminCategories() {
   const list = [...(cats.data ?? [])].sort((a, b) => count(b.slug) - count(a.slug))
   return (
     <>
-      <PageHeader title="Nhóm ngành" description="Danh mục dùng cho tin tuyển dụng và gợi ý nhóm ngành (kNN). Không xóa được nhóm đang có tin."
+      <PageHeader icon={Tags} title="Nhóm ngành" description="Danh mục dùng cho tin tuyển dụng và gợi ý nhóm ngành (kNN). Không xóa được nhóm đang có tin."
         actions={<Button onClick={() => setEditing("new")}><Plus />Thêm nhóm ngành</Button>} />
       {cats.isLoading ? <Loading /> : cats.data?.length === 0 ? <EmptyState title="Chưa có nhóm ngành" /> : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

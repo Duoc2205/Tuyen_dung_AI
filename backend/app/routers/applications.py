@@ -53,7 +53,7 @@ def my_applications(user: User = Depends(require(Role.candidate)), db: Session =
                       .order_by(Application.created_at.desc())).all()
 
 
-# Ẩn danh khi sàng lọc (giảm thiên kiến, tối thiểu hóa dữ liệu — NĐ 13/2023): chỉ hiện họ tên/email
+# Ẩn danh khi sàng lọc (giảm thiên kiến, tối thiểu hóa dữ liệu — NĐ 13/2023): chỉ hiện họ tên/email/SĐT
 # khi nhà tuyển dụng đã mời phỏng vấn trở đi.
 CONTACT_STAGES = {AppStatus.interview, AppStatus.offered, AppStatus.hired}
 
@@ -121,7 +121,7 @@ def applicant_detail(app_id: int, user: User = Depends(require(Role.recruiter)),
         application=app, job=app.job, cv_text=cv.text_anonymized if cv else None,
         parsed=cv.parsed if cv else None, parse_method=cv.parse_method if cv else None,
         category_suggestions=cv.category_suggestions if cv else None,
-        contact={"full_name": cand.full_name, "email": cand.email} if app.status in CONTACT_STAGES and cand else None,
+        contact={"full_name": cand.full_name, "email": cand.email, "phone": cand.phone} if app.status in CONTACT_STAGES and cand else None,
         rank=ranked.index(app.id) + 1, total_applicants=len(ranked))
 
 
@@ -146,13 +146,13 @@ def _pct(v) -> str:
 @router.get("/job/{job_id}/export")
 def export_job_applicants(job_id: int, user: User = Depends(require(Role.recruiter)), db: Session = Depends(get_db)):
     """Xuất danh sách ứng viên đã xếp hạng ra CSV (UTF-8 BOM để Excel đọc đúng tiếng Việt).
-    Giữ nguyên quy tắc ẩn danh: họ tên/email chỉ có khi hồ sơ đã ở vòng phỏng vấn trở đi."""
+    Giữ nguyên quy tắc ẩn danh: họ tên/email/SĐT chỉ có khi hồ sơ đã ở vòng phỏng vấn trở đi."""
     apps = ranked_for_job(job_id, user, db)
     job = db.get(Job, job_id)
     cands = {u.id: u for u in db.scalars(select(User).where(User.id.in_([a.candidate_id for a in apps])))} if apps else {}
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["Hạng", "Mã hồ sơ", "Ứng viên", "Email", "Trạng thái", "Điểm phù hợp (%)", "Kỹ năng (%)",
+    w.writerow(["Hạng", "Mã hồ sơ", "Ứng viên", "Email", "Số điện thoại", "Trạng thái", "Điểm phù hợp (%)", "Kỹ năng (%)",
                 "Tương đồng ngữ nghĩa (%)", "Học vấn (%)", "Kinh nghiệm (%)", "Kỹ năng khớp", "Kỹ năng thiếu",
                 "Kinh nghiệm (tháng)", "Ngày nộp", "Ghi chú"])
     for i, a in enumerate(apps, 1):
@@ -160,7 +160,7 @@ def export_job_applicants(job_id: int, user: User = Depends(require(Role.recruit
         parts = b.get("parts") or {}
         cand = cands.get(a.candidate_id)
         show = a.status in CONTACT_STAGES and cand is not None
-        w.writerow([i, a.id, cand.full_name if show else f"Ứng viên ẩn danh #{a.id}", cand.email if show else "",
+        w.writerow([i, a.id, cand.full_name if show else f"Ứng viên ẩn danh #{a.id}", cand.email if show else "", (cand.phone or "") if show else "",
                     STATUS_VI.get(a.status, a.status.value), _pct(a.score), _pct(parts.get("skills")),
                     _pct(parts.get("semantic")), _pct(parts.get("education")), _pct(parts.get("experience")),
                     ", ".join(b.get("matched_skills") or []), ", ".join(b.get("missing_skills") or []),

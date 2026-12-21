@@ -26,7 +26,7 @@ function AuthFrame({ title, description, children }: { title: string; descriptio
   return (
     <div className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-5xl items-center px-4 py-8 md:py-12">
       <div className="grid overflow-hidden rounded-2xl border bg-background shadow-xl md:grid-cols-[1fr_1.05fr]">
-        <div className="relative hidden overflow-hidden bg-gradient-to-br from-primary via-blue-600 to-indigo-700 p-10 text-white md:grid md:content-between md:gap-10">
+        <div className="relative hidden overflow-hidden bg-hero p-10 md:grid md:content-between md:gap-10">
           <div className="absolute -right-20 -bottom-20 size-72 rounded-full bg-white/10" aria-hidden />
           <div className="absolute top-10 -left-16 size-40 rounded-full bg-white/5" aria-hidden />
           <div className="relative grid gap-6">

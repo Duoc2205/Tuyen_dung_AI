@@ -7,9 +7,10 @@ Tài liệu mô tả thiết kế **đúng như mã nguồn hiện tại**; khi 
 
 | Nhóm | Chức năng | API chính |
 |---|---|---|
-| Ứng viên | Đăng ký/đăng nhập; tải CV (PDF, DOCX, ảnh scan ≤ 10 MB); xem thông tin trích xuất kèm trích dẫn; gợi ý việc làm và nhóm ngành; ứng tuyển; theo dõi trạng thái; hỏi đáp chatbot | `/api/cvs`, `/api/match/jobs`, `/api/applications`, `/api/chat/{cv_id}` |
-| Nhà tuyển dụng | Đăng/sửa/đóng tin; xem danh sách ứng viên đã xếp hạng kèm giải thích; cập nhật trạng thái hồ sơ, ghi chú | `/api/jobs`, `/api/applications/job/{id}`, `PATCH /api/applications/{id}` |
-| Quản trị viên | Quản lý người dùng (khóa/mở), danh mục nhóm ngành, thống kê | `/api/admin/*` |
+| Ứng viên | Đăng ký/đăng nhập; tải CV (PDF, DOCX, ảnh scan ≤ 10 MB); xem thông tin trích xuất kèm trích dẫn; gợi ý việc làm và nhóm ngành; thử thêm kỹ năng (điểm thay đổi thế nào, kỹ năng nên bổ sung); lưu tin; ứng tuyển, rút hồ sơ; theo dõi trạng thái, lịch phỏng vấn; nhận lời / từ chối lời mời nhận việc; hỏi đáp chatbot; SĐT liên hệ tùy chọn; tải về / xóa dữ liệu của mình | `/api/cvs`, `/api/match/jobs`, `/api/match/what-if`, `/api/match/skill-gains`, `/api/applications`, `POST /api/applications/{id}/offer`, `/api/chat/{cv_id}`, `/api/auth/me/data` |
+| Nhà tuyển dụng | Đăng/sửa/đóng tin (hạn nộp, ngưỡng sàng lọc sơ bộ tùy chọn); kiểm tra tin trước khi đăng; xem ứng viên đã xếp hạng kèm giải thích (danh sách / Kanban); so sánh 2–3 ứng viên; cập nhật trạng thái từng hồ sơ hoặc hàng loạt, ghi chú, hẹn phỏng vấn; xuất CSV | `/api/jobs`, `POST /api/jobs/check`, `/api/applications/job/{id}`, `PATCH /api/applications/{id}`, `POST /api/applications/bulk-status`, `/api/applications/job/{id}/export` |
+| Quản trị viên | Quản lý người dùng (khóa/mở), tin tuyển dụng (ẩn tin vi phạm), danh mục nhóm ngành, thống kê | `/api/admin/*` |
+| Khách (không đăng nhập) | Trang chủ, tìm việc, xem tin + việc tương tự, thị trường việc làm (lương theo kinh nghiệm/nhóm ngành, kỹ năng tuyển nhiều) | `/api/jobs`, `/api/jobs/overview`, `/api/jobs/market` |
 
 Phân quyền theo vai trò bằng JWT (`security.require(*roles)`); mỗi vai trò chỉ thấy dữ liệu của mình
 (ứng viên chỉ thấy CV/đơn của mình; nhà tuyển dụng chỉ thấy ứng viên nộp vào tin của công ty mình). Không cho tự đăng ký admin.
@@ -18,7 +19,7 @@ Yêu cầu phi chức năng:
 - **Bảo vệ dữ liệu cá nhân** (NĐ 13/2023/NĐ-CP): chỉ lưu và xử lý bản CV đã ẩn danh; không gửi PII cho LLM.
 - **Thời gian phản hồi**: phân tích CV chạy nền, báo kết quả qua Socket.IO. Đo bằng Locust (`reports/load/`).
 - **Giải thích được**: mọi điểm số có thành phần và lý do; mọi thông tin trích xuất bằng LLM có trích dẫn.
-- **Hệ thống chỉ hỗ trợ**: không tự loại hay tuyển ứng viên.
+- **Hệ thống chỉ hỗ trợ**: không tự loại hay tuyển ứng viên. Tự động hóa (mục 3.4) chỉ đẩy hồ sơ đạt ngưỡng sang "Đang xem xét", nhắc lịch, đóng tin quá hạn.
 
 ## 3.2 Kiến trúc và cơ sở dữ liệu
 
@@ -45,15 +46,21 @@ erDiagram
   jobs ||--o{ applications : "nhận"
   cvs ||--o{ applications : "dùng"
   cvs ||--o{ chat_messages : "ngữ cảnh"
-  users { int id PK; string email UK; string password_hash; string role; bool is_active; int company_id FK }
-  jobs { int id PK; string title; string category FK; json skills; string edu_min; int exp_months; text requirements; vector embedding; bool is_open }
+  users ||--o{ notifications : "nhận"
+  users ||--o{ saved_jobs : "lưu"
+  jobs ||--o{ saved_jobs : "được lưu"
+  users { int id PK; string email UK; string password_hash; string role; bool is_active; int company_id FK; string phone; bool job_alerts; datetime consent_at }
+  jobs { int id PK; string title; string category FK; json skills; string edu_min; int exp_months; text requirements; vector embedding; bool is_open; date deadline; float auto_review_min }
   cvs { int id PK; int owner_id FK; text text_anonymized; json parsed; string parse_method; string parse_status; json category_suggestions; vector embedding }
-  applications { int id PK; int job_id FK; int cv_id FK; int candidate_id FK; string status; float score; json score_breakdown; text note }
+  applications { int id PK; int job_id FK; int cv_id FK; int candidate_id FK; string status; float score; json score_breakdown; text note; datetime interview_at; datetime interview_reminded_at; string offer_response }
+  notifications { int id PK; int user_id FK; string type; json data; bool read }
   chat_messages { int id PK; int user_id FK; int cv_id FK; string role; text content }
 ```
 
 - `vector(384)` (pgvector) lưu embedding CV và tin; truy vấn láng giềng gần nhất bằng khoảng cách cosine.
-- `applications` có ràng buộc duy nhất (job_id, candidate_id). Trạng thái: submitted → reviewing → interview → offered / rejected / hired.
+- `applications` có ràng buộc duy nhất (job_id, candidate_id). Trạng thái: submitted → reviewing → interview → offered → hired, hoặc rejected ở bất kỳ bước nào.
+  Từ "offered", ứng viên tự trả lời: nhận lời -> hired (`offer_response = accepted`), từ chối -> rejected (`declined`); NTD được báo.
+- Ẩn danh khi sàng lọc: NTD chỉ thấy họ tên, email, SĐT (nếu ứng viên tự thêm) khi hồ sơ ở interview / offered / hired.
 - File CV gốc lưu trên đĩa với tên ngẫu nhiên (uuid); CSDL chỉ lưu `text_anonymized`.
 
 ## 3.3 Lược đồ JSON trích xuất CV kèm bằng chứng
@@ -101,7 +108,7 @@ sequenceDiagram
   AI->>LLM: văn bản ĐÃ ẨN DANH + lược đồ JSON
   LLM-->>AI: JSON {value, evidence}
   AI->>AI: kiểm tra trích dẫn, loại giá trị không có bằng chứng
-  AI->>AI: embedding CV; kNN trên 30 tin gần nhất -> top-3 nhóm ngành
+  AI->>AI: embedding CV; kNN trên 50 tin gần nhất (hiệu chỉnh cỡ nhóm) -> top-3 nhóm ngành
   AI->>DB: lưu parsed, embedding, category_suggestions (done)
   API--)FE: Socket.IO "cv_parsed"
   UV->>FE: xem gợi ý việc làm
@@ -124,12 +131,26 @@ sequenceDiagram
 **Xếp hạng ứng viên cho nhà tuyển dụng**: khi ứng tuyển, hệ thống tính và lưu `score` và `score_breakdown`.
 Danh sách ứng viên của một tin được sắp theo `score` và báo cho nhà tuyển dụng qua Socket.IO.
 
-**Gợi ý nhóm ngành** (`tdai.industry.IndustryKNN`):
-- lấy k tin đã biết gần CV nhất theo cosine;
-- mỗi láng giềng bỏ phiếu cho nhóm ngành của nó với trọng số sim^p;
+**Gợi ý nhóm ngành** (`tdai.industry.IndustryKNN`, cấu hình `TUNED`):
+- lấy k = 50 tin đã biết gần CV nhất theo cosine (pgvector);
+- mỗi láng giềng bỏ phiếu cho nhóm ngành của nó với trọng số sim^16;
+- hiệu chỉnh cỡ nhóm: phiếu của nhóm c nhân (n_c / n̄)^(−0,75), với n_c là số tin của nhóm (VietJobs lệch ~40 lần giữa nhóm đông nhất và ít nhất);
 - trả top-3 nhóm ngành kèm tỉ lệ.
 
-Đánh giá bằng Top-1/Top-3 accuracy (`reports/industry.json`).
+k, số mũ, α dò trên tập val (`scripts/eval/tune_industry.py`); đánh giá Top-1/Top-3 trên test (`reports/industry.json`).
+
+**Thử thêm kỹ năng** (`routers/match.py`, không LLM): tạo bản sao CV có thêm kỹ năng X, mã hóa lại vector, chấm lại các việc đang
+được gợi ý bằng cùng `score_cv_job`, trả điểm trước/sau. "Kỹ năng nên bổ sung": lấy các kỹ năng còn thiếu hay gặp nhất ở việc được gợi ý,
+thử từng kỹ năng (mã hóa mọi phương án trong một lần gọi mô hình) và xếp theo mức tăng điểm trung bình. Không sửa CV thật.
+
+**Kiểm tra tin trước khi đăng** (`tdai.jd_check`, `services/job_check.py`): luật tìm câu chữ có thể phân biệt đối xử (giới tính, tuổi,
+hôn nhân/thai sản, dân tộc/tôn giáo, ngoại hình, hộ khẩu) kèm trích dẫn và căn cứ BLLĐ 2019 (Điều 3 khoản 8, Điều 8); kiểm tra tin
+còn thiếu gì; lấy 50 tin gần nhất theo vector để gợi ý kỹ năng, mức lương (p25/trung vị/p75), kinh nghiệm, nhóm ngành; đếm số ứng viên phù hợp.
+
+**Tự động hóa quy trình** (`services/automation.py`, chạy nền 5 phút/lần; không bao giờ tự từ chối hay tự tuyển):
+- sàng lọc sơ bộ: tin có `auto_review_min` thì hồ sơ mới đạt ngưỡng chuyển "Đang xem xét", báo ứng viên;
+- nhắc lịch phỏng vấn trước 24 giờ cho cả ứng viên và NTD (`interview_reminded_at` chống nhắc lặp; đổi lịch thì nhắc lại);
+- đóng tin quá hạn nộp (`deadline`), báo NTD; API chặn nộp hồ sơ vào tin quá hạn.
 
 **Phương pháp so sánh** (chương 4.3, `scripts/eval/eval_matching.py`, `reports/matching.json`):
 - lọc từ khóa;
@@ -149,10 +170,14 @@ Danh sách ứng viên của một tin được sắp theo `score` và báo cho 
 
 | Phân hệ | Trang | Tệp |
 |---|---|---|
-| Chung | Đăng nhập, đăng ký (chọn vai trò), danh sách việc làm (tìm theo từ khóa, nhóm ngành, phân trang) | `pages/Auth.tsx`, `pages/candidate.tsx` |
-| Ứng viên | CV của tôi (tải lên, trạng thái phân tích thời gian thực, kỹ năng + trích dẫn, nhóm ngành, gợi ý việc làm, ứng tuyển); Đơn ứng tuyển; Trợ lý AI | `pages/candidate.tsx`, `pages/chat.tsx` |
-| Nhà tuyển dụng | Tin của tôi (đăng/sửa/đóng); Ứng viên của tin (xếp hạng, thanh điểm, kỹ năng khớp/thiếu, đổi trạng thái, ghi chú) | `pages/recruiter.tsx` |
-| Quản trị | Bảng thống kê (Recharts), quản lý người dùng | `pages/admin.tsx` |
+| Chung | Trang chủ (tìm nhanh, nhóm ngành, bức tranh thị trường, câu hỏi thường gặp), đăng nhập, đăng ký (chọn vai trò), tìm việc có bộ lọc, chi tiết tin + việc tương tự, thị trường việc làm, chính sách dữ liệu, hồ sơ cá nhân | `pages/home.tsx`, `pages/Auth.tsx`, `pages/candidate.tsx`, `pages/market.tsx`, `pages/privacy.tsx`, `pages/profile.tsx` |
+| Ứng viên | Tổng quan; CV của tôi (tải lên, trạng thái phân tích thời gian thực, kỹ năng + trích dẫn, nhóm ngành, gợi ý việc làm, ứng tuyển); Việc đã lưu; Việc đã ứng tuyển (tiến trình, lịch phỏng vấn, nhận/từ chối lời mời); Thử thêm kỹ năng; Trợ lý AI (trang riêng + nút nổi) | `pages/candidate.tsx`, `pages/skills.tsx`, `pages/chat.tsx`, `components/ChatWidget.tsx` |
+| Nhà tuyển dụng | Tổng quan (xu hướng hồ sơ, lịch phỏng vấn); Tin tuyển dụng (đăng/sửa/đóng, kiểm tra tin); Ứng viên của tin (danh sách hoặc Kanban, chọn nhanh, chuyển trạng thái hàng loạt, so sánh 2–3 người, xuất CSV); Hồ sơ chi tiết (CV ẩn danh, thứ hạng, giải thích điểm, ghi chú, hẹn phỏng vấn) | `pages/recruiter.tsx`, `components/JobCheck.tsx` |
+| Quản trị | Thống kê (Recharts), người dùng, tin tuyển dụng, nhóm ngành | `pages/admin.tsx` |
+
+Bộ nhận diện (`frontend/src/index.css`): thanh bên và biểu ngữ màu "mực" (chàm thẫm, quầng sáng, lưới mờ), màu chủ đạo chàm,
+điểm nhấn màu nghệ; chữ tiêu đề Be Vietnam Pro (thiết kế cho tiếng Việt), chữ nội dung Geist; mỗi nhóm ngành một màu riêng
+(`categoryTone`) để dễ phân biệt khi lướt danh sách; tôn trọng `prefers-reduced-motion`.
 
 Kiểm thử giao diện: `frontend/e2e/flow.spec.ts` (Playwright) đi hết luồng nhà tuyển dụng đăng tin → ứng viên tải CV → gợi ý → ứng tuyển
 → nhà tuyển dụng xem xếp hạng, và kiểm tra phân quyền.

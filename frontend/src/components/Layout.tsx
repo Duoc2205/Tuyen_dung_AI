@@ -2,11 +2,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { LucideIcon } from "lucide-react"
 import {
-  Bell, Bookmark, Bot, BriefcaseBusiness, ChartColumn, ChartNoAxesCombined, CheckCheck, FileText, FlaskConical, LayoutDashboard, LogOut, Menu, Search, Send, Sparkles,
+  Bell, Bookmark, Bot, BriefcaseBusiness, ChartColumn, ChartNoAxesCombined, CheckCheck, FileText, FlaskConical, LayoutDashboard, LogOut, Menu, Search, Send, ShieldCheck, Sparkles,
   Tags, UserRound, Users, X,
 } from "lucide-react"
-import { Suspense, useState } from "react"
-import { Link, NavLink, Outlet, useNavigate } from "react-router-dom"
+import { Suspense, useState, type FormEvent } from "react"
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom"
 
 import { ChatWidget } from "@/components/ChatWidget"
 import { Loading } from "@/components/common"
@@ -44,11 +44,14 @@ const NAV: Record<Role, { to: string; label: string; icon: LucideIcon }[]> = {
   ],
 }
 
-export function Brand({ className }: { className?: string }) {
+export function Brand({ className, dark }: { className?: string; dark?: boolean }) {
   return (
-    <Link to="/" className={cn("flex items-center gap-2 font-semibold tracking-tight", className)}>
-      <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground"><Sparkles className="size-4" /></span>
-      <span className="whitespace-nowrap">Tuyển dụng <span className="text-primary">AI</span></span>
+    <Link to="/" className={cn("flex items-center gap-2.5 font-heading font-semibold tracking-tight", className)}>
+      <span className="relative grid size-8 place-items-center rounded-xl bg-gradient-to-br from-primary to-violet-500 text-white shadow-lg shadow-primary/30">
+        <Sparkles className="size-4" />
+        <span className={cn("absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-warm ring-2", dark ? "ring-sidebar" : "ring-background")} />
+      </span>
+      <span className="whitespace-nowrap">Tuyển dụng <span className={dark ? "text-glow" : "text-primary"}>AI</span></span>
     </Link>
   )
 }
@@ -59,30 +62,49 @@ export default function Layout() {
 }
 
 function PublicShell() {
+  const { pathname } = useLocation()
+  const link = ({ isActive }: { isActive: boolean }) =>
+    cn("rounded-full px-3.5 py-1.5 transition-colors", isActive ? "bg-accent font-medium text-accent-foreground" : "text-muted-foreground hover:text-foreground")
   return (
-    <div className="min-h-screen bg-muted/40">
-      <header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur">
+    <div className="min-h-screen bg-background">
+      <header className="sticky top-0 z-30 border-b bg-background/75 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:gap-8">
           <Brand />
           <nav className="hidden gap-1 text-sm sm:flex">
-            <NavLink to="/jobs" className={({ isActive }) => cn("rounded-md px-3 py-2", isActive ? "text-primary" : "text-muted-foreground hover:text-foreground")}>
-              Việc làm
-            </NavLink>
-            <NavLink to="/market" className={({ isActive }) => cn("rounded-md px-3 py-2", isActive ? "text-primary" : "text-muted-foreground hover:text-foreground")}>
-              Thị trường
-            </NavLink>
+            <NavLink to="/jobs" className={link}>Việc làm</NavLink>
+            <NavLink to="/market" className={link}>Thị trường</NavLink>
           </nav>
           <div className="ml-auto flex items-center gap-2">
             <Link to="/login" className={buttonVariants({ variant: "ghost" })}>Đăng nhập</Link>
-            <Link to="/register" className={buttonVariants()}>Đăng ký<span className="hidden sm:inline">&nbsp;miễn phí</span></Link>
+            <Link to="/register" className={cn(buttonVariants(), "shadow-md shadow-primary/25")}>Đăng ký<span className="hidden sm:inline">&nbsp;miễn phí</span></Link>
           </div>
         </div>
       </header>
-      <main><Suspense fallback={<Loading />}><Outlet /></Suspense></main>
-      <footer className="border-t bg-background">
-        <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 px-4 py-6 text-sm text-muted-foreground">
-          <span>© {new Date().getFullYear()} Hệ thống tuyển dụng thông minh ứng dụng AI — đồ án tốt nghiệp, Trường Đại học Đại Nam</span>
-          <span>AI chỉ hỗ trợ sàng lọc, gợi ý — không thay con người quyết định tuyển dụng · <Link to="/privacy" className="hover:text-foreground hover:underline">Chính sách dữ liệu</Link></span>
+      <main key={pathname} className="animate-in fade-in duration-300"><Suspense fallback={<Loading />}><Outlet /></Suspense></main>
+      <footer className="bg-hero">
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr]">
+          <div className="grid content-start gap-3">
+            <Brand dark className="text-white" />
+            <p className="max-w-sm text-sm text-white/65">
+              Hệ thống tuyển dụng thông minh ứng dụng AI phân tích hồ sơ ứng viên — đồ án tốt nghiệp, Trường Đại học Đại Nam.
+            </p>
+          </div>
+          <div className="grid content-start gap-2 text-sm">
+            <span className="font-heading font-semibold text-white">Khám phá</span>
+            <Link to="/jobs" className="text-white/65 hover:text-white">Việc làm đang tuyển</Link>
+            <Link to="/market" className="text-white/65 hover:text-white">Thị trường việc làm</Link>
+            <Link to="/register" className="text-white/65 hover:text-white">Tạo tài khoản ứng viên</Link>
+            <Link to="/register?role=recruiter" className="text-white/65 hover:text-white">Đăng tin tuyển dụng</Link>
+          </div>
+          <div className="grid content-start gap-2 text-sm">
+            <span className="font-heading font-semibold text-white">Cam kết</span>
+            <span className="flex items-start gap-2 text-white/65"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-warm" />CV được ẩn danh trước khi AI xử lý (NĐ 13/2023/NĐ-CP)</span>
+            <span className="flex items-start gap-2 text-white/65"><Sparkles className="mt-0.5 size-4 shrink-0 text-warm" />AI chỉ hỗ trợ sàng lọc, gợi ý — con người quyết định tuyển dụng</span>
+            <Link to="/privacy" className="text-white/65 hover:text-white">Chính sách dữ liệu</Link>
+          </div>
+        </div>
+        <div className="border-t border-white/10">
+          <p className="mx-auto max-w-6xl px-4 py-4 text-xs text-white/50">© {new Date().getFullYear()} Tuyển dụng AI · Dữ liệu tin tuyển dụng: VietJobs</p>
         </div>
       </footer>
     </div>
@@ -91,54 +113,84 @@ function PublicShell() {
 
 function AppShell() {
   const { user } = useAuth()
+  const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
   const items = NAV[user!.role]
   const sidebar = (
-    <nav className="grid gap-1 p-3">
-      {items.map(({ to, label, icon: Icon }) => (
-        <NavLink key={to} to={to} end onClick={() => setOpen(false)}
-          className={({ isActive }) => cn("flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
-            isActive ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
-          <Icon className="size-4" />{label}
-        </NavLink>
-      ))}
-    </nav>
+    <>
+      <div className="px-5 pt-5 pb-2">
+        <span className="rounded-full bg-white/8 px-2.5 py-1 text-[11px] font-medium tracking-wider text-sidebar-foreground uppercase ring-1 ring-white/10">
+          {ROLE_LABEL[user!.role]}
+        </span>
+      </div>
+      <nav className="grid gap-0.5 p-3">
+        {items.map(({ to, label, icon: Icon }) => (
+          <NavLink key={to} to={to} end onClick={() => setOpen(false)}
+            className={({ isActive }) => cn("relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
+              isActive
+                ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground before:absolute before:top-1/2 before:left-0 before:h-5 before:w-1 before:-translate-y-1/2 before:rounded-r-full before:bg-warm"
+                : "text-sidebar-foreground/75 hover:bg-white/5 hover:text-white")}>
+            {({ isActive }) => <><Icon className={cn("size-4", isActive && "text-warm")} />{label}</>}
+          </NavLink>
+        ))}
+      </nav>
+    </>
   )
   return (
-    <div className="min-h-screen bg-muted/40">
-      {/* thanh bên cố định (màn hình rộng) */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r bg-sidebar md:flex">
-        <div className="flex h-16 items-center border-b px-5"><Brand /></div>
-        <div className="px-6 pt-4 text-xs font-medium tracking-wider text-muted-foreground uppercase">{ROLE_LABEL[user!.role]}</div>
-        {sidebar}
-        <div className="mt-auto border-t p-4 text-xs text-muted-foreground">
-          Thông tin cá nhân trong CV được ẩn danh trước khi AI xử lý (NĐ 13/2023/NĐ-CP).{" "}
-          <Link to="/privacy" className="text-primary hover:underline">Chính sách dữ liệu</Link>
+    <div className="min-h-screen bg-background">
+      {/* thanh bên cố định (màn hình rộng): nền mực + quầng sáng */}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col overflow-hidden bg-sidebar text-sidebar-foreground md:flex">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(90%_70%_at_0%_0%,oklch(0.55_0.22_286/0.35),transparent)]" aria-hidden />
+        <div className="relative flex h-16 items-center border-b border-sidebar-border px-5"><Brand dark className="text-white" /></div>
+        <div className="relative">{sidebar}</div>
+        <div className="relative mt-auto p-3">
+          <div className="grid gap-1.5 rounded-xl bg-white/5 p-3 text-xs text-sidebar-foreground/80 ring-1 ring-white/10">
+            <span className="flex items-center gap-1.5 font-medium text-white"><ShieldCheck className="size-4 text-warm" />Dữ liệu được bảo vệ</span>
+            Thông tin cá nhân trong CV được ẩn danh trước khi AI xử lý (NĐ 13/2023/NĐ-CP).
+            <Link to="/privacy" className="text-warm hover:underline">Chính sách dữ liệu</Link>
+          </div>
         </div>
       </aside>
       {/* thanh bên trượt (điện thoại) */}
       {open && (
         <div className="fixed inset-0 z-50 md:hidden">
-          <div className="absolute inset-0 bg-black/30" onClick={() => setOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-64 bg-sidebar shadow-xl">
-            <div className="flex h-16 items-center justify-between border-b px-5"><Brand />
-              <Button variant="ghost" size="icon" onClick={() => setOpen(false)}><X /></Button></div>
+          <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
+          <aside className="absolute inset-y-0 left-0 w-64 bg-sidebar text-sidebar-foreground shadow-xl">
+            <div className="flex h-16 items-center justify-between border-b border-sidebar-border px-5"><Brand dark className="text-white" />
+              <Button variant="ghost" size="icon" className="text-white hover:bg-white/10" onClick={() => setOpen(false)}><X /></Button></div>
             {sidebar}
           </aside>
         </div>
       )}
       <div className="md:pl-60">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/90 px-4 backdrop-blur md:px-8">
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/75 px-4 backdrop-blur-xl md:px-8">
           <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setOpen(true)} aria-label="Mở menu"><Menu /></Button>
+          {user!.role !== "admin" && <QuickSearch />}
           <div className="ml-auto flex items-center gap-2">
             <NotificationBell />
             <AccountMenu />
           </div>
         </header>
-        <main className={cn("mx-auto grid max-w-6xl gap-6 px-4 py-6 md:px-8", user!.role === "candidate" && "pb-24")}><Suspense fallback={<Loading />}><Outlet /></Suspense></main>
+        <main key={pathname} className={cn("mx-auto grid max-w-6xl gap-6 px-4 py-6 animate-in fade-in slide-in-from-bottom-1 duration-300 md:px-8", user!.role === "candidate" && "pb-24")}>
+          <Suspense fallback={<Loading />}><Outlet /></Suspense>
+        </main>
       </div>
       {user!.role === "candidate" && <ChatWidget />}
     </div>
+  )
+}
+
+// Ô tìm việc nhanh trên thanh đầu trang (ứng viên, nhà tuyển dụng)
+function QuickSearch() {
+  const nav = useNavigate()
+  const [q, setQ] = useState("")
+  const submit = (e: FormEvent) => { e.preventDefault(); nav(`/jobs?q=${encodeURIComponent(q.trim())}`); setQ("") }
+  return (
+    <form onSubmit={submit} className="hidden w-full max-w-sm items-center gap-2 rounded-full border bg-card px-3.5 py-1.5 text-sm shadow-xs transition-colors focus-within:border-primary/50 focus-within:ring-3 focus-within:ring-primary/10 sm:flex">
+      <Search className="size-4 text-muted-foreground" />
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm việc làm, kỹ năng…" aria-label="Tìm việc làm"
+        className="w-full bg-transparent outline-none placeholder:text-muted-foreground" />
+    </form>
   )
 }
 
@@ -149,7 +201,7 @@ function AccountMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-muted">
-        <span className="grid size-8 place-items-center rounded-full bg-primary/10 text-sm font-semibold text-primary">{initials}</span>
+        <span className="grid size-8 place-items-center rounded-full bg-gradient-to-br from-primary to-violet-500 text-sm font-semibold text-white ring-2 ring-background shadow-sm">{initials}</span>
         <span className="hidden leading-tight sm:grid">
           <span className="text-sm font-medium">{user!.full_name}</span>
           <span className="text-xs text-muted-foreground">{ROLE_LABEL[user!.role]}</span>

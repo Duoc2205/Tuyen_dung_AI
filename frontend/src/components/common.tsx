@@ -15,31 +15,41 @@ import type { Job } from "@/lib/api"
 import { cn } from "@/lib/utils"
 import { EDU_LABEL, STATUS_LABEL, STATUS_STYLE, categoryName, months, salary, timeAgo, titleCase } from "@/lib/labels"
 
-export function PageHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
+export function PageHeader({ title, description, actions, icon: Icon }:
+  { title: string; description?: ReactNode; actions?: ReactNode; icon?: LucideIcon }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
-      <div className="grid gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        {description && <p className="text-sm text-muted-foreground">{description}</p>}
+      <div className="flex min-w-0 items-start gap-3.5">
+        {Icon && (
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-primary to-violet-500 text-white shadow-lg shadow-primary/25">
+            <Icon className="size-5" />
+          </span>
+        )}
+        <div className="grid min-w-0 gap-1">
+          <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+          {description && <p className="text-sm text-muted-foreground">{description}</p>}
+        </div>
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
   )
 }
 
+const STAT_TONE = {
+  blue: "from-primary to-violet-500 shadow-primary/25", green: "from-emerald-500 to-teal-500 shadow-emerald-500/25",
+  violet: "from-violet-500 to-fuchsia-500 shadow-violet-500/25", amber: "from-amber-400 to-orange-500 shadow-amber-500/25",
+}
+
 export function StatCard({ icon: Icon, label, value, hint, tone = "blue" }:
-  { icon: LucideIcon; label: string; value: ReactNode; hint?: ReactNode; tone?: "blue" | "green" | "violet" | "amber" }) {
-  const tones = {
-    blue: "bg-blue-50 text-blue-600", green: "bg-emerald-50 text-emerald-600",
-    violet: "bg-violet-50 text-violet-600", amber: "bg-amber-50 text-amber-600",
-  }
+  { icon: LucideIcon; label: string; value: ReactNode; hint?: ReactNode; tone?: keyof typeof STAT_TONE }) {
   return (
-    <Card>
+    <Card className="relative lift">
+      <div className={cn("pointer-events-none absolute -top-12 -right-12 size-32 rounded-full bg-gradient-to-br opacity-10", STAT_TONE[tone])} aria-hidden />
       <CardContent className="flex items-center gap-4">
-        <div className={cn("grid size-11 shrink-0 place-items-center rounded-xl", tones[tone])}><Icon className="size-5" /></div>
+        <div className={cn("grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white shadow-lg", STAT_TONE[tone])}><Icon className="size-5" /></div>
         <div className="grid min-w-0">
           <span className="text-sm text-muted-foreground">{label}</span>
-          <span className="text-2xl font-semibold tabular-nums">{value}</span>
+          <span className="font-heading text-2xl font-bold tabular-nums">{value}</span>
           {hint && <span className="truncate text-xs text-muted-foreground">{hint}</span>}
         </div>
       </CardContent>
@@ -91,11 +101,27 @@ export function StatusBadge({ status }: { status: string }) {
   </span>
 }
 
+const LOGO_TONES = [
+  "from-indigo-50 to-violet-100 text-indigo-700", "from-sky-50 to-cyan-100 text-sky-700", "from-emerald-50 to-teal-100 text-emerald-700",
+  "from-amber-50 to-orange-100 text-orange-700", "from-rose-50 to-pink-100 text-rose-700", "from-fuchsia-50 to-purple-100 text-fuchsia-700",
+]
+
 export function CompanyLogo({ name, className }: { name: string | null; className?: string }) {
   const initials = (name ?? "?").split(/\s+/).filter(Boolean).slice(-2).map((w) => w[0]).join("").toUpperCase()
+  const tone = LOGO_TONES[[...(name ?? "")].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 997, 0) % LOGO_TONES.length]
   return (
-    <div className={cn("grid size-12 shrink-0 place-items-center rounded-lg border bg-gradient-to-br from-blue-50 to-indigo-50 font-semibold text-blue-700", className)}>
+    <div className={cn("grid size-12 shrink-0 place-items-center rounded-xl border border-black/5 bg-gradient-to-br font-heading font-semibold", tone, className)}>
       {name ? initials : <Building2 className="size-5" />}
+    </div>
+  )
+}
+
+/** Ô biểu tượng nhóm ngành, mỗi nhóm một màu (dễ phân biệt khi lướt danh sách). */
+export function CategoryTile({ slug, className }: { slug: string | null | undefined; className?: string }) {
+  const Icon = categoryIcon(slug)
+  return (
+    <div className={cn("grid size-12 shrink-0 place-items-center rounded-xl ring-1 ring-inset", categoryTone(slug), className)}>
+      <Icon className="size-5" />
     </div>
   )
 }
@@ -113,12 +139,9 @@ export function JobMeta({ job, className }: { job: Job; className?: string }) {
 
 export function JobCard({ job, action, extra }: { job: Job; action?: ReactNode; extra?: ReactNode }) {
   return (
-    <Card className="transition-shadow hover:shadow-md">
+    <Card className="lift hover:ring-primary/25">
       <CardContent className="flex gap-4">
-        {job.company_name ? <CompanyLogo name={job.company_name} /> : (() => {
-          const Icon = categoryIcon(job.category)
-          return <div className="grid size-12 shrink-0 place-items-center rounded-lg border bg-gradient-to-br from-blue-50 to-indigo-50 text-blue-700"><Icon className="size-5" /></div>
-        })()}
+        {job.company_name ? <CompanyLogo name={job.company_name} /> : <CategoryTile slug={job.category} />}
         <div className="grid min-w-0 flex-1 gap-1.5">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -186,3 +209,24 @@ const CAT_ICON: Record<string, LucideIcon> = {
   "y_tế_dược_chăm_sóc_sức_khỏe_công_nghệ_sinh_học": HeartPulse,
 }
 export const categoryIcon = (slug: string | null | undefined): LucideIcon => CAT_ICON[slug ?? ""] ?? BriefcaseBusiness
+
+// màu nền + chữ + viền cho từng nhóm ngành (chuỗi đầy đủ để Tailwind nhận ra)
+const CAT_TONE: Record<string, string> = {
+  "công_nghệ_thông_tin_kỹ_thuật_số": "bg-sky-50 text-sky-700 ring-sky-200/70",
+  "du_lịch_nhà_hàng_khách_sạn_dịch_vụ": "bg-orange-50 text-orange-700 ring-orange-200/70",
+  "giáo_dục_đào_tạo_nghiên_cứu": "bg-violet-50 text-violet-700 ring-violet-200/70",
+  "kinh_doanh_bán_hàng_chăm_sóc_khách_hàng": "bg-rose-50 text-rose-700 ring-rose-200/70",
+  "kỹ_thuật_điện_điện_tử_viễn_thông": "bg-amber-50 text-amber-700 ring-amber-200/70",
+  "logistics_vận_tải_chuỗi_cung_ứng": "bg-teal-50 text-teal-700 ring-teal-200/70",
+  "marketing_truyền_thông_quảng_cáo_nội_dung": "bg-fuchsia-50 text-fuchsia-700 ring-fuchsia-200/70",
+  "ngôn_ngữ_dịch_thuật": "bg-cyan-50 text-cyan-700 ring-cyan-200/70",
+  "nhân_sự_hành_chính_pháp_chế_tư_vấn": "bg-indigo-50 text-indigo-700 ring-indigo-200/70",
+  "nhóm_nghề_khác": "bg-slate-100 text-slate-700 ring-slate-200/70",
+  "nông_nghiệp_năng_lượng_môi_trường": "bg-lime-50 text-lime-700 ring-lime-200/70",
+  "sản_xuất_lao_động_phổ_thông_cơ_khí": "bg-stone-100 text-stone-700 ring-stone-200/70",
+  "tài_chính_kế_toán_ngân_hàng_bảo_hiểm": "bg-emerald-50 text-emerald-700 ring-emerald-200/70",
+  "thiết_kế_nghệ_thuật_giải_trí_truyền_hình_báo_chí": "bg-pink-50 text-pink-700 ring-pink-200/70",
+  "xây_dựng_kiến_trúc_bất_động_sản": "bg-yellow-50 text-yellow-800 ring-yellow-200/70",
+  "y_tế_dược_chăm_sóc_sức_khỏe_công_nghệ_sinh_học": "bg-red-50 text-red-700 ring-red-200/70",
+}
+export const categoryTone = (slug: string | null | undefined) => CAT_TONE[slug ?? ""] ?? "bg-accent text-accent-foreground ring-primary/15"

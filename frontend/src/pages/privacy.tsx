@@ -27,7 +27,7 @@ export function PrivacyPage() {
         <CardContent className="grid gap-6">
           <Section title="1. Dữ liệu được thu thập">
             <ul className="list-disc space-y-1 pl-5">
-              <li>Thông tin tài khoản: họ tên, email, mật khẩu (chỉ lưu dạng băm, không ai đọc được), vai trò; tên công ty với nhà tuyển dụng.</li>
+              <li>Thông tin tài khoản: họ tên, email, số điện thoại liên hệ (nếu bạn tự thêm), mật khẩu (chỉ lưu dạng băm, không ai đọc được), vai trò; tên công ty với nhà tuyển dụng.</li>
               <li>CV ứng viên tải lên (PDF, Word, ảnh) và kết quả phân tích: kỹ năng, kinh nghiệm, học vấn, nhóm ngành phù hợp.</li>
               <li>Hồ sơ ứng tuyển, trạng thái, ghi chú của nhà tuyển dụng; hội thoại với trợ lý AI; thông báo.</li>
             </ul>
@@ -40,7 +40,7 @@ export function PrivacyPage() {
             <p>Mô hình ngôn ngữ chỉ đọc CV và diễn giải kết quả. Điểm phù hợp do thuật toán của hệ thống tính trên kỹ năng, kinh nghiệm, học vấn và độ tương đồng nội dung.</p>
           </Section>
           <Section title="4. Hệ thống không tự quyết định tuyển dụng">
-            <p>Điểm và xếp hạng chỉ hỗ trợ sàng lọc; quyết định mời phỏng vấn, tuyển hay từ chối thuộc về nhà tuyển dụng. Khi sàng lọc, nhà tuyển dụng chỉ thấy “Ứng viên ẩn danh”; họ tên và email của ứng viên chỉ hiện khi hồ sơ được mời phỏng vấn.</p>
+            <p>Điểm và xếp hạng chỉ hỗ trợ sàng lọc; quyết định mời phỏng vấn, tuyển hay từ chối thuộc về nhà tuyển dụng. Khi sàng lọc, nhà tuyển dụng chỉ thấy “Ứng viên ẩn danh”; họ tên, email và số điện thoại (nếu có) của ứng viên chỉ hiện khi hồ sơ được mời phỏng vấn.</p>
           </Section>
           <Section title="5. Ai được xem dữ liệu">
             <ul className="list-disc space-y-1 pl-5">

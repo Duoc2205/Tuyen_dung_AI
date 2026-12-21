@@ -73,11 +73,11 @@ Từ máy dev (không chạy trên VPS để tránh đo lẫn tải của công 
 
 ```bash
 cd frontend && E2E_BASE_URL=https://DOMAIN E2E_ADMIN_EMAIL=... E2E_ADMIN_PASSWORD=... npx playwright test
-.venv/Scripts/python.exe -X utf8 tests/load/prepare_candidate.py --host https://DOMAIN   # in ra LOAD_* để chạy Locust
 .venv/Scripts/locust -f tests/load/locustfile.py --host https://DOMAIN --headless -u 50 -r 5 -t 2m --csv reports/load/vps
 ```
 
-Kiểm thử tạo tài khoản `@example.com`; xóa sau buổi đo nếu cần (trang quản trị -> khóa, hoặc xóa trong CSDL).
+Kiểm thử tạo tài khoản `@example.com` (Locust tự tạo ứng viên + CV và nhà tuyển dụng); xóa sau buổi đo:
+`docker compose exec -T backend python -X utf8 backend/scripts/cleanup_test_data.py --apply` (xóa cả file CV đã tải lên).
 
 ## 7. Cập nhật, sao lưu, sự cố
 

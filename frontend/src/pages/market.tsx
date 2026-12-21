@@ -28,7 +28,7 @@ export function MarketPage() {
 
   return (
     <div className={cn("grid gap-6", !user && "mx-auto max-w-6xl px-4 py-8")}>
-      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-indigo-900 to-primary p-6 text-white md:p-8">
+      <section className="relative overflow-hidden rounded-2xl bg-hero p-6 md:p-8">
         <div className="absolute -right-16 -top-16 size-56 rounded-full bg-white/10" aria-hidden />
         <div className="relative grid gap-2">
           <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight md:text-3xl"><ChartColumnBig className="size-7" />Thị trường việc làm</h1>

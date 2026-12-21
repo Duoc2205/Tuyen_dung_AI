@@ -62,12 +62,19 @@ def _done_cv(db: Session, cv_id: int, user: User) -> CV:
     return cv
 
 
-def _simulate(cv: CV, recs: list, add: list[str]) -> list[dict]:
-    """Chấm lại các việc đã gợi ý với bản sao CV có thêm kỹ năng `add` (kỹ năng + vector CV tính lại)."""
-    from ..services.embedding import embed_cv
+def _with_skills(cv: CV, add: list[str]) -> dict:
     parsed = cv.parsed or {}
-    new_parsed = {**parsed, "technical_skills": [*(parsed.get("technical_skills") or []), *add]}
-    new_vec = np.asarray(embed_cv(new_parsed, (cv.text_anonymized or "")[:300]))
+    return {**parsed, "technical_skills": [*(parsed.get("technical_skills") or []), *add]}
+
+
+def _simulate(cv: CV, recs: list, add: list[str], new_vec=None) -> list[dict]:
+    """Chấm lại các việc đã gợi ý với bản sao CV có thêm kỹ năng `add` (kỹ năng + vector CV tính lại).
+    `new_vec`: vector đã mã hóa sẵn (skill-gains mã hóa mọi phương án trong một lần gọi mô hình)."""
+    from ..services.embedding import embed_cv
+    new_parsed = _with_skills(cv, add)
+    if new_vec is None:
+        new_vec = embed_cv(new_parsed, (cv.text_anonymized or "")[:300])
+    new_vec = np.asarray(new_vec)
     out = []
     for job, before in recs:
         sem = float(np.dot(new_vec, np.asarray(job.embedding))) if job.embedding is not None else None
@@ -109,9 +116,12 @@ def skill_gains(cv_id: int, k: int = Query(10, ge=1, le=30), top: int = Query(8,
     for _, b in recs:
         for s in b["missing_skills"]:
             cnt[s] = cnt.get(s, 0) + 1
+    from ..services.embedding import embed_cvs
+    cands = sorted(cnt.items(), key=lambda x: -x[1])[:top]
+    vecs = embed_cvs([_with_skills(cv, [s]) for s, _ in cands], (cv.text_anonymized or "")[:300]) if cands else []
     out = []
-    for skill, n in sorted(cnt.items(), key=lambda x: -x[1])[:top]:
-        sim = _simulate(cv, recs, [skill])
+    for (skill, n), vec in zip(cands, vecs):
+        sim = _simulate(cv, recs, [skill], vec)
         out.append({"skill": skill, "jobs_requiring": n, "jobs": len(recs),
                     "avg_gain": round(sum(x["delta"] for x in sim) / (len(sim) or 1), 4),
                     "max_gain": round(max((x["delta"] for x in sim), default=0), 4)})

@@ -28,10 +28,18 @@ def job_struct(job: Job) -> dict:
             "text": f"{job.title}. {job.requirements} {job.description}"}
 
 
+def _cv_rec(parsed: dict, summary: str) -> dict:
+    return {"title": parsed.get("title"), "technical_skills": parsed.get("technical_skills") or [],
+            "experience": [], "education": [], "summary": summary}
+
+
 def embed_cv(parsed: dict, summary: str = "") -> list[float]:
-    rec = {"title": parsed.get("title"), "technical_skills": parsed.get("technical_skills") or [],
-           "experience": [], "education": [], "summary": summary}
-    return encoder().encode([cv_struct_text(rec)], "cv")[0].tolist()
+    return encoder().encode([cv_struct_text(_cv_rec(parsed, summary))], "cv")[0].tolist()
+
+
+def embed_cvs(parsed_list: list[dict], summary: str = ""):
+    """Mã hóa nhiều bản CV trong MỘT lần gọi mô hình (nhanh hơn gọi lần lượt), trả mảng (n, d)."""
+    return encoder().encode([cv_struct_text(_cv_rec(p, summary)) for p in parsed_list], "cv")
 
 
 def embed_jobs(jobs: list[Job]):

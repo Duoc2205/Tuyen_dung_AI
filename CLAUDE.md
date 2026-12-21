@@ -59,7 +59,7 @@ data/            KHÔNG commit. data/private/ = CV thật + bảng ánh xạ id:
 .venv/Scripts/python.exe -X utf8 -m uvicorn app.main:asgi --app-dir backend --port 8000   # backend
 cd frontend && npm run dev                                            # frontend :5173 (proxy /api)
 cd frontend && npx playwright test                                    # e2e (cần backend :8000); bản Docker: E2E_BASE_URL=http://localhost
-.venv/Scripts/locust -f tests/load/locustfile.py --host http://localhost --headless -u 30 -r 5 -t 60s --csv reports/load/locust
+.venv/Scripts/locust -f tests/load/locustfile.py --host http://localhost --headless -u 50 -r 5 -t 2m --csv reports/load/locust   # tự tạo dữ liệu; dọn bằng cleanup_test_data.py
 docker compose up -d --build                                          # cả hệ thống -> http://localhost
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build  # VPS: HTTPS, APP_ENV=prod — xem docs/deploy.md
 .venv/Scripts/python.exe -X utf8 scripts/eval/tune_scoring.py         # hiệu chỉnh trọng số chấm điểm (train/val) -> reports/scoring.json

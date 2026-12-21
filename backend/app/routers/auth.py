@@ -72,6 +72,8 @@ def update_profile(body: ProfileIn, user: User = Depends(current_user), db: Sess
     user.full_name = body.full_name.strip()
     if user.role == Role.candidate and body.job_alerts is not None:
         user.job_alerts = body.job_alerts
+    if user.role == Role.candidate and body.phone is not None:
+        user.phone = body.phone.strip() or None
     if user.role == Role.recruiter and user.company:
         if body.company_name and body.company_name.strip():
             user.company.name = body.company_name.strip()
@@ -103,7 +105,7 @@ def _iso(d):
 def export_my_data(user: User = Depends(current_user), db: Session = Depends(get_db)):
     """Quyền truy cập dữ liệu (NĐ 13/2023): tải về toàn bộ dữ liệu hệ thống đang lưu về tài khoản, dạng JSON."""
     data = {"exported_at": _iso(datetime.now(timezone.utc)),
-            "account": {"email": user.email, "full_name": user.full_name, "role": user.role.value,
+            "account": {"email": user.email, "full_name": user.full_name, "phone": user.phone, "role": user.role.value,
                         "created_at": _iso(user.created_at), "consent_at": _iso(user.consent_at)}}
     if user.company:
         data["company"] = {"name": user.company.name, "description": user.company.description}

@@ -22,6 +22,7 @@ def init_db():
     # Nâng cấp nhỏ cho CSDL đã có sẵn (create_all không thêm cột vào bảng cũ)
     with engine.begin() as c:
         c.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS consent_at TIMESTAMPTZ"))
+        c.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS phone VARCHAR(20)"))
         c.execute(text("ALTER TABLE applications ADD COLUMN IF NOT EXISTS interview_at TIMESTAMPTZ"))
         c.execute(text("ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS source VARCHAR(10)"))
         c.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS job_alerts BOOLEAN NOT NULL DEFAULT TRUE"))

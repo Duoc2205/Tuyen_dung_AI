@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   ArrowLeft, BriefcaseBusiness, CalendarClock, ChartColumn, CircleCheck, CircleX, Clock, Columns3, Download, EyeOff, Filter, Gauge, Inbox, Info, KanbanSquare,
-  Lightbulb, List, LoaderCircle, Mail, MapPin, Pencil, Plus, Search, ShieldCheck, TrendingUp, Trophy, UserRound, Users, Wallet, Zap,
+  Lightbulb, List, LoaderCircle, Mail, MapPin, Pencil, Phone, Plus, Search, ShieldCheck, TrendingUp, Trophy, UserRound, Users, Wallet, Zap,
 } from "lucide-react"
 import { useEffect, useState, type FormEvent } from "react"
 import { Link, useParams } from "react-router-dom"
@@ -60,7 +60,7 @@ export function RecruiterDashboard() {
   const toReview = d?.recent.filter((a) => a.status === "submitted") ?? []
   return (
     <>
-      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-600 to-primary p-6 text-white md:p-8">
+      <section className="relative overflow-hidden rounded-2xl bg-hero p-6 md:p-8">
         <div className="absolute -right-16 -top-16 size-56 rounded-full bg-white/10" aria-hidden />
         <div className="relative flex flex-wrap items-end justify-between gap-4">
           <div className="grid gap-1">
@@ -233,7 +233,7 @@ export function MyJobsPage() {
   const tabs = [["open", "Đang mở", all.filter((j) => j.is_open).length], ["closed", "Đã đóng", all.filter((j) => !j.is_open).length], ["all", "Tất cả", all.length]] as const
   return (
     <>
-      <PageHeader title="Tin tuyển dụng" description="Quản lý tin đã đăng và xem ứng viên đã xếp hạng cho từng tin."
+      <PageHeader icon={BriefcaseBusiness} title="Tin tuyển dụng" description="Quản lý tin đã đăng và xem ứng viên đã xếp hạng cho từng tin."
         actions={<Button onClick={() => setEditing("new")}><Plus />Đăng tin mới</Button>} />
       {jobs.isLoading && <Loading />}
       {jobs.data?.length === 0 && <EmptyState icon={BriefcaseBusiness} title="Chưa có tin nào" description="Đăng tin đầu tiên để nhận hồ sơ ứng viên."
@@ -748,6 +748,9 @@ export function ApplicantDetailPage() {
                 <div className="grid gap-1">
                   <span className="font-medium">{d.data.contact.full_name}</span>
                   <a href={`mailto:${d.data.contact.email}`} className="flex items-center gap-1 text-primary hover:underline"><Mail className="size-3.5" />{d.data.contact.email}</a>
+                  {d.data.contact.phone
+                    ? <a href={`tel:${d.data.contact.phone.replace(/[^0-9+]/g, "")}`} className="flex items-center gap-1 text-primary hover:underline"><Phone className="size-3.5" />{d.data.contact.phone}</a>
+                    : <span className="text-xs text-muted-foreground">Ứng viên chưa thêm số điện thoại</span>}
                 </div>
               ) : (
                 <div className="grid gap-2 text-muted-foreground">

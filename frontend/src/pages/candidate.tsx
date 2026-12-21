@@ -58,7 +58,7 @@ export function CandidateDashboard() {
   return (
     <>
       {/* lời chào + tóm tắt hồ sơ */}
-      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary to-indigo-600 p-6 text-primary-foreground md:p-8">
+      <section className="relative overflow-hidden rounded-2xl bg-hero p-6 md:p-8">
         <div className="absolute -right-16 -top-16 size-56 rounded-full bg-white/10" aria-hidden />
         <div className="absolute -bottom-20 right-24 size-40 rounded-full bg-white/5" aria-hidden />
         <div className="relative grid gap-4">
@@ -177,7 +177,7 @@ export function CandidateDashboard() {
               </CardContent>
             </Card>
 
-            <Card className="bg-gradient-to-br from-primary to-indigo-600 text-primary-foreground">
+            <Card className="bg-hero">
               <CardContent className="grid gap-3">
                 <Bot className="size-6" />
                 <p className="font-medium">Hỏi trợ lý AI về CV của bạn</p>
@@ -340,7 +340,7 @@ export function JobsPage() {
   const clearOne = (k: string) => { if (k === "q") setQ(""); if (k === "location") setLoc(""); set(k, "") }
   return (
     <div className={cn("grid gap-6", !user && "mx-auto max-w-6xl px-4 py-8")}>
-      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-blue-600 to-indigo-700 p-5 text-white md:p-8">
+      <section className="relative overflow-hidden rounded-2xl bg-hero p-5 md:p-8">
         <div className="absolute -top-24 -right-16 size-72 rounded-full bg-white/10" aria-hidden />
         <div className="relative grid gap-4">
           <div className="grid gap-1">
@@ -476,7 +476,7 @@ export function SavedJobsPage() {
   const [applyJob, setApplyJob] = useState<Job | null>(null)
   return (
     <>
-      <PageHeader title="Việc đã lưu" description="Các tin bạn đánh dấu để xem lại. Lưu tin không gửi hồ sơ cho nhà tuyển dụng." />
+      <PageHeader icon={Bookmark} title="Việc đã lưu" description="Các tin bạn đánh dấu để xem lại. Lưu tin không gửi hồ sơ cho nhà tuyển dụng." />
       {saved.isLoading && <Loading />}
       {saved.data?.length === 0 && (
         <EmptyState icon={Bookmark} title="Bạn chưa lưu tin nào" description="Bấm biểu tượng dấu trang trên tin tuyển dụng để lưu lại."
@@ -530,7 +530,7 @@ export function JobDetailPage() {
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="grid content-start gap-6">
           <Card className="gap-0 overflow-hidden pt-0">
-            <div className="h-20 bg-gradient-to-r from-primary via-blue-600 to-indigo-600" />
+            <div className="h-20 bg-hero" />
             <CardContent className="-mt-8 grid gap-5">
               <div className="flex flex-wrap items-end gap-4">
                 {j.company_name
@@ -730,7 +730,7 @@ export function CVsPage() {
   }
   return (
     <>
-      <PageHeader title="CV của tôi" description="Thông tin cá nhân (họ tên, email, SĐT, địa chỉ…) được ẩn danh trước khi phân tích và trước khi gửi tới AI." />
+      <PageHeader icon={FileText} title="CV của tôi" description="Thông tin cá nhân (họ tên, email, SĐT, địa chỉ…) được ẩn danh trước khi phân tích và trước khi gửi tới AI." />
       <Card>
         <CardContent className="grid gap-5">
           <div onDragOver={(e) => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)} onDrop={onDrop}
@@ -931,7 +931,7 @@ export function ApplicationsPage() {
   const list = (apps.data ?? []).filter((a) => f.match(a.status))
   return (
     <>
-      <PageHeader title="Việc đã ứng tuyển" description="Trạng thái hồ sơ được cập nhật theo thời gian thực khi nhà tuyển dụng xử lý." />
+      <PageHeader icon={Send} title="Việc đã ứng tuyển" description="Trạng thái hồ sơ được cập nhật theo thời gian thực khi nhà tuyển dụng xử lý." />
       {apps.isLoading && <Loading />}
       {apps.data?.length === 0 ? (
         <EmptyState icon={BriefcaseBusiness} title="Bạn chưa ứng tuyển vị trí nào"

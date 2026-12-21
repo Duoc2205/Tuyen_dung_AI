@@ -198,16 +198,22 @@ def test_tc17_job_search_filters_and_detail(w):
 
 
 def test_tc18_applicant_detail_blind_until_interview(w):
-    """TC18: NTD xem hồ sơ chi tiết (CV ẩn danh, thứ hạng); họ tên/email chỉ hiện từ khi mời phỏng vấn; công ty khác -> 404;
-    trang tổng quan NTD đếm đúng."""
+    """TC18: NTD xem hồ sơ chi tiết (CV ẩn danh, thứ hạng); họ tên/email/SĐT chỉ hiện từ khi mời phỏng vấn; công ty khác -> 404;
+    trang tổng quan NTD đếm đúng. SĐT do ứng viên tự thêm ở hồ sơ, sai định dạng -> 422."""
     c, h = w["c"], w["rec"]
+    me = c.get("/api/auth/me", headers=w["cand"]).json()
+    assert c.patch("/api/auth/me", json={"full_name": me["full_name"], "phone": "abc"}, headers=w["cand"]).status_code == 422
+    assert c.patch("/api/auth/me", json={"full_name": me["full_name"], "phone": "0912 345 678"},
+                   headers=w["cand"]).json()["phone"] == "0912 345 678"
     job = c.post("/api/jobs", json={**JOB, "title": "Backend Java"}, headers=h).json()["id"]
     app_id = c.post("/api/applications", json={"job_id": job, "cv_id": w["cv"]}, headers=w["cand"]).json()["id"]
     d = c.get(f"/api/applications/{app_id}/detail", headers=h).json()
     assert d["contact"] is None and d["rank"] == 1 and d["cv_text"] and "@example.com" not in d["cv_text"]
     assert d["application"]["job_title"] == "Backend Java"
     c.patch(f"/api/applications/{app_id}", json={"status": "interview"}, headers=h)
-    assert c.get(f"/api/applications/{app_id}/detail", headers=h).json()["contact"]["email"] == "tc_cand1@example.com"
+    contact = c.get(f"/api/applications/{app_id}/detail", headers=h).json()["contact"]
+    assert contact["email"] == "tc_cand1@example.com" and contact["phone"] == "0912 345 678"
+    assert "0912 345 678" in c.get(f"/api/applications/job/{job}/export", headers=h).text
     assert c.get(f"/api/applications/{app_id}/detail", headers=w["rec2"]).status_code == 404
     s = c.get("/api/applications/recruiter/summary", headers=h).json()
     row = next(r for r in s["per_job"] if r["job_id"] == job)

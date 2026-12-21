@@ -10,7 +10,7 @@ import {
 import { useState, type FormEvent } from "react"
 import { Link, useNavigate } from "react-router-dom"
 
-import { JobCard, ScoreRing, categoryIcon } from "@/components/common"
+import { JobCard, ScoreRing, categoryIcon, categoryTone } from "@/components/common"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -71,22 +71,22 @@ export function HomePage() {
   return (
     <div>
       {/* hero */}
-      <section className="border-b bg-gradient-to-b from-blue-50 via-background to-background">
+      <section className="relative overflow-hidden bg-hero">
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 md:py-20 lg:grid-cols-[1.25fr_1fr]">
         <div className="grid gap-8">
           <div className="grid max-w-3xl gap-4">
-            <span className="w-fit rounded-full border bg-background px-3 py-1 text-xs font-medium text-primary">
-              Ứng dụng AI phân tích hồ sơ ứng viên
+            <span className="flex w-fit items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white/90 ring-1 ring-white/20 backdrop-blur">
+              <Sparkles className="size-3.5 text-warm" />Ứng dụng AI phân tích hồ sơ ứng viên
             </span>
-            <h1 className="text-4xl font-bold tracking-tight md:text-5xl">
-              Tìm đúng việc, tuyển đúng người — <span className="text-primary">nhanh hơn và minh bạch hơn</span>
+            <h1 className="text-4xl leading-tight font-bold tracking-tight text-white md:text-[3.25rem] md:leading-[1.12]">
+              Tìm đúng việc, tuyển đúng người — <span className="text-glow">nhanh hơn và minh bạch hơn</span>
             </h1>
-            <p className="text-lg text-muted-foreground">
+            <p className="text-lg text-white/70">
               Tải CV để nhận gợi ý việc làm và nhóm ngành phù hợp. Nhà tuyển dụng xem ứng viên đã được xếp hạng kèm lý do cụ thể.
             </p>
           </div>
           <div className="grid max-w-2xl gap-3">
-            <form onSubmit={search} className="flex gap-2 rounded-xl border bg-background p-2 shadow-sm">
+            <form onSubmit={search} className="flex gap-2 rounded-2xl bg-card p-2 text-foreground shadow-2xl shadow-black/40 ring-1 ring-white/20">
               <div className="flex flex-1 items-center gap-2 px-2">
                 <Search className="size-5 text-muted-foreground" />
                 <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Chức danh, kỹ năng… (vd: kế toán, java)"
@@ -96,10 +96,10 @@ export function HomePage() {
             </form>
             {d && d.top_skills.length > 0 && (
               <div className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="flex items-center gap-1 text-muted-foreground"><Flame className="size-4 text-orange-500" />Tìm nhiều:</span>
+                <span className="flex items-center gap-1 text-white/60"><Flame className="size-4 text-warm" />Tìm nhiều:</span>
                 {d.top_skills.slice(0, 6).map((s) => (
                   <Link key={s.skill} to={`/jobs?q=${encodeURIComponent(s.skill)}`}
-                    className="rounded-full border bg-background px-3 py-0.5 transition-colors hover:border-primary hover:text-primary">{s.skill}</Link>
+                    className="rounded-full border border-white/15 bg-white/5 px-3 py-0.5 text-white/85 transition-colors hover:border-warm hover:text-warm">{s.skill}</Link>
                 ))}
               </div>
             )}
@@ -111,10 +111,10 @@ export function HomePage() {
               { icon: Users, v: d?.candidates, l: "ứng viên" },
             ].map(({ icon: Icon, v, l }) => (
               <div key={l} className="flex items-center gap-3">
-                <span className="grid size-10 place-items-center rounded-lg bg-primary/10 text-primary"><Icon className="size-5" /></span>
+                <span className="grid size-10 place-items-center rounded-xl bg-white/10 text-warm ring-1 ring-white/15"><Icon className="size-5" /></span>
                 <div className="grid leading-tight">
-                  <span className="text-xl font-semibold tabular-nums">{v?.toLocaleString("vi-VN") ?? "—"}</span>
-                  <span className="text-xs text-muted-foreground">{l}</span>
+                  <span className="font-heading text-xl font-bold text-white tabular-nums">{v?.toLocaleString("vi-VN") ?? "—"}</span>
+                  <span className="text-xs text-white/60">{l}</span>
                 </div>
               </div>
             ))}
@@ -126,13 +126,14 @@ export function HomePage() {
 
       {/* cách hoạt động */}
       <section className="mx-auto grid max-w-6xl gap-6 px-4 py-14">
-        <h2 className="text-2xl font-semibold tracking-tight">Cách hệ thống hỗ trợ bạn</h2>
+        <h2 className="text-2xl font-bold tracking-tight md:text-3xl">Cách hệ thống hỗ trợ bạn</h2>
         <div className="grid gap-4 md:grid-cols-3">
           {STEPS.map(({ icon: Icon, title, text }, i) => (
-            <div key={title} className="grid gap-3 rounded-xl border bg-background p-6">
+            <div key={title} className="lift relative grid gap-3 overflow-hidden rounded-2xl border bg-card p-6">
+              <span className="pointer-events-none absolute -top-2 right-4 font-heading text-7xl font-bold text-primary/[0.07]" aria-hidden>0{i + 1}</span>
               <div className="flex items-center gap-3">
-                <span className="grid size-10 place-items-center rounded-lg bg-primary/10 text-primary"><Icon className="size-5" /></span>
-                <span className="text-sm text-muted-foreground">Bước {i + 1}</span>
+                <span className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-primary to-violet-500 text-white shadow-lg shadow-primary/25"><Icon className="size-5" /></span>
+                <span className="text-xs font-semibold tracking-wider text-primary uppercase">Bước {i + 1}</span>
               </div>
               <h3 className="font-semibold">{title}</h3>
               <p className="text-sm text-muted-foreground">{text}</p>
@@ -151,7 +152,7 @@ export function HomePage() {
         <div className="mx-auto grid max-w-6xl gap-6 px-4 py-14">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div className="grid gap-1">
-              <h2 className="text-2xl font-semibold tracking-tight">Nhóm ngành nổi bật</h2>
+              <h2 className="text-2xl font-bold tracking-tight md:text-3xl">Nhóm ngành nổi bật</h2>
               <p className="text-sm text-muted-foreground">{d ? `${d.categories} nhóm ngành, sắp xếp theo số tin đang tuyển` : "Đang tải…"}</p>
             </div>
             <Link to="/jobs" className="flex items-center gap-1 text-sm text-primary hover:underline">Tất cả việc làm <ArrowRight className="size-4" /></Link>
@@ -161,9 +162,9 @@ export function HomePage() {
               const Icon = categoryIcon(c.category)
               return (
                 <Link key={c.category} to={`/jobs?category=${encodeURIComponent(c.category)}`}
-                  className="group grid gap-3 rounded-xl border bg-background p-4 transition-all hover:-translate-y-0.5 hover:border-primary hover:shadow-md">
+                  className="lift group grid gap-3 rounded-xl border bg-card p-4 hover:border-primary/40">
                   <div className="flex items-start gap-3">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                    <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl ring-1 ring-inset transition-transform group-hover:scale-105", categoryTone(c.category))}>
                       <Icon className="size-5" />
                     </span>
                     <div className="grid gap-0.5">
@@ -172,7 +173,7 @@ export function HomePage() {
                     </div>
                   </div>
                   <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                    <div className="h-full rounded-full bg-primary/70" style={{ width: `${(c.count / maxCat) * 100}%` }} />
+                    <div className="h-full rounded-full bg-gradient-to-r from-primary to-violet-400" style={{ width: `${(c.count / maxCat) * 100}%` }} />
                   </div>
                 </Link>
               )
@@ -191,7 +192,7 @@ export function HomePage() {
       {d && (
         <section className="mx-auto grid max-w-6xl gap-6 px-4 py-14">
           <div className="grid gap-1">
-            <h2 className="text-2xl font-semibold tracking-tight">Bức tranh thị trường việc làm</h2>
+            <h2 className="text-2xl font-bold tracking-tight md:text-3xl">Bức tranh thị trường việc làm</h2>
             <p className="text-sm text-muted-foreground">Tổng hợp từ {d.jobs_open.toLocaleString("vi-VN")} tin đang tuyển trên hệ thống</p>
           </div>
           <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
@@ -258,7 +259,7 @@ export function HomePage() {
       <section className="border-y bg-muted/30">
         <div className="mx-auto grid max-w-6xl gap-4 px-4 py-14">
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <h2 className="text-2xl font-semibold tracking-tight">Việc làm dành cho bạn</h2>
+            <h2 className="text-2xl font-bold tracking-tight md:text-3xl">Việc làm dành cho bạn</h2>
             <div className="flex rounded-lg border bg-background p-1 text-sm" role="tablist">
               {([["new", "Mới nhất"], ["salary", "Lương cao"]] as const).map(([k, l]) => (
                 <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
@@ -279,7 +280,7 @@ export function HomePage() {
 
       {/* theo vai trò */}
       <section className="mx-auto grid max-w-6xl gap-6 px-4 py-14">
-        <h2 className="text-2xl font-semibold tracking-tight">Một nền tảng, hai phía cùng có lợi</h2>
+        <h2 className="text-2xl font-bold tracking-tight md:text-3xl">Một nền tảng, hai phía cùng có lợi</h2>
         <div className="grid gap-4 md:grid-cols-2">
           <RoleCard icon={Users} title="Dành cho ứng viên" items={FOR_CANDIDATE} tone="blue"
             cta={home ? { to: home, label: "Vào trang của tôi" } : { to: "/register", label: "Tạo tài khoản ứng viên" }} />
@@ -291,7 +292,7 @@ export function HomePage() {
       {/* câu hỏi thường gặp */}
       <section className="border-t bg-muted/30">
         <div className="mx-auto grid max-w-3xl gap-6 px-4 py-14">
-          <h2 className="text-center text-2xl font-semibold tracking-tight">Câu hỏi thường gặp</h2>
+          <h2 className="text-center text-2xl font-bold tracking-tight md:text-3xl">Câu hỏi thường gặp</h2>
           <div className="grid gap-3">
             {FAQ.map(([qq, a]) => (
               <details key={qq} className="group rounded-xl border bg-background px-5 py-4 [&_summary::-webkit-details-marker]:hidden">
@@ -315,9 +316,9 @@ function RoleCard({ icon: Icon, title, items, cta, tone }: {
   icon: LucideIcon; title: string; items: { icon: LucideIcon; text: string }[]; cta: { to: string; label: string }; tone: "blue" | "indigo"
 }) {
   return (
-    <div className={cn("grid gap-5 rounded-2xl border p-6", tone === "blue" ? "bg-gradient-to-br from-blue-50 to-background" : "bg-gradient-to-br from-indigo-50 to-background")}>
+    <div className={cn("grid gap-5 rounded-2xl border p-6", tone === "blue" ? "bg-gradient-to-br from-accent to-card" : "bg-gradient-to-br from-amber-50 to-card")}>
       <div className="flex items-center gap-3">
-        <span className={cn("grid size-11 place-items-center rounded-xl text-white", tone === "blue" ? "bg-primary" : "bg-indigo-600")}><Icon className="size-5" /></span>
+        <span className={cn("grid size-11 place-items-center rounded-xl text-white", tone === "blue" ? "bg-gradient-to-br from-primary to-violet-500 shadow-lg shadow-primary/25" : "bg-gradient-to-br from-amber-400 to-orange-500 shadow-lg shadow-amber-500/25")}><Icon className="size-5" /></span>
         <h3 className="text-lg font-semibold">{title}</h3>
       </div>
       <ul className="grid gap-3">
@@ -325,7 +326,7 @@ function RoleCard({ icon: Icon, title, items, cta, tone }: {
           <li key={text} className="flex items-start gap-3 text-sm"><I className="mt-0.5 size-4 shrink-0 text-primary" />{text}</li>
         ))}
       </ul>
-      <Link to={cta.to} className={cn(buttonVariants(), "w-fit", tone === "indigo" && "bg-indigo-600 hover:bg-indigo-600/90")}>
+      <Link to={cta.to} className={cn(buttonVariants(), "w-fit", tone === "indigo" && "bg-ink text-white hover:bg-ink/90")}>
         {cta.label}<ArrowRight className="size-4" />
       </Link>
     </div>
@@ -336,8 +337,8 @@ function RoleCard({ icon: Icon, title, items, cta, tone }: {
 function HeroIllustration() {
   return (
     <div className="relative hidden lg:block" aria-hidden>
-      <div className="absolute -inset-6 rounded-3xl bg-gradient-to-br from-blue-200/50 to-indigo-200/40 blur-2xl" />
-      <div className="relative grid gap-4 rounded-2xl border bg-background p-5 shadow-xl">
+      <div className="absolute -inset-6 rounded-3xl bg-gradient-to-br from-violet-500/40 to-sky-400/25 blur-2xl" />
+      <div className="relative grid gap-4 rounded-2xl bg-card p-5 text-foreground shadow-2xl shadow-black/40 ring-1 ring-white/20">
         <div className="flex items-center gap-3">
           <span className="grid size-10 place-items-center rounded-lg bg-primary/10 text-primary"><FileUp className="size-5" /></span>
           <div className="grid leading-tight"><span className="text-sm font-medium">CV_[NAME].pdf</span><span className="text-xs text-muted-foreground">Đã ẩn danh · đã phân tích</span></div>

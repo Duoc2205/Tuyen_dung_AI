@@ -11,6 +11,7 @@ export interface User {
   created_at: string
   consent_at?: string | null
   job_alerts?: boolean
+  phone?: string | null
 }
 
 export interface Job {
@@ -154,7 +155,7 @@ export interface ApplicantDetail {
   parsed: ParsedCV | null
   parse_method: string | null
   category_suggestions: { category: string; score: number }[] | null
-  contact: { full_name: string; email: string } | null
+  contact: { full_name: string; email: string; phone: string | null } | null
   rank: number
   total_applicants: number
 }
@@ -285,7 +286,7 @@ export const api = {
     request<User>("/api/auth/register", { method: "POST", body: json(b) }),
   me: () => request<User>("/api/auth/me"),
 
-  updateProfile: (b: { full_name: string; company_name?: string; company_description?: string; job_alerts?: boolean }) =>
+  updateProfile: (b: { full_name: string; company_name?: string; company_description?: string; job_alerts?: boolean; phone?: string }) =>
     request<User>("/api/auth/me", { method: "PATCH", body: json(b) }),
   company: () => request<{ id: number; name: string; description: string | null } | null>("/api/auth/company"),
   exportMyData: () => download("/api/auth/me/data", "du-lieu-cua-toi.json"),
