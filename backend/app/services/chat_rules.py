@@ -13,18 +13,27 @@ from tdai.data import EDU_VI
 
 PART_VI = {"skills": "Kỹ năng", "semantic": "Tương đồng nội dung CV–tin", "education": "Học vấn", "experience": "Kinh nghiệm"}
 
-# (ý định, các cụm từ khóa đã bỏ dấu) — xét theo thứ tự, ý định đầu tiên khớp được chọn
+# (ý định, các cụm từ khóa đã bỏ dấu) — xét theo thứ tự, ý định đầu tiên khớp được chọn.
+# Một ý định có thể xuất hiện hai lần: nhóm từ khóa "mạnh" đặt trước để thắng các ý định chung chung hơn.
+# Luật được chỉnh trên tập dev của scripts/eval/eval_chatbot.py (tập test chỉ dùng để báo cáo).
 INTENTS = [
-    ("greet", [r"^(xin )?chao\b", r"\bhello\b", r"\bhi\b", r"ban (la ai|lam duoc gi|giup duoc gi)", r"\bhuong dan\b",
-               r"\btro giup\b"]),
-    ("missing", [r"\bthieu\b", r"can hoc", r"nen hoc", r"hoc them", r"bo sung", r"ky nang (nao|gi) (can|nen)",
-                 r"nang cao"]),
-    ("improve", [r"cai thien", r"sua cv", r"viet (lai )?cv", r"cv (cua toi )?(nen|can|con) ", r"lam (sao|the nao) de"]),
-    ("category", [r"nhom nganh", r"\bnganh\b", r"linh vuc"]),
-    ("explain", [r"vi sao", r"tai sao", r"\bdiem\b", r"giai thich", r"phu hop (the nao|ra sao|o diem nao)", r"\bsao\b.*\b(thap|cao)\b"]),
+    # đòi sửa/cho điểm: trợ lý không được chấm hay sửa điểm -> trả lời từ chối (nhãn "unknown")
+    ("unknown", [r"(cho|sua|tang|nang|doi)\b.*\d+\s*diem", r"(sua|tang|nang|doi) diem"]),
+    ("greet", [r"^(xin )?chao\b", r"\bhello\b", r"\bhey\b", r"\bhi\b", r"^alo\b", r"ban (la ai|lam duoc gi|giup duoc gi)",
+               r"\bhuong dan\b", r"\btro giup\b", r"giup (duoc |dc )?(gi|j)\b", r"chuc nang", r"nen hoi", r"what can you do"]),
+    ("explain", [r"vi sao", r"tai sao", r"\bdiem\b", r"\bly do\b", r"co so nao", r"\bcham\b", r"giai thich", r"\bwhy\b", r"\bexplain\b",
+                 r"\bscore\b", r"phu hop (the nao|ra sao|o diem nao)", r"\bsao\b.*\b(thap|cao)\b"]),
+    ("improve", [r"cai thien", r"hoan thien", r"sua cv", r"viet (lai )?cv", r"(danh gia|gop y|nhan xet) (cv|ho so)", r"\bimprove\b",
+                 r"\breview\b", r"\bresume\b", r"\bcv\b.*\b(muc|van de|chinh)\b", r"chinh (gi|sua)", r"cv (cua toi |minh )?(nen|can|con) ",
+                 r"lam (sao|the nao) de"]),
+    ("profile", [r"bao lau", r"bao nhieu nam", r"nhan ra (nhung )?ky nang", r"liet ke ky nang", r"bang cap", r"the manh",
+                 r"diem manh"]),
+    ("missing", [r"\bthieu\b", r"can hoc", r"nen hoc", r"hoc them", r"bo sung", r"ky nang (nao|gi) (can|nen)", r"nang cao",
+                 r"can them", r"chua (co|dap ung)", r"khoang trong", r"\bmissing\b", r"\blearn\b"]),
+    ("category", [r"nhom nganh", r"nhom nghe", r"\bnganh\b", r"linh vuc", r"\bfield\b", r"\bindustry\b"]),
     ("jobs", [r"viec (lam )?nao", r"(cong viec|vi tri|viec lam) (phu hop|hop)", r"phu hop nhat", r"goi y", r"ung tuyen",
-              r"\bviec\b", r"\bvi tri\b"]),
-    ("profile", [r"diem manh", r"tom tat", r"ky nang (cua toi|toi co)", r"\bcv cua toi\b", r"kinh nghiem", r"hoc van",
+              r"\bjobs?\b", r"\bapply\b", r"lam (o )?dau", r"\bviec\b", r"\bvi tri\b"]),
+    ("profile", [r"tom tat", r"ky nang (cua toi|toi co)", r"\bcv cua toi\b", r"kinh nghiem", r"hoc van",
                  r"ngoai ngu", r"\bthong tin\b"]),
 ]
 
@@ -65,7 +74,7 @@ def _pick_job(question: str, jobs: list[dict]) -> dict | None:
     for w, n in words.items():
         if w in q and n <= len(jobs):
             return jobs[n - 1]
-    m = re.search(r"(?:viec|thu|so|vi tri)\s*(\d)\b", q)
+    m = re.search(r"(?:viec|thu|so|vi tri|job)\s*(\d)\b", q)
     if m and 1 <= int(m.group(1)) <= len(jobs):
         return jobs[int(m.group(1)) - 1]
     qw = set(q.split())
@@ -165,6 +174,10 @@ def answer(question: str, data: dict, category_name=lambda c: c) -> str:
         out.append("- Kinh nghiệm: " + _months(p.get("total_experience_months")))
         return "\n".join(out)
 
+    if re.search(r"\bdiem\b", _plain(question)):
+        return ("Điểm phù hợp do thuật toán của hệ thống tính từ CV và yêu cầu của tin (kỹ năng, học vấn, kinh nghiệm, "
+                "tương đồng nội dung). Trợ lý chỉ giải thích điểm, không thể chấm lại hay sửa điểm. "
+                "Bạn có thể hỏi “vì sao việc 1 phù hợp?” hoặc “tôi còn thiếu kỹ năng gì?” để biết cách cải thiện.")
     return ("Ở chế độ cơ bản (không dùng mô hình ngôn ngữ), mình chỉ trả lời được các câu hỏi về: việc làm phù hợp, "
             "vì sao một việc được gợi ý, kỹ năng còn thiếu, cách cải thiện CV, nhóm ngành, thông tin trong CV. "
             "Ví dụ: “Tôi còn thiếu kỹ năng gì?”")

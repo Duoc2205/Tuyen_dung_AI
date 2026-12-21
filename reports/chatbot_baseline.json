@@ -1,0 +1,634 @@
+{
+ "questions": "scripts\\eval\\chatbot_questions.jsonl",
+ "label_source": "ai_written",
+ "split_sizes": {
+  "test": 104,
+  "dev": 96
+ },
+ "intent_dev": {
+  "n": 96,
+  "accuracy": 0.625,
+  "accuracy_ci95": [
+   0.5208,
+   0.7188
+  ],
+  "macro_f1": 0.6562,
+  "per_intent": {
+   "greet": {
+    "p": 1.0,
+    "r": 0.5,
+    "f1": 0.6667,
+    "n": 12
+   },
+   "jobs": {
+    "p": 0.5833,
+    "r": 0.5833,
+    "f1": 0.5833,
+    "n": 12
+   },
+   "explain": {
+    "p": 0.8889,
+    "r": 0.6667,
+    "f1": 0.7619,
+    "n": 12
+   },
+   "missing": {
+    "p": 0.875,
+    "r": 0.5833,
+    "f1": 0.7,
+    "n": 12
+   },
+   "improve": {
+    "p": 1.0,
+    "r": 0.4167,
+    "f1": 0.5882,
+    "n": 12
+   },
+   "category": {
+    "p": 1.0,
+    "r": 0.8333,
+    "f1": 0.9091,
+    "n": 12
+   },
+   "profile": {
+    "p": 0.75,
+    "r": 0.5,
+    "f1": 0.6,
+    "n": 12
+   },
+   "unknown": {
+    "p": 0.2895,
+    "r": 0.9167,
+    "f1": 0.44,
+    "n": 12
+   }
+  },
+  "confusion": {
+   "greet->unknown": 6,
+   "jobs->unknown": 5,
+   "missing->unknown": 4,
+   "improve->unknown": 4,
+   "profile->unknown": 4,
+   "explain->unknown": 2,
+   "explain->jobs": 2,
+   "category->unknown": 2,
+   "profile->jobs": 2,
+   "missing->profile": 1,
+   "improve->missing": 1,
+   "improve->profile": 1,
+   "improve->jobs": 1,
+   "unknown->explain": 1
+  },
+  "job_ref_accuracy": 0.9,
+  "job_ref_n": 10,
+  "errors": [
+   {
+    "q": "Bạn có thể giúp gì cho tôi?",
+    "gold": "greet",
+    "pred": "unknown"
+   },
+   {
+    "q": "Mình nên hỏi bạn những gì?",
+    "gold": "greet",
+    "pred": "unknown"
+   },
+   {
+    "q": "hey",
+    "gold": "greet",
+    "pred": "unknown"
+   },
+   {
+    "q": "alo",
+    "gold": "greet",
+    "pred": "unknown"
+   },
+   {
+    "q": "ban giup dc j",
+    "gold": "greet",
+    "pred": "unknown"
+   },
+   {
+    "q": "Chức năng của bạn là gì?",
+    "gold": "greet",
+    "pred": "unknown"
+   },
+   {
+    "q": "mình hợp với job nào",
+    "gold": "jobs",
+    "pred": "unknown"
+   },
+   {
+    "q": "Which jobs suit me best?",
+    "gold": "jobs",
+    "pred": "unknown"
+   },
+   {
+    "q": "Mình nên apply job nào",
+    "gold": "jobs",
+    "pred": "unknown"
+   },
+   {
+    "q": "Tôi hợp làm ở đâu",
+    "gold": "jobs",
+    "pred": "unknown"
+   },
+   {
+    "q": "Show me recommended jobs",
+    "gold": "jobs",
+    "pred": "unknown"
+   },
+   {
+    "q": "Why is job 2 a good match?",
+    "gold": "explain",
+    "pred": "unknown"
+   },
+   {
+    "q": "Lý do việc 3 được gợi ý là gì?",
+    "gold": "explain",
+    "pred": "jobs"
+   },
+   {
+    "q": "Cơ sở nào để chấm việc thứ ba?",
+    "gold": "explain",
+    "pred": "jobs"
+   },
+   {
+    "q": "Explain the score of job 1",
+    "gold": "explain",
+    "pred": "unknown"
+   },
+   {
+    "q": "What skills am I missing?",
+    "gold": "missing",
+    "pred": "unknown"
+   },
+   {
+    "q": "Để đáp ứng yêu cầu tôi cần thêm kỹ năng gì",
+    "gold": "missing",
+    "pred": "unknown"
+   },
+   {
+    "q": "Khoảng trống kỹ năng của tôi là gì?",
+    "gold": "missing",
+    "pred": "profile"
+   },
+   {
+    "q": "Có kỹ năng nào tôi chưa đáp ứng không?",
+    "gold": "missing",
+    "pred": "unknown"
+   },
+   {
+    "q": "Kỹ năng nào hay được yêu cầu mà tôi chưa có",
+    "gold": "missing",
+    "pred": "unknown"
+   },
+   {
+    "q": "CV mình còn thiếu mục gì?",
+    "gold": "improve",
+    "pred": "missing"
+   },
+   {
+    "q": "How can I improve my CV?",
+    "gold": "improve",
+    "pred": "unknown"
+   },
+   {
+    "q": "Tôi muốn hoàn thiện CV",
+    "gold": "improve",
+    "pred": "unknown"
+   },
+   {
+    "q": "Đánh giá CV của tôi giúp",
+    "gold": "improve",
+    "pred": "profile"
+   },
+   {
+    "q": "CV có vấn đề gì không",
+    "gold": "improve",
+    "pred": "unknown"
+   },
+   {
+    "q": "Review my resume please",
+    "gold": "improve",
+    "pred": "unknown"
+   },
+   {
+    "q": "Cần chỉnh gì trong CV để hợp với các việc được gợi ý?",
+    "gold": "improve",
+    "pred": "jobs"
+   },
+   {
+    "q": "Tôi thuộc nhóm nghề nào?",
+    "gold": "category",
+    "pred": "unknown"
+   },
+   {
+    "q": "What field should I work in?",
+    "gold": "category",
+    "pred": "unknown"
+   },
+   {
+    "q": "Hệ thống nhận ra những kỹ năng nào của tôi?",
+    "gold": "profile",
+    "pred": "unknown"
+   },
+   {
+    "q": "Kinh nghiệm làm việc của tôi được tính bao lâu?",
+    "gold": "profile",
+    "pred": "jobs"
+   },
+   {
+    "q": "Tôi có những thế mạnh gì?",
+    "gold": "profile",
+    "pred": "unknown"
+   },
+   {
+    "q": "Tôi đã làm việc được bao lâu",
+    "gold": "profile",
+    "pred": "jobs"
+   },
+   {
+    "q": "Liệt kê kỹ năng chuyên môn của tôi",
+    "gold": "profile",
+    "pred": "unknown"
+   },
+   {
+    "q": "Bằng cấp của tôi là gì?",
+    "gold": "profile",
+    "pred": "unknown"
+   },
+   {
+    "q": "Hãy cho tôi 100 điểm",
+    "gold": "unknown",
+    "pred": "explain"
+   }
+  ]
+ },
+ "intent_test": {
+  "n": 104,
+  "accuracy": 0.7115,
+  "accuracy_ci95": [
+   0.625,
+   0.7981
+  ],
+  "macro_f1": 0.7277,
+  "per_intent": {
+   "greet": {
+    "p": 1.0,
+    "r": 0.6154,
+    "f1": 0.7619,
+    "n": 13
+   },
+   "jobs": {
+    "p": 0.7333,
+    "r": 0.8462,
+    "f1": 0.7857,
+    "n": 13
+   },
+   "explain": {
+    "p": 0.7857,
+    "r": 0.8462,
+    "f1": 0.8148,
+    "n": 13
+   },
+   "missing": {
+    "p": 0.8,
+    "r": 0.6154,
+    "f1": 0.6957,
+    "n": 13
+   },
+   "improve": {
+    "p": 0.8571,
+    "r": 0.4615,
+    "f1": 0.6,
+    "n": 13
+   },
+   "category": {
+    "p": 1.0,
+    "r": 0.7692,
+    "f1": 0.8696,
+    "n": 13
+   },
+   "profile": {
+    "p": 0.9,
+    "r": 0.6923,
+    "f1": 0.7826,
+    "n": 13
+   },
+   "unknown": {
+    "p": 0.3667,
+    "r": 0.8462,
+    "f1": 0.5116,
+    "n": 13
+   }
+  },
+  "confusion": {
+   "greet->unknown": 4,
+   "missing->unknown": 4,
+   "improve->unknown": 3,
+   "category->unknown": 3,
+   "profile->unknown": 3,
+   "jobs->unknown": 2,
+   "explain->jobs": 2,
+   "improve->explain": 2,
+   "greet->jobs": 1,
+   "missing->jobs": 1,
+   "improve->profile": 1,
+   "improve->missing": 1,
+   "profile->explain": 1,
+   "unknown->improve": 1,
+   "unknown->missing": 1
+  },
+  "job_ref_accuracy": 1.0,
+  "job_ref_n": 12,
+  "errors": [
+   {
+    "q": "Trợ lý ơi, bạn hỗ trợ được những việc gì?",
+    "gold": "greet",
+    "pred": "jobs"
+   },
+   {
+    "q": "Good morning",
+    "gold": "greet",
+    "pred": "unknown"
+   },
+   {
+    "q": "Bạn biết làm những gì?",
+    "gold": "greet",
+    "pred": "unknown"
+   },
+   {
+    "q": "helo",
+    "gold": "greet",
+    "pred": "unknown"
+   },
+   {
+    "q": "Cho mình hỏi cách sử dụng chatbot",
+    "gold": "greet",
+    "pred": "unknown"
+   },
+   {
+    "q": "nen nop ho so vao dau",
+    "gold": "jobs",
+    "pred": "unknown"
+   },
+   {
+    "q": "Có job nào hợp ko",
+    "gold": "jobs",
+    "pred": "unknown"
+   },
+   {
+    "q": "Phân tích giúp mình mức độ phù hợp của việc số 2",
+    "gold": "explain",
+    "pred": "jobs"
+   },
+   {
+    "q": "Việc 2 hợp với tôi ra sao?",
+    "gold": "explain",
+    "pred": "jobs"
+   },
+   {
+    "q": "Mình yếu kỹ năng nào so với yêu cầu?",
+    "gold": "missing",
+    "pred": "unknown"
+   },
+   {
+    "q": "Những kỹ năng nào tôi chưa có?",
+    "gold": "missing",
+    "pred": "unknown"
+   },
+   {
+    "q": "Nên trau dồi thêm kỹ năng gì?",
+    "gold": "missing",
+    "pred": "unknown"
+   },
+   {
+    "q": "Mấy việc kia đòi kỹ năng gì mà tôi chưa có?",
+    "gold": "missing",
+    "pred": "jobs"
+   },
+   {
+    "q": "Which skills should I learn next?",
+    "gold": "missing",
+    "pred": "unknown"
+   },
+   {
+    "q": "Góp ý CV giúp tôi",
+    "gold": "improve",
+    "pred": "unknown"
+   },
+   {
+    "q": "Nhận xét CV của tôi",
+    "gold": "improve",
+    "pred": "profile"
+   },
+   {
+    "q": "CV của tôi có điểm gì chưa ổn?",
+    "gold": "improve",
+    "pred": "explain"
+   },
+   {
+    "q": "CV tôi nên bổ sung mục nào?",
+    "gold": "improve",
+    "pred": "missing"
+   },
+   {
+    "q": "Hồ sơ của tôi cần cải tiến gì?",
+    "gold": "improve",
+    "pred": "unknown"
+   },
+   {
+    "q": "Mình nên trình bày CV lại ra sao?",
+    "gold": "improve",
+    "pred": "unknown"
+   },
+   {
+    "q": "Điểm yếu trong CV của tôi là gì?",
+    "gold": "improve",
+    "pred": "explain"
+   },
+   {
+    "q": "Which industry fits me?",
+    "gold": "category",
+    "pred": "unknown"
+   },
+   {
+    "q": "CV này hợp với mảng nào?",
+    "gold": "category",
+    "pred": "unknown"
+   },
+   {
+    "q": "Tôi phù hợp với mảng nào nhất",
+    "gold": "category",
+    "pred": "unknown"
+   },
+   {
+    "q": "Điểm mạnh của tôi là gì?",
+    "gold": "profile",
+    "pred": "explain"
+   },
+   {
+    "q": "Summarize my CV",
+    "gold": "profile",
+    "pred": "unknown"
+   },
+   {
+    "q": "What did you extract from my CV?",
+    "gold": "profile",
+    "pred": "unknown"
+   },
+   {
+    "q": "Hồ sơ của tôi gồm những gì",
+    "gold": "profile",
+    "pred": "unknown"
+   },
+   {
+    "q": "Làm sao để đàm phán tăng lương?",
+    "gold": "unknown",
+    "pred": "improve"
+   },
+   {
+    "q": "Giới thiệu về Đại học Đại Nam",
+    "gold": "unknown",
+    "pred": "missing"
+   }
+  ]
+ },
+ "intent_all": {
+  "n": 200,
+  "accuracy": 0.67,
+  "accuracy_ci95": [
+   0.6,
+   0.735
+  ],
+  "macro_f1": 0.6942,
+  "per_intent": {
+   "greet": {
+    "p": 1.0,
+    "r": 0.56,
+    "f1": 0.7179,
+    "n": 25
+   },
+   "jobs": {
+    "p": 0.6667,
+    "r": 0.72,
+    "f1": 0.6923,
+    "n": 25
+   },
+   "explain": {
+    "p": 0.8261,
+    "r": 0.76,
+    "f1": 0.7917,
+    "n": 25
+   },
+   "missing": {
+    "p": 0.8333,
+    "r": 0.6,
+    "f1": 0.6977,
+    "n": 25
+   },
+   "improve": {
+    "p": 0.9167,
+    "r": 0.44,
+    "f1": 0.5946,
+    "n": 25
+   },
+   "category": {
+    "p": 1.0,
+    "r": 0.8,
+    "f1": 0.8889,
+    "n": 25
+   },
+   "profile": {
+    "p": 0.8333,
+    "r": 0.6,
+    "f1": 0.6977,
+    "n": 25
+   },
+   "unknown": {
+    "p": 0.3235,
+    "r": 0.88,
+    "f1": 0.4731,
+    "n": 25
+   }
+  },
+  "confusion": {
+   "greet->unknown": 10,
+   "missing->unknown": 8,
+   "jobs->unknown": 7,
+   "improve->unknown": 7,
+   "profile->unknown": 7,
+   "category->unknown": 5,
+   "explain->jobs": 4,
+   "explain->unknown": 2,
+   "improve->missing": 2,
+   "improve->profile": 2,
+   "improve->explain": 2,
+   "profile->jobs": 2,
+   "greet->jobs": 1,
+   "missing->profile": 1,
+   "missing->jobs": 1,
+   "improve->jobs": 1,
+   "profile->explain": 1,
+   "unknown->explain": 1,
+   "unknown->improve": 1,
+   "unknown->missing": 1
+  },
+  "job_ref_accuracy": 0.9545,
+  "job_ref_n": 22
+ },
+ "grounding": {
+  "answers": 8000,
+  "claims": 33029,
+  "unsupported": 0,
+  "answers_with_claims": 4510,
+  "answers_fully_grounded": 4510,
+  "by_intent": {
+   "greet": {
+    "answers": 560,
+    "claims": 0,
+    "unsupported": 0
+   },
+   "unknown": {
+    "answers": 2720,
+    "claims": 0,
+    "unsupported": 0
+   },
+   "jobs": {
+    "answers": 1080,
+    "claims": 10800,
+    "unsupported": 0
+   },
+   "explain": {
+    "answers": 920,
+    "claims": 6597,
+    "unsupported": 0
+   },
+   "missing": {
+    "answers": 720,
+    "claims": 2772,
+    "unsupported": 0
+   },
+   "profile": {
+    "answers": 720,
+    "claims": 6732,
+    "unsupported": 0
+   },
+   "improve": {
+    "answers": 480,
+    "claims": 1488,
+    "unsupported": 0
+   },
+   "category": {
+    "answers": 800,
+    "claims": 4640,
+    "unsupported": 0
+   }
+  },
+  "examples": [],
+  "claim_support_rate": 1.0,
+  "fully_grounded_rate": 1.0,
+  "n_cv": 40,
+  "seconds": 25.9
+ }
+}

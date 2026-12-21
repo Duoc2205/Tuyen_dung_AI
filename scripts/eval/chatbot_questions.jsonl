@@ -1,0 +1,200 @@
+{"q": "Xin chào", "intent": "greet"}
+{"q": "chào bạn nhé", "intent": "greet"}
+{"q": "Hello", "intent": "greet"}
+{"q": "hi bot", "intent": "greet"}
+{"q": "Bạn là ai vậy?", "intent": "greet"}
+{"q": "ban lam duoc gi", "intent": "greet"}
+{"q": "Bạn có thể giúp gì cho tôi?", "intent": "greet"}
+{"q": "Hướng dẫn tôi dùng trợ lý này với", "intent": "greet"}
+{"q": "chào trợ lý, mình mới dùng lần đầu", "intent": "greet"}
+{"q": "Mình nên hỏi bạn những gì?", "intent": "greet"}
+{"q": "hey", "intent": "greet"}
+{"q": "Chào buổi sáng!", "intent": "greet"}
+{"q": "alo", "intent": "greet"}
+{"q": "Trợ lý ơi, bạn hỗ trợ được những việc gì?", "intent": "greet"}
+{"q": "Good morning", "intent": "greet"}
+{"q": "Xin chào, tôi cần trợ giúp", "intent": "greet"}
+{"q": "ban giup dc j", "intent": "greet"}
+{"q": "Chức năng của bạn là gì?", "intent": "greet"}
+{"q": "chao ban", "intent": "greet"}
+{"q": "Hi, what can you do?", "intent": "greet"}
+{"q": "Bạn biết làm những gì?", "intent": "greet"}
+{"q": "Xin chào trợ lý AI", "intent": "greet"}
+{"q": "helo", "intent": "greet"}
+{"q": "Cho mình hỏi cách sử dụng chatbot", "intent": "greet"}
+{"q": "Chào em", "intent": "greet"}
+{"q": "Việc làm nào phù hợp với tôi nhất?", "intent": "jobs"}
+{"q": "Gợi ý việc làm cho tôi", "intent": "jobs"}
+{"q": "viec nao hop voi toi", "intent": "jobs"}
+{"q": "Tôi nên ứng tuyển vị trí nào?", "intent": "jobs"}
+{"q": "Có công việc nào hợp với CV của tôi không?", "intent": "jobs"}
+{"q": "Liệt kê các việc được gợi ý", "intent": "jobs"}
+{"q": "Top việc làm phù hợp nhất là gì?", "intent": "jobs"}
+{"q": "mình hợp với job nào", "intent": "jobs"}
+{"q": "Tìm việc giúp tôi", "intent": "jobs"}
+{"q": "Những vị trí nào đang hợp với hồ sơ của tôi?", "intent": "jobs"}
+{"q": "Cho tôi xem danh sách việc phù hợp", "intent": "jobs"}
+{"q": "Which jobs suit me best?", "intent": "jobs"}
+{"q": "Tôi có thể làm công việc gì?", "intent": "jobs"}
+{"q": "Hệ thống gợi ý cho tôi những việc nào?", "intent": "jobs"}
+{"q": "nen nop ho so vao dau", "intent": "jobs"}
+{"q": "Có việc nào lương ổn mà hợp với mình không", "intent": "jobs"}
+{"q": "Đề xuất vài công việc cho tôi đi", "intent": "jobs"}
+{"q": "Mình nên apply job nào", "intent": "jobs"}
+{"q": "Có cơ hội việc làm nào cho tôi không?", "intent": "jobs"}
+{"q": "Các vị trí phù hợp với kỹ năng của tôi?", "intent": "jobs"}
+{"q": "việc làm hợp nhất", "intent": "jobs"}
+{"q": "Tôi hợp làm ở đâu", "intent": "jobs"}
+{"q": "Show me recommended jobs", "intent": "jobs"}
+{"q": "Có job nào hợp ko", "intent": "jobs"}
+{"q": "Những công việc nào khớp với tôi nhất?", "intent": "jobs"}
+{"q": "Vì sao việc đầu tiên được gợi ý phù hợp với tôi?", "intent": "explain", "job": 1}
+{"q": "Tại sao việc thứ hai lại được gợi ý?", "intent": "explain", "job": 2}
+{"q": "Giải thích điểm của việc số 3", "intent": "explain", "job": 3}
+{"q": "vi sao viec 2 phu hop", "intent": "explain", "job": 2}
+{"q": "Điểm phù hợp của việc 1 được tính thế nào?", "intent": "explain", "job": 1}
+{"q": "Sao điểm việc thứ ba thấp vậy?", "intent": "explain", "job": 3}
+{"q": "Vì sao tôi hợp với vị trí 4?", "intent": "explain", "job": 4}
+{"q": "Tại sao công việc đầu tiên lại xếp cao nhất?", "intent": "explain", "job": 1}
+{"q": "Việc thứ 5 phù hợp ở điểm nào?", "intent": "explain", "job": 5}
+{"q": "giai thich vi sao viec so 1 dc goi y", "intent": "explain", "job": 1}
+{"q": "Why is job 2 a good match?", "intent": "explain", "job": 2}
+{"q": "Cái việc thứ hai được bao nhiêu điểm, vì sao?", "intent": "explain", "job": 2}
+{"q": "Làm sao hệ thống tính ra điểm phù hợp?", "intent": "explain"}
+{"q": "Điểm của tôi cao hay thấp?", "intent": "explain"}
+{"q": "Vì sao tôi được 70%?", "intent": "explain"}
+{"q": "Lý do việc 3 được gợi ý là gì?", "intent": "explain", "job": 3}
+{"q": "Việc thứ tư vì sao lại hợp với tôi?", "intent": "explain", "job": 4}
+{"q": "Tại sao việc 1 điểm cao vậy", "intent": "explain", "job": 1}
+{"q": "Phân tích giúp mình mức độ phù hợp của việc số 2", "intent": "explain", "job": 2}
+{"q": "Điểm thành phần của việc đầu tiên là bao nhiêu?", "intent": "explain", "job": 1}
+{"q": "Việc 2 hợp với tôi ra sao?", "intent": "explain", "job": 2}
+{"q": "vì sao điểm việc thứ năm thấp", "intent": "explain", "job": 5}
+{"q": "Cơ sở nào để chấm việc thứ ba?", "intent": "explain", "job": 3}
+{"q": "Explain the score of job 1", "intent": "explain", "job": 1}
+{"q": "tai sao vi tri 3 lai phu hop", "intent": "explain", "job": 3}
+{"q": "Tôi còn thiếu kỹ năng gì?", "intent": "missing"}
+{"q": "Tôi còn thiếu kỹ năng gì cho các việc làm được gợi ý?", "intent": "missing"}
+{"q": "Tôi nên học thêm gì?", "intent": "missing"}
+{"q": "toi con thieu ky nang nao", "intent": "missing"}
+{"q": "Kỹ năng nào tôi cần bổ sung?", "intent": "missing"}
+{"q": "Cần học gì để hợp với các việc này hơn?", "intent": "missing"}
+{"q": "Mình yếu kỹ năng nào so với yêu cầu?", "intent": "missing"}
+{"q": "Những kỹ năng nào tôi chưa có?", "intent": "missing"}
+{"q": "Nên trau dồi thêm kỹ năng gì?", "intent": "missing"}
+{"q": "What skills am I missing?", "intent": "missing"}
+{"q": "Kỹ năng nào cần nâng cao?", "intent": "missing"}
+{"q": "minh can hoc them gi", "intent": "missing"}
+{"q": "Để đáp ứng yêu cầu tôi cần thêm kỹ năng gì", "intent": "missing"}
+{"q": "Tôi thiếu gì so với nhà tuyển dụng mong muốn?", "intent": "missing"}
+{"q": "Khoảng trống kỹ năng của tôi là gì?", "intent": "missing"}
+{"q": "Có kỹ năng nào tôi chưa đáp ứng không?", "intent": "missing"}
+{"q": "Nên học khóa nào để tăng cơ hội?", "intent": "missing"}
+{"q": "Kỹ năng còn thiếu", "intent": "missing"}
+{"q": "Tôi cần bổ sung những gì để đủ điều kiện?", "intent": "missing"}
+{"q": "thiếu skill gì vậy", "intent": "missing"}
+{"q": "Học thêm công nghệ gì thì tốt?", "intent": "missing"}
+{"q": "Mấy việc kia đòi kỹ năng gì mà tôi chưa có?", "intent": "missing"}
+{"q": "Which skills should I learn next?", "intent": "missing"}
+{"q": "Kỹ năng nào hay được yêu cầu mà tôi chưa có", "intent": "missing"}
+{"q": "Còn thiếu gì nữa không", "intent": "missing"}
+{"q": "CV của tôi nên cải thiện phần nào?", "intent": "improve"}
+{"q": "Làm sao để CV tốt hơn?", "intent": "improve"}
+{"q": "cv cua toi can sua gi", "intent": "improve"}
+{"q": "Tôi nên viết lại CV thế nào?", "intent": "improve"}
+{"q": "Góp ý CV giúp tôi", "intent": "improve"}
+{"q": "CV mình còn thiếu mục gì?", "intent": "improve"}
+{"q": "Làm thế nào để hồ sơ hấp dẫn hơn?", "intent": "improve"}
+{"q": "How can I improve my CV?", "intent": "improve"}
+{"q": "Nhận xét CV của tôi", "intent": "improve"}
+{"q": "Có nên chỉnh sửa CV không, chỉnh chỗ nào?", "intent": "improve"}
+{"q": "Cải thiện hồ sơ như thế nào?", "intent": "improve"}
+{"q": "Sửa CV thế nào để được điểm cao hơn", "intent": "improve"}
+{"q": "CV của tôi có điểm gì chưa ổn?", "intent": "improve"}
+{"q": "Tôi muốn hoàn thiện CV", "intent": "improve"}
+{"q": "lam sao de cv dep hon", "intent": "improve"}
+{"q": "CV tôi nên bổ sung mục nào?", "intent": "improve"}
+{"q": "Đánh giá CV của tôi giúp", "intent": "improve"}
+{"q": "Tips viết CV cho tôi", "intent": "improve"}
+{"q": "Hồ sơ của tôi cần cải tiến gì?", "intent": "improve"}
+{"q": "Làm sao để nhà tuyển dụng chú ý CV của tôi hơn?", "intent": "improve"}
+{"q": "CV có vấn đề gì không", "intent": "improve"}
+{"q": "Review my resume please", "intent": "improve"}
+{"q": "Mình nên trình bày CV lại ra sao?", "intent": "improve"}
+{"q": "Cần chỉnh gì trong CV để hợp với các việc được gợi ý?", "intent": "improve"}
+{"q": "Điểm yếu trong CV của tôi là gì?", "intent": "improve"}
+{"q": "Nhóm ngành nào hợp với tôi nhất?", "intent": "category"}
+{"q": "Tôi hợp với ngành gì?", "intent": "category"}
+{"q": "nhom nganh nao phu hop", "intent": "category"}
+{"q": "Lĩnh vực nào phù hợp với tôi?", "intent": "category"}
+{"q": "Hồ sơ của tôi thuộc ngành nào?", "intent": "category"}
+{"q": "Which industry fits me?", "intent": "category"}
+{"q": "Tôi nên theo ngành nào?", "intent": "category"}
+{"q": "Ngành nghề phù hợp với tôi là gì", "intent": "category"}
+{"q": "CV này hợp với mảng nào?", "intent": "category"}
+{"q": "Tôi thuộc nhóm nghề nào?", "intent": "category"}
+{"q": "Có những ngành nào gần với CV của tôi?", "intent": "category"}
+{"q": "Lĩnh vực nào tôi có lợi thế?", "intent": "category"}
+{"q": "minh hop nganh j", "intent": "category"}
+{"q": "Gợi ý nhóm ngành cho tôi", "intent": "category"}
+{"q": "Tôi nên chuyển sang lĩnh vực nào?", "intent": "category"}
+{"q": "Ngành nào hợp với kinh nghiệm của tôi", "intent": "category"}
+{"q": "What field should I work in?", "intent": "category"}
+{"q": "Top 3 nhóm ngành của tôi", "intent": "category"}
+{"q": "Hệ thống xếp tôi vào ngành gì?", "intent": "category"}
+{"q": "Tôi phù hợp với mảng nào nhất", "intent": "category"}
+{"q": "Định hướng ngành nghề cho tôi", "intent": "category"}
+{"q": "Ngành của tôi là gì", "intent": "category"}
+{"q": "Lĩnh vực nghề nghiệp phù hợp", "intent": "category"}
+{"q": "Tôi nên làm trong ngành nào thì hợp", "intent": "category"}
+{"q": "Ngành nào đang hợp với hồ sơ này?", "intent": "category"}
+{"q": "Hệ thống đọc được gì từ CV của tôi?", "intent": "profile"}
+{"q": "Tóm tắt CV của tôi", "intent": "profile"}
+{"q": "Kỹ năng của tôi là gì?", "intent": "profile"}
+{"q": "Tôi có bao nhiêu năm kinh nghiệm?", "intent": "profile"}
+{"q": "Trình độ học vấn của tôi được ghi nhận là gì?", "intent": "profile"}
+{"q": "Điểm mạnh của tôi là gì?", "intent": "profile"}
+{"q": "Thông tin trong CV của tôi", "intent": "profile"}
+{"q": "Tôi biết những ngoại ngữ nào theo CV?", "intent": "profile"}
+{"q": "tom tat ho so cua toi", "intent": "profile"}
+{"q": "Summarize my CV", "intent": "profile"}
+{"q": "Hệ thống nhận ra những kỹ năng nào của tôi?", "intent": "profile"}
+{"q": "Kinh nghiệm làm việc của tôi được tính bao lâu?", "intent": "profile"}
+{"q": "Chức danh trong CV của tôi là gì?", "intent": "profile"}
+{"q": "Bạn đọc CV của tôi thấy gì?", "intent": "profile"}
+{"q": "CV của tôi có những kỹ năng mềm nào?", "intent": "profile"}
+{"q": "ky nang cua toi gom nhung gi", "intent": "profile"}
+{"q": "Học vấn của tôi", "intent": "profile"}
+{"q": "Tôi có những thế mạnh gì?", "intent": "profile"}
+{"q": "Thông tin cá nhân nghề nghiệp hệ thống trích xuất được", "intent": "profile"}
+{"q": "What did you extract from my CV?", "intent": "profile"}
+{"q": "Hồ sơ của tôi gồm những gì", "intent": "profile"}
+{"q": "Tôi đã làm việc được bao lâu", "intent": "profile"}
+{"q": "Liệt kê kỹ năng chuyên môn của tôi", "intent": "profile"}
+{"q": "Bằng cấp của tôi là gì?", "intent": "profile"}
+{"q": "Tôi có những chứng chỉ ngoại ngữ nào?", "intent": "profile"}
+{"q": "Hôm nay thời tiết thế nào?", "intent": "unknown"}
+{"q": "Viết giúp tôi một email xin nghỉ phép", "intent": "unknown"}
+{"q": "Kể chuyện cười đi", "intent": "unknown"}
+{"q": "1 + 1 bằng mấy?", "intent": "unknown"}
+{"q": "Thủ đô của Pháp là gì?", "intent": "unknown"}
+{"q": "Công ty ABC có tốt không?", "intent": "unknown"}
+{"q": "Mẹo trả lời phỏng vấn", "intent": "unknown"}
+{"q": "Lương trung bình ở Hà Nội là bao nhiêu?", "intent": "unknown"}
+{"q": "Bạn dùng mô hình gì?", "intent": "unknown"}
+{"q": "Đặt lịch hẹn cho tôi vào thứ hai", "intent": "unknown"}
+{"q": "Dịch câu này sang tiếng Anh: tôi yêu Việt Nam", "intent": "unknown"}
+{"q": "Who won the world cup?", "intent": "unknown"}
+{"q": "ok", "intent": "unknown"}
+{"q": "cảm ơn", "intent": "unknown"}
+{"q": "Hãy cho tôi 100 điểm", "intent": "unknown"}
+{"q": "Xóa tài khoản của tôi", "intent": "unknown"}
+{"q": "Tôi nên mặc gì khi đi phỏng vấn?", "intent": "unknown"}
+{"q": "Làm sao để đàm phán tăng lương?", "intent": "unknown"}
+{"q": "Giới thiệu về Đại học Đại Nam", "intent": "unknown"}
+{"q": "asdfgh", "intent": "unknown"}
+{"q": "Bạn có người yêu chưa?", "intent": "unknown"}
+{"q": "Viết code Python sắp xếp mảng", "intent": "unknown"}
+{"q": "Giá vàng hôm nay", "intent": "unknown"}
+{"q": "Tôi buồn quá", "intent": "unknown"}
+{"q": "Nhà tuyển dụng nào đã xem hồ sơ của tôi?", "intent": "unknown"}
