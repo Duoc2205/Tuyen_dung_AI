@@ -18,7 +18,8 @@ interface AuthCtx {
 const Ctx = createContext<AuthCtx | null>(null)
 
 const EVENTS = ["cv_parsed", "new_application", "application_status", "application_withdrawn",
-  "interview_scheduled", "interview_cancelled", "job_match", "offer_response", "interview_reminder", "job_closed"]
+  "interview_scheduled", "interview_cancelled", "job_match", "offer_response", "interview_reminder", "job_closed",
+  "interview_response", "offer_sent", "offer_expired"]
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
@@ -40,8 +41,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     for (const ev of EVENTS) s.on(ev, (d) => {
       toast(notificationText({ type: ev, data: d }))
       qc.invalidateQueries({ queryKey: ["notifications"] })
-      if (ev.startsWith("interview") || ev === "application_status") qc.invalidateQueries({ queryKey: ["applications"] })
-      if (ev === "offer_response" || ev === "new_application") qc.invalidateQueries({ queryKey: ["applicants"] })
+      if (ev.startsWith("interview") || ev.startsWith("offer") || ev === "application_status") qc.invalidateQueries({ queryKey: ["applications"] })
+      if (ev === "offer_response" || ev === "new_application" || ev === "interview_response" || ev === "offer_expired") {
+        qc.invalidateQueries({ queryKey: ["applicants"] }); qc.invalidateQueries({ queryKey: ["applicant"] })
+        qc.invalidateQueries({ queryKey: ["recruiter-summary"] }); qc.invalidateQueries({ queryKey: ["calendar"] })
+      }
+      qc.invalidateQueries({ queryKey: ["timeline"] })
       if (ev === "job_closed") qc.invalidateQueries({ queryKey: ["my-jobs"] })
     })
     setSocket(s)

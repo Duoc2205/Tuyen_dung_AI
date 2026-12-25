@@ -6,7 +6,7 @@
 //   cd frontend && DEMO_PASSWORD=<mật khẩu seed_demo in ra> node scripts/screenshots.mjs [http://localhost]
 // Tài khoản quản trị lấy từ ADMIN_EMAIL / ADMIN_PASSWORD trong ../.env (không in ra).
 import { chromium } from "@playwright/test"
-import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs"
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 
@@ -19,6 +19,7 @@ if (!demoPw) throw new Error("Thiếu DEMO_PASSWORD (mật khẩu chung do seed_
 const env = Object.fromEntries((existsSync(join(root, ".env")) ? readFileSync(join(root, ".env"), "utf8") : "")
   .split(/\r?\n/).filter((l) => /^\s*[A-Z_]+=/.test(l)).map((l) => [l.split("=")[0].trim(), l.slice(l.indexOf("=") + 1).trim()]))
 mkdirSync(out, { recursive: true })
+for (const f of readdirSync(out)) if (/^\d\d-.*\.png$/.test(f)) rmSync(join(out, f))  // xóa ảnh cũ (số thứ tự có thể đổi)
 
 async function api(path, { token, form, json } = {}) {
   const headers = token ? { Authorization: `Bearer ${token}` } : {}
@@ -86,6 +87,10 @@ const jobs = await api("/jobs/mine", { token: ntd })
 const backendJob = jobs.find((j) => j.auto_review_min != null) ?? jobs[0]
 const apps = await api(`/applications/job/${backendJob.id}`, { token: ntd })
 const interviewApp = apps.find((a) => a.status === "interview") ?? apps[0]
+const allApps = (await Promise.all(jobs.map((j) => api(`/applications/job/${j.id}`, { token: ntd })))).flat()
+const roundsApp = allApps.find((a) => a.rounds >= 2) ?? interviewApp  // hồ sơ có 2 vòng phỏng vấn + phiếu đánh giá
+const pastApp = apps.find((a) => a.status === "interview" && a.interview_at && new Date(a.interview_at) < new Date()) ?? interviewApp
+const freshApp = apps.find((a) => a.status === "submitted") ?? apps[0]
 
 console.log("Khách")
 let s = await session()
@@ -101,7 +106,7 @@ s = await session(await login(`ungvien@${DOMAIN}`, demoPw))
 await capture(s.page, "ungvien-tong-quan", { path: "/candidate", full: true })
 await capture(s.page, "ungvien-cv-da-phan-tich", { path: "/cvs", full: true })
 await capture(s.page, "ungvien-muc-phu-hop", { path: `/jobs/${backendJob.id}`, full: true })
-await capture(s.page, "ungvien-da-ung-tuyen", { path: "/applications" })
+await capture(s.page, "ungvien-da-ung-tuyen", { path: "/applications", full: true })
 await capture(s.page, "ungvien-viec-da-luu", { path: "/saved" })
 await capture(s.page, "ungvien-thu-them-ky-nang", { path: "/skills", full: true })
 await capture(s.page, "ungvien-tro-ly-ai", {
@@ -120,7 +125,26 @@ s = await session(ntd)
 await capture(s.page, "ntd-tong-quan", { path: "/recruiter", full: true })
 await capture(s.page, "ntd-tin-cua-toi", { path: "/recruiter/jobs" })
 await capture(s.page, "ntd-ung-vien-xep-hang", { path: `/recruiter/jobs/${backendJob.id}`, full: true })
-await capture(s.page, "ntd-chi-tiet-ho-so", { path: `/recruiter/applications/${interviewApp.id}`, full: true })
+await capture(s.page, "ntd-chi-tiet-ho-so", { path: `/recruiter/applications/${roundsApp.id}`, full: true })
+await capture(s.page, "ntd-lich-phong-van", { path: "/recruiter/interviews", full: true })
+await capture(s.page, "ntd-hen-phong-van", {
+  path: `/recruiter/applications/${freshApp.id}`, target: "[role=dialog]",
+  before: async (p) => {
+    await p.getByRole("button", { name: "Mời phỏng vấn" }).first().click()
+    await p.getByRole("dialog").waitFor()
+  },
+})
+await s.page.keyboard.press("Escape")
+await capture(s.page, "ntd-phieu-danh-gia", {
+  path: `/recruiter/applications/${pastApp.id}`, target: "[role=dialog]",
+  before: async (p) => {
+    await p.getByRole("button", { name: "Đánh giá" }).first().click()
+    const d = p.getByRole("dialog")
+    await d.waitFor()
+    for (const [i, n] of [[0, 4], [1, 4], [2, 5], [3, 4]]) await d.getByRole("radiogroup").nth(i).getByRole("radio").nth(n - 1).click().catch(() => {})
+  },
+})
+await s.page.keyboard.press("Escape")
 await capture(s.page, "ntd-kiem-tra-tin", {
   path: "/recruiter/jobs",
   target: "[role=dialog]",

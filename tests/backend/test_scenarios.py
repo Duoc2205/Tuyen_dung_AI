@@ -5,7 +5,7 @@ truy cập dữ liệu người khác. Chạy cùng CSDL tdai_test (docker compo
 """
 import pytest
 
-from test_api import CV_FILE, _login, _register, client, pytestmark  # noqa: F401  (client là fixture)
+from test_api import CV_FILE, _login, _register, client, interview_body, pytestmark  # noqa: F401  (client là fixture)
 
 JOB = {"title": "Python Developer", "category": "công_nghệ_thông_tin_kỹ_thuật_số", "requirements": "Python, Django",
        "skills": ["python", "django"], "edu_min": "dai_hoc", "exp_months": 6}
@@ -210,7 +210,7 @@ def test_tc18_applicant_detail_blind_until_interview(w):
     d = c.get(f"/api/applications/{app_id}/detail", headers=h).json()
     assert d["contact"] is None and d["rank"] == 1 and d["cv_text"] and "@example.com" not in d["cv_text"]
     assert d["application"]["job_title"] == "Backend Java"
-    c.patch(f"/api/applications/{app_id}", json={"status": "interview"}, headers=h)
+    assert c.post(f"/api/applications/{app_id}/interviews", json=interview_body(), headers=h).status_code == 201
     contact = c.get(f"/api/applications/{app_id}/detail", headers=h).json()["contact"]
     assert contact["email"] == "tc_cand1@example.com" and contact["phone"] == "0912 345 678"
     assert "0912 345 678" in c.get(f"/api/applications/job/{job}/export", headers=h).text
@@ -274,7 +274,7 @@ def test_tc22_export_ranked_applicants_csv(w):
     rows = list(csv.DictReader(io.StringIO(r.content.decode("utf-8-sig"))))
     assert len(rows) == 1 and rows[0]["Hạng"] == "1" and rows[0]["Ứng viên"] == f"Ứng viên ẩn danh #{app_id}"
     assert rows[0]["Email"] == "" and rows[0]["Điểm phù hợp (%)"].isdigit() and "@" not in r.content.decode("utf-8-sig")
-    c.patch(f"/api/applications/{app_id}", json={"status": "interview"}, headers=h)
+    assert c.post(f"/api/applications/{app_id}/interviews", json=interview_body(), headers=h).status_code == 201
     rows = list(csv.DictReader(io.StringIO(c.get(f"/api/applications/job/{job}/export", headers=h).content.decode("utf-8-sig"))))
     assert rows[0]["Email"] == "tc_cand1@example.com" and rows[0]["Trạng thái"] == "Phỏng vấn"
     assert c.get(f"/api/applications/job/{job}/export", headers=w["rec2"]).status_code == 404
@@ -362,7 +362,7 @@ def test_tc26_interview_schedule(w):
         cv = c.post("/api/cvs", files={"file": ("cv.pdf", f, "application/pdf")}, headers=h).json()["id"]
     app = c.post("/api/applications", json={"job_id": w["job"], "cv_id": cv}, headers=h).json()["id"]
     at = (datetime.now(timezone.utc) + timedelta(days=2)).replace(microsecond=0)
-    body = {"at": at.isoformat(), "location": "Phòng họp tầng 3"}
+    body = {"at": at.isoformat(), "location": "Phòng họp tầng 3", "force": True}
     assert c.put(f"/api/applications/{app}/interview", json=body, headers=w["rec2"]).status_code == 404
     past = {"at": (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat(), "location": "x"}
     assert c.put(f"/api/applications/{app}/interview", json=past, headers=w["rec"]).status_code == 422
@@ -547,9 +547,15 @@ def test_tc35_offer_answer_and_bulk_status(w):
     a1 = c.post("/api/applications", json={"job_id": jid, "cv_id": w["cv"]}, headers=w["cand"]).json()["id"]
     a2 = c.post("/api/applications", json={"job_id": jid, "cv_id": cv2}, headers=w["cand2"]).json()["id"]
     assert c.post(f"/api/applications/{a1}/offer", json={"accept": True}, headers=w["cand"]).status_code == 409  # chưa có lời mời
-    r = c.post("/api/applications/bulk-status", json={"ids": [a1, a2], "status": "offered"}, headers=w["rec"]).json()
-    assert r == {"updated": 2, "found": 2}
+    assert c.post("/api/applications/bulk-status", json={"ids": [a1, a2], "status": "offered"}, headers=w["rec"]).status_code == 422
+    r = c.post("/api/applications/bulk-status", json={"ids": [a1, a2], "status": "reviewing"}, headers=w["rec"]).json()
+    assert r == {"updated": 2, "found": 2, "skipped": 0}
     assert c.post("/api/applications/bulk-status", json={"ids": [a1], "status": "rejected"}, headers=w["rec2"]).json()["found"] == 0
+    from datetime import date, timedelta
+    offer = {"salary": 20, "start_date": (date.today() + timedelta(days=20)).isoformat(),
+             "deadline": (date.today() + timedelta(days=5)).isoformat(), "message": "Chào mừng"}
+    for a in (a1, a2):
+        assert c.put(f"/api/applications/{a}/offer-letter", json=offer, headers=w["rec"]).json()["status"] == "offered"
     assert c.post(f"/api/applications/{a1}/offer", json={"accept": True}, headers=w["cand2"]).status_code == 404
     ok = c.post(f"/api/applications/{a1}/offer", json={"accept": True}, headers=w["cand"]).json()
     no = c.post(f"/api/applications/{a2}/offer", json={"accept": False}, headers=w["cand2"]).json()
@@ -587,3 +593,146 @@ def test_tc36_automation(w):
     ev = asyncio.run(tick())
     assert any(e[1] == "job_closed" and e[2]["job_id"] == j_old for e in ev)
     assert c.get(f"/api/jobs/{j_old}").json()["is_open"] is False
+
+
+def _past(iid: int, hours: int = 2):
+    """Dời một buổi phỏng vấn về quá khứ (giả lập đã diễn ra) — chỉ dùng trong test."""
+    from datetime import datetime, timedelta, timezone
+
+    from app.db import SessionLocal
+    from app.models import Interview
+    with SessionLocal() as db:
+        iv = db.get(Interview, iid)
+        iv.at = datetime.now(timezone.utc) - timedelta(hours=hours)
+        db.commit()
+
+
+def test_tc37_guided_pipeline(w):
+    """TC37: quy trình có kiểm soát — không nhảy bước (Đã nộp -> Đã tuyển, đổi thẳng sang Phỏng vấn/Mời nhận việc bị chặn);
+    từ chối kèm lý do nội bộ + thư cho ứng viên (ứng viên thấy thư, không thấy lý do), hủy vòng còn chờ; mở lại hồ sơ;
+    nhật ký hồ sơ ghi đủ các bước."""
+    c, h = w["c"], w["rec"]
+    jid = c.post("/api/jobs", json={**JOB, "title": "Tin TC37"}, headers=h).json()["id"]
+    aid = c.post("/api/applications", json={"job_id": jid, "cv_id": w["cv"]}, headers=w["cand"]).json()["id"]
+    for bad in ("hired", "interview", "offered"):
+        r = c.patch(f"/api/applications/{aid}", json={"status": bad}, headers=h)
+        assert r.status_code == 409 and r.json()["detail"]
+    assert c.patch(f"/api/applications/{aid}", json={"status": "reviewing"}, headers=h).json()["status"] == "reviewing"
+    iv = c.post(f"/api/applications/{aid}/interviews", json=interview_body(days=5), headers=h).json()
+    msg = "Cảm ơn bạn đã quan tâm, rất tiếc lần này chưa phù hợp."
+    r = c.patch(f"/api/applications/{aid}", json={"status": "rejected", "reason": "skills", "message": msg}, headers=h).json()
+    assert r["status"] == "rejected" and r["reject_reason"] == "skills" and r["interview_at"] is None
+    tl = c.get(f"/api/applications/{aid}/timeline", headers=h).json()
+    assert [iv_["status"] for iv_ in tl["interviews"] if iv_["id"] == iv["id"]] == ["cancelled"]
+    assert [e["type"] for e in tl["events"]] == ["applied", "status", "status", "interview_scheduled", "rejected"]
+    mine = c.get(f"/api/applications/{aid}/timeline", headers=w["cand"]).json()
+    rej = next(e for e in mine["events"] if e["type"] == "rejected")
+    assert rej["data"]["message"] == msg and "reason" not in rej["data"] and mine["interviews"] == []
+    assert "reject_reason" not in c.get("/api/applications/mine", headers=w["cand"]).json()[0]
+    assert c.get(f"/api/applications/{aid}/timeline", headers=w["cand2"]).status_code == 404
+    assert c.get(f"/api/applications/{aid}/timeline", headers=w["rec2"]).status_code == 404
+    assert c.patch(f"/api/applications/{aid}", json={"status": "reviewing"}, headers=h).json()["status"] == "reviewing"  # mở lại
+    assert c.get(f"/api/applications/{aid}/timeline", headers=h).json()["events"][-1]["type"] == "reopened"
+
+
+def test_tc38_interview_rounds(w):
+    """TC38: phỏng vấn nhiều vòng — không hẹn vòng mới khi vòng trước chưa diễn ra; cảnh báo trùng lịch trong công ty
+    (vẫn hẹn được khi xác nhận); ứng viên xác nhận / xin đổi lịch (phải nêu lý do), NTD được báo và thấy trong việc cần làm;
+    đổi giờ thì xác nhận lại; tải lịch .ics; phiếu đánh giá chỉ sau khi diễn ra, ứng viên không thấy; lịch phỏng vấn công ty."""
+    from datetime import datetime, timedelta, timezone
+    c, h = w["c"], w["rec"]
+    jid = c.post("/api/jobs", json={**JOB, "title": "Tin TC38"}, headers=h).json()["id"]
+    cv2 = _upload_cv(c, w["cand2"])
+    a1 = c.post("/api/applications", json={"job_id": jid, "cv_id": w["cv"]}, headers=w["cand"]).json()["id"]
+    a2 = c.post("/api/applications", json={"job_id": jid, "cv_id": cv2}, headers=w["cand2"]).json()["id"]
+    at = (datetime.now(timezone.utc) + timedelta(days=9)).replace(minute=0, second=0, microsecond=0)
+    body = {"at": at.isoformat(), "location": "https://meet.example.com/x", "mode": "online", "duration_min": 60,
+            "interviewer": "Trưởng nhóm kỹ thuật", "message": "Chuẩn bị giới thiệu một dự án"}
+    r1 = c.post(f"/api/applications/{a1}/interviews", json=body, headers=h)
+    assert r1.status_code == 201 and r1.json()["round"] == 1
+    iv1 = r1.json()["id"]
+    assert c.post(f"/api/applications/{a1}/interviews", json=body, headers=h).status_code == 409  # vòng 1 chưa diễn ra
+    clash = {**body, "at": (at + timedelta(minutes=30)).isoformat()}
+    r = c.post(f"/api/applications/{a2}/interviews", json=clash, headers=h)
+    assert r.status_code == 409 and "Trùng lịch" in r.json()["detail"]
+    iv2 = c.post(f"/api/applications/{a2}/interviews", json={**clash, "force": True}, headers=h).json()["id"]
+    # ứng viên phản hồi
+    assert c.post(f"/api/interviews/{iv1}/respond", json={"response": "reschedule"}, headers=w["cand"]).status_code == 422
+    assert c.post(f"/api/interviews/{iv1}/respond", json={"response": "confirmed"}, headers=w["cand2"]).status_code == 404
+    r = c.post(f"/api/interviews/{iv1}/respond", json={"response": "reschedule", "note": "Xin chuyển sang chiều"}, headers=w["cand"])
+    assert r.json()["candidate_response"] == "reschedule"
+    assert any(n["type"] == "interview_response" for n in c.get("/api/notifications", headers=h).json()["items"])
+    todo = c.get("/api/applications/recruiter/summary", headers=h).json()["todo"]
+    assert any(t["kind"] == "reschedule" and t["application_id"] == a1 for t in todo)
+    moved = c.patch(f"/api/interviews/{iv1}", json={**body, "at": (at + timedelta(hours=4)).isoformat()}, headers=h).json()
+    assert moved["candidate_response"] is None and moved["round"] == 1
+    assert c.post(f"/api/interviews/{iv1}/respond", json={"response": "confirmed"}, headers=w["cand"]).json()["candidate_response"] == "confirmed"
+    # tệp lịch
+    r = c.get(f"/api/interviews/{iv1}/ics", headers=w["cand"])
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/calendar") and "BEGIN:VEVENT" in r.text
+    assert c.get(f"/api/interviews/{iv1}/ics", headers=w["rec2"]).status_code == 404
+    # phiếu đánh giá
+    card = {"ratings": {"expertise": 4, "problem_solving": 5, "communication": 3, "attitude": 4}, "recommendation": "yes",
+            "comment": "Nắm vững Python"}
+    assert c.put(f"/api/interviews/{iv1}/scorecard", json=card, headers=h).status_code == 409  # chưa diễn ra
+    assert c.put(f"/api/interviews/{iv1}/scorecard", json={**card, "ratings": {"expertise": 6}}, headers=h).status_code == 422
+    _past(iv1)
+    assert any(t["kind"] == "need_scorecard" and t["application_id"] == a1
+               for t in c.get("/api/applications/recruiter/summary", headers=h).json()["todo"])
+    sc = c.put(f"/api/interviews/{iv1}/scorecard", json=card, headers=h).json()
+    assert sc["status"] == "done" and sc["scorecard"]["avg"] == 4.0
+    row = next(a for a in c.get(f"/api/applications/job/{jid}", headers=h).json() if a["id"] == a1)
+    assert row["rating"] == 4.0 and row["rounds"] == 1
+    assert "scorecard" not in c.get(f"/api/applications/{a1}/timeline", headers=w["cand"]).json()["interviews"][0]
+    r2 = c.post(f"/api/applications/{a1}/interviews", json={**body, "at": (at + timedelta(days=3)).isoformat(), "force": True}, headers=h)
+    assert r2.json()["round"] == 2  # vòng 2 sau khi vòng 1 xong
+    cal = c.get("/api/interviews/calendar", headers=h).json()
+    ids = {x["interview"]["id"] for x in cal}
+    assert {iv1, iv2, r2.json()["id"]} <= ids and all(x["candidate"] for x in cal if x["application_id"] in (a1, a2))
+    assert c.delete(f"/api/interviews/{iv2}", headers=h).json()["status"] == "cancelled"
+
+
+def test_tc39_offer_letter_and_expiry(w):
+    """TC39: lời mời nhận việc có nội dung (lương, ngày bắt đầu, hạn trả lời) — hạn quá khứ bị chặn, không gửi khi còn vòng
+    phỏng vấn chưa diễn ra; ứng viên thấy nội dung; quá hạn -> tự động báo cả hai bên (trạng thái giữ nguyên), ứng viên không
+    nhận lời được nữa; NTD gia hạn -> ứng viên nhận lời -> Đã tuyển; NTD có thể xác nhận đã nhận việc thay ứng viên."""
+    import asyncio
+    from datetime import date, timedelta
+
+    from app.db import SessionLocal
+    from app.models import Application
+    from app.services.automation import tick
+    c, h = w["c"], w["rec"]
+    jid = c.post("/api/jobs", json={**JOB, "title": "Tin TC39"}, headers=h).json()["id"]
+    aid = c.post("/api/applications", json={"job_id": jid, "cv_id": w["cv"]}, headers=w["cand"]).json()["id"]
+    offer = {"salary": 25, "start_date": (date.today() + timedelta(days=30)).isoformat(),
+             "deadline": (date.today() + timedelta(days=3)).isoformat(), "message": "Mời bạn gia nhập đội ngũ"}
+    assert c.put(f"/api/applications/{aid}/offer-letter", json=offer, headers=h).status_code == 409  # còn "Đã nộp"
+    iv = c.post(f"/api/applications/{aid}/interviews", json=interview_body(days=4), headers=h).json()["id"]
+    assert c.put(f"/api/applications/{aid}/offer-letter", json=offer, headers=h).status_code == 409  # vòng chưa diễn ra
+    _past(iv)
+    bad = {**offer, "deadline": (date.today() - timedelta(days=1)).isoformat()}
+    assert c.put(f"/api/applications/{aid}/offer-letter", json=bad, headers=h).status_code == 422
+    r = c.put(f"/api/applications/{aid}/offer-letter", json=offer, headers=h).json()
+    assert r["status"] == "offered" and r["offer_salary"] == 25
+    mine = next(a for a in c.get("/api/applications/mine", headers=w["cand"]).json() if a["id"] == aid)
+    assert mine["offer_deadline"] == offer["deadline"] and mine["offer_message"] == offer["message"]
+    assert any(n["type"] == "offer_sent" for n in c.get("/api/notifications", headers=w["cand"]).json()["items"])
+    with SessionLocal() as db:  # giả lập quá hạn trả lời
+        db.get(Application, aid).offer_deadline = date.today() - timedelta(days=1)
+        db.commit()
+    ev = [e for e in asyncio.run(tick()) if e[1] == "offer_expired" and e[2]["application_id"] == aid]
+    assert len(ev) == 2 and not [e for e in asyncio.run(tick()) if e[1] == "offer_expired" and e[2]["application_id"] == aid]
+    assert c.post(f"/api/applications/{aid}/offer", json={"accept": True}, headers=w["cand"]).status_code == 409
+    assert any(t["kind"] == "offer_expired" for t in c.get("/api/applications/recruiter/summary", headers=h).json()["todo"])
+    c.put(f"/api/applications/{aid}/offer-letter", json=offer, headers=h)  # gia hạn
+    assert c.post(f"/api/applications/{aid}/offer", json={"accept": True}, headers=w["cand"]).json()["status"] == "hired"
+    types = [e["type"] for e in c.get(f"/api/applications/{aid}/timeline", headers=w["cand"]).json()["events"]]
+    assert {"offer_sent", "offer_expired", "offer_answered"} <= set(types)
+    assert c.patch(f"/api/applications/{aid}", json={"status": "rejected"}, headers=h).status_code == 409  # đã tuyển: kết thúc
+    # NTD xác nhận đã nhận việc (ứng viên trả lời qua điện thoại)
+    a2 = c.post("/api/applications", json={"job_id": jid, "cv_id": _upload_cv(c, w["cand2"])}, headers=w["cand2"]).json()["id"]
+    c.patch(f"/api/applications/{a2}", json={"status": "reviewing"}, headers=h)
+    c.put(f"/api/applications/{a2}/offer-letter", json=offer, headers=h)
+    r = c.patch(f"/api/applications/{a2}", json={"status": "hired"}, headers=h).json()
+    assert r["status"] == "hired" and r["offer_response"] == "accepted"

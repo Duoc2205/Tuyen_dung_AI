@@ -143,13 +143,93 @@ export interface Application {
   interview_at: string | null
   interview_location: string | null
   offer_response: "accepted" | "declined" | null
+  offer_salary: number | null
+  offer_start: string | null
+  offer_deadline: string | null
+  offer_message: string | null
+  offered_at: string | null
   job_title: string | null
   company_name: string | null
   created_at: string
 }
 
+// thông tin nội bộ chỉ NTD thấy
+export interface RecruiterApplication extends Application {
+  rating: number | null            // điểm phiếu đánh giá phỏng vấn trung bình (1–5), do người chấm
+  reject_reason: RejectReason | null
+  rounds: number
+  interview_response: "confirmed" | "reschedule" | null
+}
+
+export type RejectReason = "skills" | "experience" | "interview" | "filled" | "no_show" | "other"
+export type InterviewMode = "onsite" | "online" | "phone"
+export type Recommendation = "strong_yes" | "yes" | "maybe" | "no"
+export interface Scorecard {
+  ratings: Partial<Record<"expertise" | "problem_solving" | "communication" | "attitude", number>>
+  recommendation: Recommendation
+  comment: string
+  avg: number
+  by?: string
+  at?: string
+}
+export interface Interview {
+  id: number
+  application_id: number
+  round: number
+  at: string
+  duration_min: number
+  mode: InterviewMode
+  location: string
+  interviewer: string | null
+  message: string | null
+  status: "scheduled" | "done" | "cancelled"
+  candidate_response: "confirmed" | "reschedule" | null
+  response_note: string | null
+  scorecard?: Scorecard | null
+  created_at: string
+}
+export interface InterviewInput {
+  at: string
+  location: string
+  duration_min: number
+  mode: InterviewMode
+  interviewer?: string | null
+  message?: string | null
+  force?: boolean
+}
+export interface TimelineEvent {
+  id: number
+  actor: "candidate" | "recruiter" | "system"
+  type: string
+  data: Record<string, unknown>
+  public: boolean
+  created_at: string
+}
+export interface Timeline { events: TimelineEvent[]; interviews: Interview[] }
+export interface CalendarItem {
+  interview: Interview
+  application_id: number
+  job_id: number
+  job_title: string
+  app_status: AppStatus
+  score: number | null
+  candidate: string | null
+}
+export interface TodoItem {
+  kind: "reschedule" | "offer_expired" | "need_scorecard" | "offer_due" | "stale"
+  application_id: number
+  job_id: number
+  job_title: string
+  candidate: string | null
+  at: string
+  round?: number
+  note?: string | null
+  interview_id?: number
+}
+export interface OfferInput { salary: number | null; start_date: string | null; deadline: string; message: string | null }
+
 export interface ApplicantDetail {
-  application: Application
+  application: RecruiterApplication
   job: Job
   cv_text: string | null
   parsed: ParsedCV | null
@@ -174,6 +254,7 @@ export interface RecruiterSummary {
     by_status: Record<AppStatus, number>; avg_score: number | null; top_score: number | null }[]
   recent: Application[]
   upcoming_interviews: Application[]
+  todo: TodoItem[]
 }
 
 export interface Notification {
@@ -331,16 +412,30 @@ export const api = {
   myApplications: () => request<Application[]>("/api/applications/mine"),
   answerOffer: (id: number, accept: boolean) =>
     request<Application>(`/api/applications/${id}/offer`, { method: "POST", body: JSON.stringify({ accept }) }),
-  bulkStatus: (ids: number[], status: AppStatus) =>
-    request<{ updated: number; found: number }>("/api/applications/bulk-status", { method: "POST", body: JSON.stringify({ ids, status }) }),
+  bulkStatus: (ids: number[], status: AppStatus, extra: { reason?: RejectReason; message?: string } = {}) =>
+    request<{ updated: number; found: number; skipped: number }>("/api/applications/bulk-status",
+      { method: "POST", body: JSON.stringify({ ids, status, ...extra }) }),
   withdrawApplication: (id: number) => request<void>(`/api/applications/${id}`, { method: "DELETE" }),
-  jobApplications: (jobId: number) => request<Application[]>(`/api/applications/job/${jobId}`),
+  jobApplications: (jobId: number) => request<RecruiterApplication[]>(`/api/applications/job/${jobId}`),
   exportApplicants: (jobId: number) => download(`/api/applications/job/${jobId}/export`, `ung-vien-tin-${jobId}.csv`),
   scheduleInterview: (id: number, b: { at: string; location: string }) =>
     request<Application>(`/api/applications/${id}/interview`, { method: "PUT", body: json(b) }),
   cancelInterview: (id: number) => request<Application>(`/api/applications/${id}/interview`, { method: "DELETE" }),
-  updateApplication: (id: number, b: { status?: AppStatus; note?: string }) =>
-    request<Application>(`/api/applications/${id}`, { method: "PATCH", body: json(b) }),
+  updateApplication: (id: number, b: { status?: AppStatus; note?: string; reason?: RejectReason; message?: string }) =>
+    request<RecruiterApplication>(`/api/applications/${id}`, { method: "PATCH", body: json(b) }),
+  addInterview: (appId: number, b: InterviewInput) =>
+    request<Interview>(`/api/applications/${appId}/interviews`, { method: "POST", body: json(b) }),
+  updateInterview: (iid: number, b: InterviewInput) => request<Interview>(`/api/interviews/${iid}`, { method: "PATCH", body: json(b) }),
+  cancelRound: (iid: number) => request<Interview>(`/api/interviews/${iid}`, { method: "DELETE" }),
+  saveScorecard: (iid: number, b: { ratings: Scorecard["ratings"]; recommendation: Recommendation; comment: string }) =>
+    request<Interview>(`/api/interviews/${iid}/scorecard`, { method: "PUT", body: json(b) }),
+  respondInterview: (iid: number, response: "confirmed" | "reschedule", note?: string) =>
+    request<Interview>(`/api/interviews/${iid}/respond`, { method: "POST", body: json({ response, note }) }),
+  downloadIcs: (iid: number) => download(`/api/interviews/${iid}/ics`, `phong-van-${iid}.ics`),
+  interviewCalendar: () => request<CalendarItem[]>("/api/interviews/calendar"),
+  sendOffer: (appId: number, b: OfferInput) =>
+    request<Application>(`/api/applications/${appId}/offer-letter`, { method: "PUT", body: json(b) }),
+  timeline: (appId: number) => request<Timeline>(`/api/applications/${appId}/timeline`),
   applicantDetail: (id: number) => request<ApplicantDetail>(`/api/applications/${id}/detail`),
   recruiterSummary: () => request<RecruiterSummary>("/api/applications/recruiter/summary"),
 

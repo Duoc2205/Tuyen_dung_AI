@@ -1,8 +1,8 @@
 {
-  "generated": "2026-12-21T21:56:48",
+  "generated": "2026-12-25T20:54:49",
   "summary": {
-    "total": 43,
-    "passed": 43,
+    "total": 46,
+    "passed": 46,
     "failed": 0,
     "skipped": 0
   },
@@ -13,7 +13,7 @@
       "tool": "pytest",
       "scenario": "NTD đăng tin -> ứng viên tải CV, phân tích, gợi ý việc làm + nhóm ngành, hỏi chatbot (ẩn danh), ứng tuyển -> NTD xem xếp hạng có giải thích, đổi trạng thái -> admin thống kê.",
       "status": "passed",
-      "seconds": 11.25
+      "seconds": 18.45
     },
     {
       "id": "LC02",
@@ -21,7 +21,7 @@
       "tool": "pytest",
       "scenario": "Có khóa -> trích xuất LLM kèm trích dẫn; LLM lỗi -> quay về quy tắc.",
       "status": "passed",
-      "seconds": 0.23
+      "seconds": 0.31
     },
     {
       "id": "TC01",
@@ -29,7 +29,7 @@
       "tool": "pytest",
       "scenario": "Đăng nhập sai mật khẩu -> 401.",
       "status": "passed",
-      "seconds": 2.43
+      "seconds": 2.83
     },
     {
       "id": "TC02",
@@ -45,7 +45,7 @@
       "tool": "pytest",
       "scenario": "Đăng ký thiếu/sai dữ liệu (email sai định dạng) -> 422.",
       "status": "passed",
-      "seconds": 0.0
+      "seconds": 0.01
     },
     {
       "id": "TC04",
@@ -53,7 +53,7 @@
       "tool": "pytest",
       "scenario": "Tải CV sai định dạng -> 415; file rỗng -> 422; vượt 10 MB -> 413.",
       "status": "passed",
-      "seconds": 0.05
+      "seconds": 0.04
     },
     {
       "id": "TC05",
@@ -61,7 +61,7 @@
       "tool": "pytest",
       "scenario": "Ứng viên khác không xem/phân tích lại/hỏi chatbot trên CV không phải của mình -> 404; NTD -> 403.",
       "status": "passed",
-      "seconds": 0.06
+      "seconds": 0.04
     },
     {
       "id": "TC06",
@@ -77,7 +77,7 @@
       "tool": "pytest",
       "scenario": "Ứng tuyển bằng CV người khác -> 404; tin không tồn tại -> 404; ứng tuyển hợp lệ -> 201 kèm điểm.",
       "status": "passed",
-      "seconds": 0.05
+      "seconds": 0.04
     },
     {
       "id": "TC08",
@@ -85,7 +85,7 @@
       "tool": "pytest",
       "scenario": "Ứng viên không đăng tin, không xem danh sách ứng viên, không vào API quản trị -> 403.",
       "status": "passed",
-      "seconds": 0.03
+      "seconds": 0.02
     },
     {
       "id": "TC09",
@@ -93,7 +93,7 @@
       "tool": "pytest",
       "scenario": "NTD sửa tin của mình -> 200; NTD công ty khác sửa/đóng tin -> 404.",
       "status": "passed",
-      "seconds": 0.07
+      "seconds": 0.09
     },
     {
       "id": "TC10",
@@ -125,7 +125,7 @@
       "tool": "pytest",
       "scenario": "Admin khóa tài khoản -> không đăng nhập được, token cũ mất hiệu lực; mở khóa -> đăng nhập lại được; admin không tự khóa mình.",
       "status": "passed",
-      "seconds": 0.55
+      "seconds": 0.6
     },
     {
       "id": "TC14",
@@ -133,7 +133,7 @@
       "tool": "pytest",
       "scenario": "Admin thêm/sửa danh mục nhóm ngành; vai trò khác -> 403.",
       "status": "passed",
-      "seconds": 0.03
+      "seconds": 0.05
     },
     {
       "id": "TC15",
@@ -141,7 +141,7 @@
       "tool": "pytest",
       "scenario": "Thống kê theo vai trò, trạng thái hồ sơ; chỉ admin xem được.",
       "status": "passed",
-      "seconds": 0.03
+      "seconds": 0.07
     },
     {
       "id": "TC16",
@@ -149,7 +149,7 @@
       "tool": "pytest",
       "scenario": "NTD sửa kỹ năng yêu cầu của tin -> điểm và giải thích của hồ sơ đã nộp được chấm lại theo yêu cầu mới.",
       "status": "passed",
-      "seconds": 0.12
+      "seconds": 0.24
     },
     {
       "id": "TC17",
@@ -157,15 +157,15 @@
       "tool": "pytest",
       "scenario": "Lọc tin theo địa điểm/lương/kinh nghiệm, sắp xếp theo lương; chi tiết tin có tên công ty; tin tương tự; số liệu trang chủ; mức phù hợp CV với một tin.",
       "status": "passed",
-      "seconds": 0.19
+      "seconds": 0.24
     },
     {
       "id": "TC18",
       "module": "Nhà tuyển dụng",
       "tool": "pytest",
-      "scenario": "NTD xem hồ sơ chi tiết (CV ẩn danh, thứ hạng); họ tên/email chỉ hiện từ khi mời phỏng vấn; công ty khác -> 404; trang tổng quan NTD đếm đúng.",
+      "scenario": "NTD xem hồ sơ chi tiết (CV ẩn danh, thứ hạng); họ tên/email/SĐT chỉ hiện từ khi mời phỏng vấn; công ty khác -> 404; trang tổng quan NTD đếm đúng. SĐT do ứng viên tự thêm ở hồ sơ, sai định dạng -> 422.",
       "status": "passed",
-      "seconds": 0.13
+      "seconds": 0.22
     },
     {
       "id": "TC19",
@@ -181,7 +181,7 @@
       "tool": "pytest",
       "scenario": "Sửa họ tên, thông tin công ty (NTD); đổi mật khẩu: sai mật khẩu cũ -> 400, đúng -> đăng nhập bằng mật khẩu mới.",
       "status": "passed",
-      "seconds": 0.86
+      "seconds": 1.06
     },
     {
       "id": "TC21",
@@ -189,7 +189,7 @@
       "tool": "pytest",
       "scenario": "Admin xem mọi tin (kể cả đã đóng), ẩn/mở lại tin; không xóa được nhóm ngành đang có tin; thống kê theo ngày.",
       "status": "passed",
-      "seconds": 0.06
+      "seconds": 0.12
     },
     {
       "id": "TC22",
@@ -197,7 +197,7 @@
       "tool": "pytest",
       "scenario": "NTD xuất danh sách ứng viên đã xếp hạng ra CSV (UTF-8 BOM); vẫn ẩn danh trước vòng phỏng vấn; công ty khác -> 404.",
       "status": "passed",
-      "seconds": 0.11
+      "seconds": 0.2
     },
     {
       "id": "TC23",
@@ -205,7 +205,7 @@
       "tool": "pytest",
       "scenario": "Đăng ký phải đồng ý xử lý dữ liệu (thiếu -> 422); ứng viên rút hồ sơ (NTD nhận thông báo); không xóa được CV đang gắn hồ sơ (409), rút xong thì xóa được, file gốc bị xóa khỏi đĩa; người khác -> 404.",
       "status": "passed",
-      "seconds": 0.39
+      "seconds": 0.47
     },
     {
       "id": "TC24",
@@ -213,7 +213,7 @@
       "tool": "pytest",
       "scenario": "Tải về dữ liệu của tôi (JSON: tài khoản, thời điểm đồng ý, CV, hồ sơ, hội thoại); xóa tài khoản cần đúng mật khẩu, xóa sạch CV/hồ sơ; sau đó không đăng nhập được; NTD không tự xóa được.",
       "status": "passed",
-      "seconds": 1.35
+      "seconds": 1.6
     },
     {
       "id": "TC25",
@@ -221,7 +221,7 @@
       "tool": "pytest",
       "scenario": "Ứng viên lưu/bỏ lưu tin (lưu lặp không nhân bản), xem danh sách đã lưu; NTD/khách không dùng được; tin đã lưu có trong dữ liệu tải về và bị xóa theo tài khoản.",
       "status": "passed",
-      "seconds": 0.71
+      "seconds": 0.84
     },
     {
       "id": "TC26",
@@ -229,7 +229,7 @@
       "tool": "pytest",
       "scenario": "NTD hẹn lịch phỏng vấn -> hồ sơ sang \"Phỏng vấn\", ứng viên thấy giờ/địa điểm và nhận thông báo; dời lịch, hủy lịch; không hẹn giờ quá khứ, không hẹn cho hồ sơ đã từ chối, NTD công ty khác không hẹn được.",
       "status": "passed",
-      "seconds": 0.76
+      "seconds": 1.03
     },
     {
       "id": "TC27",
@@ -237,7 +237,7 @@
       "tool": "pytest",
       "scenario": "NTD đăng tin mới -> ứng viên có CV phù hợp (thuật toán chấm) nhận thông báo \"job_match\" kèm điểm; ứng viên tắt báo việc trong hồ sơ thì không nhận; NTD không nhận.",
       "status": "passed",
-      "seconds": 0.72
+      "seconds": 0.97
     },
     {
       "id": "TC28",
@@ -261,7 +261,7 @@
       "tool": "pytest",
       "scenario": "Sai mật khẩu 5 lần -> email bị khóa tạm (429, kể cả khi nhập đúng), email khác không bị ảnh hưởng, đăng nhập đúng trước ngưỡng thì xóa bộ đếm; file đổi đuôi (nội dung không phải PDF/PNG) bị từ chối 415.",
       "status": "passed",
-      "seconds": 3.09
+      "seconds": 3.67
     },
     {
       "id": "TC31",
@@ -269,7 +269,7 @@
       "tool": "pytest",
       "scenario": "Trang chủ có số nhóm ngành, lương theo nhóm, địa điểm và kỹ năng tuyển nhiều; tin mới làm mới số liệu.",
       "status": "passed",
-      "seconds": 0.06
+      "seconds": 0.1
     },
     {
       "id": "TC32",
@@ -277,7 +277,7 @@
       "tool": "pytest",
       "scenario": "Ứng viên thử thêm kỹ năng còn thiếu -> điểm được thuật toán tính lại trên bản sao CV (không sửa CV); xếp hạng kỹ năng nên bổ sung theo mức tăng điểm; không thử được trên CV người khác.",
       "status": "passed",
-      "seconds": 0.28
+      "seconds": 0.57
     },
     {
       "id": "TC33",
@@ -285,7 +285,7 @@
       "tool": "pytest",
       "scenario": "NTD kiểm tra tin trước khi đăng -> cảnh báo câu chữ phân biệt (kèm trích dẫn), gợi ý kỹ năng/lương từ tin tương tự, số ứng viên phù hợp (chỉ con số); ứng viên không dùng được chức năng này.",
       "status": "passed",
-      "seconds": 0.26
+      "seconds": 0.35
     },
     {
       "id": "TC34",
@@ -293,7 +293,7 @@
       "tool": "pytest",
       "scenario": "Trang thị trường việc làm (công khai): lương theo kinh nghiệm/nhóm ngành, kỹ năng, địa điểm; lọc theo nhóm ngành; tin mới làm mới số liệu.",
       "status": "passed",
-      "seconds": 0.07
+      "seconds": 0.11
     },
     {
       "id": "TC35",
@@ -301,7 +301,7 @@
       "tool": "pytest",
       "scenario": "Ứng viên nhận lời / từ chối lời mời nhận việc (NTD được báo); NTD chuyển trạng thái nhiều hồ sơ cùng lúc (chỉ hồ sơ của công ty mình).",
       "status": "passed",
-      "seconds": 0.46
+      "seconds": 0.61
     },
     {
       "id": "TC36",
@@ -309,7 +309,31 @@
       "tool": "pytest",
       "scenario": "Tự động hóa — sàng lọc sơ bộ theo ngưỡng (chỉ chuyển \"Đang xem xét\", không tự loại), nhắc phỏng vấn trước 24 giờ (một lần), đóng tin quá hạn nộp và chặn nộp hồ sơ.",
       "status": "passed",
-      "seconds": 0.34
+      "seconds": 0.45
+    },
+    {
+      "id": "TC37",
+      "module": "Nhà tuyển dụng",
+      "tool": "pytest",
+      "scenario": "Quy trình có kiểm soát — không nhảy bước (Đã nộp -> Đã tuyển, đổi thẳng sang Phỏng vấn/Mời nhận việc bị chặn); từ chối kèm lý do nội bộ + thư cho ứng viên (ứng viên thấy thư, không thấy lý do), hủy vòng còn chờ; mở lại hồ sơ; nhật ký hồ sơ ghi đủ các bước.",
+      "status": "passed",
+      "seconds": 0.32
+    },
+    {
+      "id": "TC38",
+      "module": "Nhà tuyển dụng",
+      "tool": "pytest",
+      "scenario": "Phỏng vấn nhiều vòng — không hẹn vòng mới khi vòng trước chưa diễn ra; cảnh báo trùng lịch trong công ty (vẫn hẹn được khi xác nhận); ứng viên xác nhận / xin đổi lịch (phải nêu lý do), NTD được báo và thấy trong việc cần làm; đổi giờ thì xác nhận lại; tải lịch .ics; phiếu đánh giá chỉ sau khi diễn ra, ứng viên không thấy; lịch phỏng vấn công ty.",
+      "status": "passed",
+      "seconds": 0.75
+    },
+    {
+      "id": "TC39",
+      "module": "Nhà tuyển dụng",
+      "tool": "pytest",
+      "scenario": "Lời mời nhận việc có nội dung (lương, ngày bắt đầu, hạn trả lời) — hạn quá khứ bị chặn, không gửi khi còn vòng phỏng vấn chưa diễn ra; ứng viên thấy nội dung; quá hạn -> tự động báo cả hai bên (trạng thái giữ nguyên), ứng viên không nhận lời được nữa; NTD gia hạn -> ứng viên nhận lời -> Đã tuyển; NTD có thể xác nhận đã nhận việc thay ứng viên.",
+      "status": "passed",
+      "seconds": 0.63
     },
     {
       "id": "E2E01",
@@ -317,7 +341,7 @@
       "tool": "playwright",
       "scenario": "Luồng tuyển dụng đầy đủ",
       "status": "passed",
-      "seconds": 10.51
+      "seconds": 18.51
     },
     {
       "id": "E2E02",
@@ -325,7 +349,7 @@
       "tool": "playwright",
       "scenario": "Phân quyền: ứng viên không vào được trang quản trị",
       "status": "passed",
-      "seconds": 1.34
+      "seconds": 1.73
     },
     {
       "id": "E2E03",
@@ -333,7 +357,7 @@
       "tool": "playwright",
       "scenario": "Quản trị: xem thống kê, khóa và mở khóa tài khoản",
       "status": "passed",
-      "seconds": 3.25
+      "seconds": 6.34
     },
     {
       "id": "E2E04",
@@ -341,7 +365,7 @@
       "tool": "playwright",
       "scenario": "Ứng viên mở trợ lý AI từ nút nổi",
       "status": "passed",
-      "seconds": 2.17
+      "seconds": 2.32
     },
     {
       "id": "E2E05",
@@ -349,7 +373,7 @@
       "tool": "playwright",
       "scenario": "Ứng viên tải dữ liệu của mình và tự xóa tài khoản",
       "status": "passed",
-      "seconds": 2.47
+      "seconds": 3.47
     }
   ]
 }

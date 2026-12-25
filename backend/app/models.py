@@ -125,7 +125,37 @@ class Application(TimestampMixin, Base):
     interview_location: Mapped[str | None] = mapped_column(String(500))             # địa chỉ hoặc link họp trực tuyến
     interview_reminded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # đã nhắc lịch trước 24 giờ
     offer_response: Mapped[str | None] = mapped_column(String(10))  # ứng viên trả lời lời mời nhận việc: accepted | declined
+    # nội dung lời mời nhận việc (NTD gửi) — ứng viên thấy, trả lời trước hạn
+    offer_salary: Mapped[float | None] = mapped_column(Float)          # triệu VND/tháng
+    offer_start: Mapped[date | None] = mapped_column(Date)             # ngày dự kiến bắt đầu
+    offer_deadline: Mapped[date | None] = mapped_column(Date)          # hạn trả lời; quá hạn -> báo hai bên (không tự quyết)
+    offer_message: Mapped[str | None] = mapped_column(Text)
+    offered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    offer_expired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # đã báo quá hạn trả lời
+    reject_reason: Mapped[str | None] = mapped_column(String(40))      # lý do nội bộ khi NTD từ chối (ứng viên không thấy)
     job: Mapped[Job] = relationship(lazy="joined")
+    interviews: Mapped[list["Interview"]] = relationship(back_populates="application", order_by="Interview.round",
+                                                        cascade="all, delete-orphan", lazy="selectin")
+
+    @property
+    def rating(self) -> float | None:
+        """Điểm đánh giá phỏng vấn trung bình (1–5) do người phỏng vấn chấm — tách biệt với điểm thuật toán."""
+        vals = [v for iv in self.interviews if iv.scorecard for v in (iv.scorecard.get("ratings") or {}).values() if v]
+        return round(sum(vals) / len(vals), 2) if vals else None
+
+    @property
+    def current_interview(self) -> "Interview | None":
+        live = [iv for iv in self.interviews if iv.status == "scheduled"]
+        return live[-1] if live else None
+
+    @property
+    def rounds(self) -> int:
+        return sum(iv.status != "cancelled" for iv in self.interviews)
+
+    @property
+    def interview_response(self) -> str | None:
+        cur = self.current_interview
+        return cur.candidate_response if cur else None
 
     @property
     def job_title(self) -> str:
@@ -134,6 +164,39 @@ class Application(TimestampMixin, Base):
     @property
     def company_name(self) -> str | None:
         return self.job.company_name
+
+
+class Interview(Base):
+    """Một vòng phỏng vấn của hồ sơ. Vòng đang chờ được phản chiếu vào Application.interview_at/location
+    (nhắc lịch, tổng quan dùng hai trường này)."""
+    __tablename__ = "interviews"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    application_id: Mapped[int] = mapped_column(ForeignKey("applications.id", ondelete="CASCADE"), index=True)
+    round: Mapped[int] = mapped_column(Integer, default=1)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    duration_min: Mapped[int] = mapped_column(Integer, default=60)
+    mode: Mapped[str] = mapped_column(String(10), default="onsite")      # onsite | online | phone
+    location: Mapped[str] = mapped_column(String(500), default="")        # địa chỉ, link họp hoặc số gọi
+    interviewer: Mapped[str | None] = mapped_column(String(255))
+    message: Mapped[str | None] = mapped_column(Text)                     # lời nhắn gửi ứng viên
+    status: Mapped[str] = mapped_column(String(10), default="scheduled")  # scheduled | done | cancelled
+    candidate_response: Mapped[str | None] = mapped_column(String(12))    # confirmed | reschedule
+    response_note: Mapped[str | None] = mapped_column(Text)
+    scorecard: Mapped[dict | None] = mapped_column(JSON)  # {ratings: {tiêu chí: 1–5}, recommendation, comment} — NTD chấm, ứng viên không thấy
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    application: Mapped[Application] = relationship(back_populates="interviews")
+
+
+class ApplicationEvent(Base):
+    """Nhật ký một hồ sơ ứng tuyển (ai làm gì, lúc nào). public = ứng viên thấy được."""
+    __tablename__ = "application_events"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    application_id: Mapped[int] = mapped_column(ForeignKey("applications.id", ondelete="CASCADE"), index=True)
+    actor: Mapped[str] = mapped_column(String(10))       # candidate | recruiter | system
+    type: Mapped[str] = mapped_column(String(30))
+    data: Mapped[dict] = mapped_column(JSON, default=dict)
+    public: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
 
 
 class ChatMessage(Base):

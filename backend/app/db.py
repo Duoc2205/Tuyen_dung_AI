@@ -28,9 +28,25 @@ def init_db():
         c.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS job_alerts BOOLEAN NOT NULL DEFAULT TRUE"))
         c.execute(text("ALTER TABLE applications ADD COLUMN IF NOT EXISTS interview_location VARCHAR(500)"))
         c.execute(text("ALTER TABLE applications ADD COLUMN IF NOT EXISTS interview_reminded_at TIMESTAMPTZ"))
+        c.execute(text("ALTER TABLE applications ADD COLUMN IF NOT EXISTS offer_salary DOUBLE PRECISION"))
+        c.execute(text("ALTER TABLE applications ADD COLUMN IF NOT EXISTS offer_start DATE"))
+        c.execute(text("ALTER TABLE applications ADD COLUMN IF NOT EXISTS offer_deadline DATE"))
+        c.execute(text("ALTER TABLE applications ADD COLUMN IF NOT EXISTS offer_message TEXT"))
+        c.execute(text("ALTER TABLE applications ADD COLUMN IF NOT EXISTS offered_at TIMESTAMPTZ"))
+        c.execute(text("ALTER TABLE applications ADD COLUMN IF NOT EXISTS offer_expired_at TIMESTAMPTZ"))
+        c.execute(text("ALTER TABLE applications ADD COLUMN IF NOT EXISTS reject_reason VARCHAR(40)"))
         c.execute(text("ALTER TABLE applications ADD COLUMN IF NOT EXISTS offer_response VARCHAR(10)"))
         c.execute(text("ALTER TABLE jobs ADD COLUMN IF NOT EXISTS deadline DATE"))
         c.execute(text("ALTER TABLE jobs ADD COLUMN IF NOT EXISTS auto_review_min DOUBLE PRECISION"))
+        # hồ sơ có từ trước khi có bảng vòng phỏng vấn / nhật ký: tạo vòng 1 từ lịch cũ và sự kiện "nộp hồ sơ"
+        c.execute(text("""INSERT INTO interviews (application_id, round, at, duration_min, mode, location, status, created_at)
+            SELECT a.id, 1, a.interview_at, 60, CASE WHEN a.interview_location ~ '^https?://' THEN 'online' ELSE 'onsite' END,
+                   COALESCE(a.interview_location, ''), CASE WHEN a.status = 'interview' THEN 'scheduled' ELSE 'done' END, a.created_at
+            FROM applications a WHERE a.interview_at IS NOT NULL
+              AND NOT EXISTS (SELECT 1 FROM interviews i WHERE i.application_id = a.id)"""))
+        c.execute(text("""INSERT INTO application_events (application_id, actor, type, data, public, created_at)
+            SELECT a.id, 'candidate', 'applied', '{}', true, a.created_at FROM applications a
+            WHERE NOT EXISTS (SELECT 1 FROM application_events e WHERE e.application_id = a.id)"""))
         # tìm việc theo từ khóa/địa điểm trên ~35 nghìn tin: không có chỉ mục trigram phải quét cả bảng (~0,45 s/lượt)
         for col in ("title", "requirements", "location"):
             c.execute(text(f"CREATE INDEX IF NOT EXISTS ix_jobs_{col}_trgm ON jobs USING gin ({col} gin_trgm_ops)"))

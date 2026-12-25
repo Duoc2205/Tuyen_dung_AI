@@ -21,6 +21,13 @@ sqlalchemy = pytest.importorskip("sqlalchemy")
 from sqlalchemy import create_engine, text  # noqa: E402
 
 
+def interview_body(days: int = 2, **kw) -> dict:
+    """Lịch phỏng vấn hợp lệ trong tương lai (force: bỏ qua cảnh báo trùng lịch giữa các test)."""
+    from datetime import datetime, timedelta, timezone
+    at = (datetime.now(timezone.utc) + timedelta(days=days)).replace(microsecond=0)
+    return {"at": at.isoformat(), "location": "Phòng họp tầng 3", "force": True, **kw}
+
+
 def _ensure_db():
     try:
         eng = create_engine(TEST_DB.rsplit("/", 1)[0] + "/tdai", isolation_level="AUTOCOMMIT")
@@ -139,7 +146,8 @@ def test_full_flow(client):
     # công ty khác không xem được ứng viên; ứng viên nhận cập nhật trạng thái
     assert c.get(f"/api/applications/job/{job_id}", headers=other).status_code == 404
     app_id = ranked[0]["id"]
-    assert c.patch(f"/api/applications/{app_id}", json={"status": "interview"}, headers=rec).json()["status"] == "interview"
+    assert c.patch(f"/api/applications/{app_id}", json={"status": "interview"}, headers=rec).status_code == 409  # phải hẹn lịch
+    assert c.post(f"/api/applications/{app_id}/interviews", json=interview_body(), headers=rec).status_code == 201
     assert c.get("/api/applications/mine", headers=cand).json()[0]["status"] == "interview"
 
     # quản trị

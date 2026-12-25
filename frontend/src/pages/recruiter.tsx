@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
-  ArrowLeft, BriefcaseBusiness, CalendarClock, ChartColumn, CircleCheck, CircleX, Clock, Columns3, Download, EyeOff, Filter, Gauge, Inbox, Info, KanbanSquare,
-  Lightbulb, List, LoaderCircle, Mail, MapPin, Pencil, Phone, Plus, Search, ShieldCheck, TrendingUp, Trophy, UserRound, Users, Wallet, Zap,
+  ArrowLeft, BriefcaseBusiness, CalendarClock, CalendarDays, ChartColumn, Check, CircleCheck, CircleX, Clock, Columns3, Download, Eye, EyeOff,
+  FileSignature, Filter, Gauge, History, Hourglass, Inbox, Info, KanbanSquare, Lightbulb, List, ListTodo, LoaderCircle, Mail, MapPin, Pencil,
+  Phone, Plus, Search, ShieldCheck, Star, TrendingUp, TriangleAlert, Trophy, UserRound, Users, Wallet, Zap,
 } from "lucide-react"
 import { useEffect, useState, type FormEvent } from "react"
 import { Link, useParams } from "react-router-dom"
@@ -18,22 +19,179 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { api, type AppStatus, type Application, type Job, type JobInput } from "@/lib/api"
+import { InterviewRounds, MODE_ICON, NextActions, ResponseBadge, Stars, TimelineList, Where, usePipeline } from "@/components/pipeline"
+import { api, type AppStatus, type CalendarItem, type Job, type JobInput, type RecruiterApplication, type TodoItem } from "@/lib/api"
 import { useAuth } from "@/lib/auth"
 import {
-  EDU_LABEL, PART_LABEL, STATUS_BAR, STATUS_LABEL, STATUS_ORDER, categoryName, fmtDateTime, months, pct, salary, timeAgo, titleCase,
+  EDU_LABEL, MODE_LABEL, PART_LABEL, REC_LABEL, REC_STYLE, REJECT_LABEL, STATUS_BAR, STATUS_LABEL, STATUS_ORDER, categoryName, daysLeft,
+  fmtDate, fmtDateTime, fmtTime, months, pct, salary, timeAgo, titleCase,
 } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 
 const EMPTY: JobInput = { title: "", category: null, description: "", requirements: "", skills: [], edu_min: "khong_yeu_cau",
   exp_months: 0, location: "", salary_min: null, salary_max: null, is_open: true, deadline: null, auto_review_min: null }
 
-function StatusSelect({ value, onChange, className }: { value: AppStatus; onChange: (s: AppStatus) => void; className?: string }) {
+// ---------------- Việc cần làm (tổng quan) ----------------
+const TODO_META: Record<TodoItem["kind"], { icon: typeof Clock; tone: string; text: (t: TodoItem, who: string) => string; cta: string }> = {
+  reschedule: { icon: TriangleAlert, tone: "bg-amber-100 text-amber-800", cta: "Đổi lịch",
+    text: (t, who) => `${who} xin đổi lịch phỏng vấn vòng ${t.round}${t.note ? `: “${t.note}”` : ""}` },
+  offer_expired: { icon: Hourglass, tone: "bg-rose-100 text-rose-700", cta: "Gia hạn / kết thúc",
+    text: (t, who) => `Lời mời nhận việc cho ${who} đã quá hạn (${fmtDate(t.at)}), chưa có trả lời` },
+  need_scorecard: { icon: Star, tone: "bg-violet-100 text-violet-700", cta: "Đánh giá",
+    text: (t, who) => `Phỏng vấn vòng ${t.round} với ${who} đã diễn ra (${fmtDate(t.at)}) — chưa có phiếu đánh giá` },
+  offer_due: { icon: Clock, tone: "bg-amber-50 text-amber-700", cta: "Xem",
+    text: (t, who) => `Lời mời nhận việc cho ${who} hết hạn trả lời ngày ${fmtDate(t.at)}` },
+  stale: { icon: Inbox, tone: "bg-slate-100 text-slate-700", cta: "Xem hồ sơ",
+    text: (t, who) => `Hồ sơ của ${who} chờ xem xét từ ${timeAgo(t.at)}` },
+}
+
+function TodoCard({ items }: { items: TodoItem[] }) {
   return (
-    <Select items={STATUS_LABEL} value={value} onValueChange={(s) => s && onChange(s as AppStatus)}>
-      <SelectTrigger className={cn("w-44", className)}><SelectValue /></SelectTrigger>
-      <SelectContent>{STATUS_ORDER.map((k) => <SelectItem key={k} value={k}>{STATUS_LABEL[k]}</SelectItem>)}</SelectContent>
-    </Select>
+    <Card>
+      <CardHeader className="flex items-center justify-between gap-2">
+        <div><CardTitle className="flex items-center gap-2"><ListTodo className="size-5 text-primary" />Việc cần làm
+          {items.length > 0 && <span className="rounded-full bg-primary px-2 text-xs text-primary-foreground tabular-nums">{items.length}</span>}</CardTitle>
+          <CardDescription>Hệ thống nhắc việc tồn đọng; mọi quyết định vẫn do bạn thực hiện</CardDescription></div>
+      </CardHeader>
+      <CardContent>
+        {items.length === 0 ? (
+          <p className="flex items-center gap-2 text-sm text-muted-foreground"><CircleCheck className="size-4 text-emerald-600" />Không có việc tồn đọng — hồ sơ đều được xử lý đúng hạn.</p>
+        ) : (
+          <div className="grid gap-2 md:grid-cols-2">
+            {items.slice(0, 8).map((t, i) => {
+              const m = TODO_META[t.kind]
+              const who = t.candidate ?? `ứng viên #${t.application_id}`
+              return (
+                <Link key={i} to={`/recruiter/applications/${t.application_id}`}
+                  className="group flex items-start gap-3 rounded-lg border p-3 transition-colors hover:border-primary/40 hover:bg-muted/40">
+                  <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg", m.tone)}><m.icon className="size-4" /></span>
+                  <span className="grid min-w-0 flex-1 gap-0.5">
+                    <span className="line-clamp-2 text-sm">{m.text(t, who)}</span>
+                    <span className="truncate text-xs text-muted-foreground">{t.job_title}</span>
+                  </span>
+                  <span className="shrink-0 self-center text-xs font-medium text-primary group-hover:underline">{m.cta}</span>
+                </Link>
+              )
+            })}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+// các bước của hồ sơ (trang chi tiết NTD); bị từ chối thì đánh dấu đỏ ở bước đã dừng
+const STEPS = ["submitted", "reviewing", "interview", "offered", "hired"] as const
+function PipelineSteps({ status }: { status: AppStatus }) {
+  const cur = STEPS.indexOf(status as (typeof STEPS)[number])
+  return (
+    <ol className="flex items-center" aria-label="Các bước tuyển dụng">
+      {STEPS.map((k, i) => {
+        const reached = status !== "rejected" && i <= cur
+        return (
+          <li key={k} className="flex flex-1 items-center last:flex-none">
+            <span className="flex items-center gap-2">
+              <span className={cn("grid size-6 place-items-center rounded-full border-2 text-[11px] font-semibold",
+                reached ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/25 text-muted-foreground",
+                i === cur && "ring-4 ring-primary/15")}>{reached && i < cur ? <Check className="size-3" /> : i + 1}</span>
+              <span className={cn("hidden whitespace-nowrap text-xs md:inline", reached ? "font-medium" : "text-muted-foreground")}>{STATUS_LABEL[k]}</span>
+            </span>
+            {i < STEPS.length - 1 && <span className={cn("mx-2 h-0.5 flex-1", reached && i < cur ? "bg-primary" : "bg-muted")} />}
+          </li>
+        )
+      })}
+      {status === "rejected" && <li className="ml-3 shrink-0"><StatusBadge status="rejected" /></li>}
+    </ol>
+  )
+}
+
+// ---------------- Lịch phỏng vấn của công ty ----------------
+export function InterviewsPage() {
+  const cal = useQuery({ queryKey: ["calendar"], queryFn: api.interviewCalendar })
+  const pa = usePipeline()
+  const [tab, setTab] = useState<"upcoming" | "review" | "done">("upcoming")
+  const now = Date.now()
+  const items = cal.data ?? []
+  const groups = {
+    upcoming: items.filter((x) => x.interview.status === "scheduled" && new Date(x.interview.at).getTime() > now),
+    review: items.filter((x) => (x.interview.status === "scheduled" && new Date(x.interview.at).getTime() <= now)
+      || (x.interview.status === "done" && !x.interview.scorecard)).reverse(),
+    done: items.filter((x) => x.interview.status === "done" && x.interview.scorecard).reverse(),
+  }
+  const week = groups.upcoming.filter((x) => new Date(x.interview.at).getTime() < now + 7 * 86400000).length
+  const list = groups[tab]
+  const byDay = list.reduce<Record<string, CalendarItem[]>>((m, x) => {
+    const k = new Date(x.interview.at).toLocaleDateString("vi-VN", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" })
+    ;(m[k] ??= []).push(x)
+    return m
+  }, {})
+  const TABS = [["upcoming", "Sắp tới"], ["review", "Chờ đánh giá"], ["done", "Đã đánh giá"]] as const
+  return (
+    <>
+      <PageHeader icon={CalendarDays} title="Lịch phỏng vấn" description="Mọi buổi phỏng vấn của công ty, theo ngày. Ứng viên xác nhận hoặc xin đổi lịch ngay trên hệ thống." />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <StatCard icon={CalendarClock} label="Sắp tới" value={groups.upcoming.length} hint={`${week} buổi trong 7 ngày`} tone="violet" />
+        <StatCard icon={Star} label="Chờ đánh giá" value={groups.review.length} hint="Đã diễn ra, chưa có phiếu" tone="amber" />
+        <StatCard icon={CircleCheck} label="Đã đánh giá" value={groups.done.length} hint="30 ngày gần đây" tone="green" />
+      </div>
+      <div className="flex flex-wrap gap-2" role="tablist">
+        {TABS.map(([k, label]) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+            className={cn("flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm transition-colors",
+              tab === k ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:border-primary/50")}>
+            {label}<span className={cn("rounded-full px-1.5 text-xs tabular-nums", tab === k ? "bg-white/20" : "bg-muted")}>{groups[k].length}</span>
+          </button>
+        ))}
+      </div>
+      {cal.isLoading && <Loading />}
+      {cal.data && list.length === 0 && (
+        <EmptyState icon={CalendarDays} title={tab === "upcoming" ? "Chưa có lịch phỏng vấn sắp tới" : tab === "review" ? "Không có buổi nào chờ đánh giá" : "Chưa có phiếu đánh giá"}
+          description="Hẹn phỏng vấn từ trang hồ sơ ứng viên của từng tin tuyển dụng." />
+      )}
+      <div className="grid gap-5">
+        {Object.entries(byDay).map(([day, xs]) => (
+          <section key={day} className="grid gap-2">
+            <h2 className="text-sm font-semibold capitalize text-muted-foreground">{day}</h2>
+            {xs.map((x) => {
+              const iv = x.interview
+              const end = new Date(new Date(iv.at).getTime() + iv.duration_min * 60000).toISOString()
+              const Icon = MODE_ICON[iv.mode]
+              return (
+                <Card key={iv.id} className="transition-shadow hover:shadow-md">
+                  <CardContent className="flex flex-wrap items-center gap-4">
+                    <div className="grid w-24 shrink-0 justify-items-center rounded-lg bg-violet-50 py-2 text-violet-800">
+                      <span className="text-lg font-bold tabular-nums leading-none">{fmtTime(iv.at)}</span>
+                      <span className="text-[11px]">đến {fmtTime(end)}</span>
+                    </div>
+                    <div className="grid min-w-0 flex-1 basis-64 gap-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link to={`/recruiter/applications/${x.application_id}`} className="font-medium hover:text-primary">
+                          {x.candidate ?? `Ứng viên ẩn danh #${x.application_id}`}</Link>
+                        <Badge variant="outline">Vòng {iv.round}</Badge>
+                        <span className="flex items-center gap-1 text-xs text-muted-foreground"><Icon className="size-3.5" />{MODE_LABEL[iv.mode]}</span>
+                        {iv.status === "scheduled" && tab === "upcoming" && <ResponseBadge r={iv.candidate_response} />}
+                        {iv.scorecard && <><Stars value={iv.scorecard.avg} /><span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", REC_STYLE[iv.scorecard.recommendation])}>{REC_LABEL[iv.scorecard.recommendation]}</span></>}
+                      </div>
+                      <Link to={`/recruiter/jobs/${x.job_id}`} className="truncate text-sm text-muted-foreground hover:text-primary">{x.job_title}</Link>
+                      <div className="text-xs text-muted-foreground"><Where iv={iv} /></div>
+                      {iv.candidate_response === "reschedule" && iv.response_note && tab === "upcoming" &&
+                        <p className="rounded-md bg-amber-50 p-2 text-xs text-amber-900">Ứng viên: “{iv.response_note}”</p>}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <ScoreRing value={x.score} size={40} stroke={4} />
+                      {tab === "review" && <Button size="sm" onClick={() => pa.score(iv)}><Star />Đánh giá</Button>}
+                      {tab === "upcoming" && <Button size="sm" variant="outline" onClick={() => api.downloadIcs(iv.id).catch((e) => toast.error(e.message))}><Download />.ics</Button>}
+                      <Link to={`/recruiter/applications/${x.application_id}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>Hồ sơ</Link>
+                    </div>
+                  </CardContent>
+                </Card>
+              )
+            })}
+          </section>
+        ))}
+      </div>
+      {pa.dialogs}
+    </>
   )
 }
 
@@ -84,6 +242,8 @@ export function RecruiterDashboard() {
         <StatCard icon={Gauge} label="Phù hợp trung bình" value={d?.avg_score != null ? pct(d.avg_score) : "—"} hint="Do thuật toán so khớp tính" tone="amber" />
         <StatCard icon={Trophy} label="Đã tuyển" value={d?.by_status.hired ?? 0} hint={`${d?.by_status.interview ?? 0} đang phỏng vấn`} tone="green" />
       </div>
+
+      {d && <TodoCard items={d.todo} />}
 
       <div className="grid gap-6 lg:grid-cols-5">
         <Card className="lg:col-span-3">
@@ -153,7 +313,8 @@ export function RecruiterDashboard() {
           </CardContent>
         </Card>
         <Card className="lg:col-span-2">
-          <CardHeader><CardTitle className="flex items-center gap-2"><CalendarClock className="size-5 text-violet-600" />Lịch phỏng vấn sắp tới</CardTitle></CardHeader>
+          <CardHeader className="flex items-center justify-between gap-2"><CardTitle className="flex items-center gap-2"><CalendarClock className="size-5 text-violet-600" />Lịch phỏng vấn sắp tới</CardTitle>
+            <Link to="/recruiter/interviews" className={buttonVariants({ variant: "outline", size: "sm" })}>Xem lịch</Link></CardHeader>
           <CardContent className="grid gap-2">
             {d?.upcoming_interviews.length === 0 && <p className="text-sm text-muted-foreground">Chưa có lịch hẹn nào.</p>}
             {d?.upcoming_interviews.map((a) => {
@@ -390,10 +551,11 @@ export function ApplicantsPage() {
   const [picked, setPicked] = useState<number[]>([])
   const [comparing, setComparing] = useState(false)
   const toggle = (appId: number) => setPicked((p) => (p.includes(appId) ? p.filter((x) => x !== appId) : [...p, appId]))
+  const pa = usePipeline()
   const bulk = useMutation({
     mutationFn: (s: AppStatus) => api.bulkStatus(picked, s),
     onSuccess: (r, s) => {
-      toast.success(`Đã chuyển ${r.updated} hồ sơ sang “${STATUS_LABEL[s]}” · ứng viên được báo ngay`)
+      toast.success(`Đã chuyển ${r.updated} hồ sơ sang “${STATUS_LABEL[s]}” · ứng viên được báo ngay${r.skipped ? ` · bỏ qua ${r.skipped} hồ sơ không thể chuyển` : ""}`)
       setPicked([])
       qc.invalidateQueries({ queryKey: ["applicants", id] }); qc.invalidateQueries({ queryKey: ["recruiter-summary"] })
     },
@@ -401,17 +563,12 @@ export function ApplicantsPage() {
   })
   const job = useQuery({ queryKey: ["job", id], queryFn: () => api.job(id) })
   const apps = useQuery({ queryKey: ["applicants", id], queryFn: () => api.jobApplications(id) })
-  const upd = useMutation({
-    mutationFn: ({ appId, status }: { appId: number; status: AppStatus }) => api.updateApplication(appId, { status }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["applicants", id] }); qc.invalidateQueries({ queryKey: ["recruiter-summary"] }) },
-  })
   useEffect(() => {
     if (!socket) return
     const h = () => qc.invalidateQueries({ queryKey: ["applicants", id] })
     socket.on("new_application", h)
     return () => { socket.off("new_application", h) }
   }, [socket, qc, id])
-  const move = (appId: number, status: AppStatus) => upd.mutate({ appId, status })
   return (
     <>
       <Link to="/recruiter/jobs" className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Tin tuyển dụng</Link>
@@ -458,16 +615,15 @@ export function ApplicantsPage() {
           </div>
           <div className="grid gap-3">
             {apps.data.map((a, i) => (filter === "all" || a.status === filter) &&
-              <ApplicantRow key={a.id} a={a} rank={i + 1} onMove={move} selected={picked.includes(a.id)} onToggle={() => toggle(a.id)} />)}
+              <ApplicantRow key={a.id} a={a} rank={i + 1} onAct={(k) => pa.act(a, k)} busy={pa.busy} selected={picked.includes(a.id)} onToggle={() => toggle(a.id)} />)}
           </div>
           {picked.length > 0 && (
             <div className="sticky bottom-4 z-10 mx-auto flex w-fit flex-wrap items-center gap-3 rounded-full border bg-background/95 px-4 py-2 shadow-lg backdrop-blur">
               <span className="text-sm">Đã chọn <b>{picked.length}</b> hồ sơ</span>
-              <Select items={STATUS_LABEL} value={null} onValueChange={(s) => s && bulk.mutate(s as AppStatus)}>
-                <SelectTrigger size="sm" className="h-8 w-48" aria-label="Chuyển trạng thái các hồ sơ đã chọn" disabled={bulk.isPending}>
-                  <SelectValue placeholder="Chuyển trạng thái…" /></SelectTrigger>
-                <SelectContent>{STATUS_ORDER.map((k) => <SelectItem key={k} value={k}>{STATUS_LABEL[k]}</SelectItem>)}</SelectContent>
-              </Select>
+              <Button size="sm" variant="outline" disabled={bulk.isPending} onClick={() => bulk.mutate("reviewing")}
+                title="Hồ sơ “Đã nộp” hoặc đã từ chối chuyển sang “Đang xem xét”"><Eye />Xem xét</Button>
+              <Button size="sm" variant="outline" className="text-rose-700 hover:bg-rose-50" onClick={() => { pa.bulkReject(picked, job.data?.title ?? ""); setPicked([]) }}>
+                <CircleX />Từ chối kèm thư…</Button>
               <Button size="sm" variant="outline" disabled={picked.length < 2 || picked.length > 3} onClick={() => setComparing(true)}
                 title="So sánh 2–3 hồ sơ"><Columns3 />So sánh</Button>
               <Button size="sm" variant="ghost" onClick={() => setPicked([])}>Bỏ chọn</Button>
@@ -477,13 +633,14 @@ export function ApplicantsPage() {
             items={apps.data.map((a, i) => ({ a, rank: i + 1 })).filter((x) => picked.includes(x.a.id))} />
         </>
       )}
-      {!!apps.data?.length && view === "board" && <Board apps={apps.data} onMove={move} />}
+      {!!apps.data?.length && view === "board" && <Board apps={apps.data} onDrop={pa.dropTo} onAct={pa.act} />}
+      {pa.dialogs}
     </>
   )
 }
 
 // tóm tắt tin: yêu cầu + số liệu hồ sơ
-function JobSummary({ job, apps }: { job: Job; apps: Application[] }) {
+function JobSummary({ job, apps }: { job: Job; apps: RecruiterApplication[] }) {
   const scores = apps.map((a) => a.score).filter((x): x is number => x != null)
   const avg = scores.length ? scores.reduce((x, y) => x + y, 0) / scores.length : null
   const strong = scores.filter((x) => x >= 0.7).length
@@ -518,8 +675,8 @@ function JobSummary({ job, apps }: { job: Job; apps: Application[] }) {
 
 const MEDAL = ["bg-amber-400 text-amber-950", "bg-slate-300 text-slate-800", "bg-orange-300 text-orange-950"]
 
-function ApplicantRow({ a, rank, onMove, selected, onToggle }: {
-  a: Application; rank: number; onMove: (id: number, s: AppStatus) => void; selected: boolean; onToggle: () => void
+function ApplicantRow({ a, rank, onAct, busy, selected, onToggle }: {
+  a: RecruiterApplication; rank: number; onAct: Parameters<typeof NextActions>[0]["onAct"]; busy?: boolean; selected: boolean; onToggle: () => void
 }) {
   const b = a.score_breakdown
   return (
@@ -535,7 +692,13 @@ function ApplicantRow({ a, rank, onMove, selected, onToggle }: {
           <div className="flex flex-wrap items-center gap-2">
             <Link to={`/recruiter/applications/${a.id}`} className="font-medium hover:text-primary">#{rank} · Ứng viên ẩn danh #{a.id}</Link>
             <span className="text-xs text-muted-foreground">nộp {timeAgo(a.created_at)}</span>
+            <StatusBadge status={a.status} />
             {a.interview_at && <Badge className="bg-violet-50 text-violet-700"><CalendarClock />{fmtDateTime(a.interview_at)}</Badge>}
+            {a.interview_at && a.interview_response === "reschedule" && <ResponseBadge r="reschedule" />}
+            {a.interview_at && a.interview_response === "confirmed" && <ResponseBadge r="confirmed" />}
+            {a.rounds > 0 && <span className="text-xs text-muted-foreground">{a.rounds} vòng PV</span>}
+            <Stars value={a.rating} />
+            {a.status === "offered" && a.offer_deadline && <Badge className="bg-amber-50 text-amber-700"><Clock />trả lời trước {fmtDate(a.offer_deadline)}</Badge>}
             {a.offer_response === "accepted" && <Badge className="bg-emerald-50 text-emerald-700"><CircleCheck />Ứng viên đã nhận lời</Badge>}
             {a.offer_response === "declined" && <Badge className="bg-red-50 text-red-700"><CircleX />Ứng viên từ chối lời mời</Badge>}
           </div>
@@ -557,28 +720,30 @@ function ApplicantRow({ a, rank, onMove, selected, onToggle }: {
           )}
         </div>
         <div className="flex items-center gap-2">
-          <StatusSelect value={a.status} onChange={(s) => onMove(a.id, s)} />
-          <Link to={`/recruiter/applications/${a.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>Chi tiết</Link>
+          <NextActions app={a} onAct={onAct} compact busy={busy} />
+          <Link to={`/recruiter/applications/${a.id}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>Chi tiết</Link>
         </div>
       </CardContent>
     </Card>
   )
 }
 
-function Board({ apps, onMove }: { apps: Application[]; onMove: (id: number, s: AppStatus) => void }) {
+function Board({ apps, onDrop, onAct }: {
+  apps: RecruiterApplication[]; onDrop: (a: RecruiterApplication, s: AppStatus) => void; onAct: ReturnType<typeof usePipeline>["act"]
+}) {
   const [dragId, setDragId] = useState<number | null>(null)
   const [over, setOver] = useState<string | null>(null)
   const rank = new Map(apps.map((a, i) => [a.id, i + 1]))
   return (
-    // 6 cột vừa màn laptop (>=150px/cột); màn nhỏ cuộn ngang. Mỗi thẻ có ô chọn trạng thái — không bắt buộc kéo thả
-    // (kéo thả không dùng được trên điện thoại và không với tới cột nằm ngoài màn hình)
+    // 6 cột vừa màn laptop (>=150px/cột); màn nhỏ cuộn ngang. Kéo thả chỉ sang bước hợp lệ và mở đúng hộp thoại
+    // (hẹn lịch, gửi lời mời, từ chối kèm thư); mỗi thẻ có nút thao tác — không bắt buộc kéo thả
     <div className="grid grid-flow-col auto-cols-[minmax(150px,1fr)] gap-2 overflow-x-auto pb-2">
       {STATUS_ORDER.map((st) => {
         const col = apps.filter((a) => a.status === st)
         return (
           <div key={st} className={cn("grid content-start gap-2 rounded-xl bg-muted/60 p-2 transition-colors", over === st && "bg-primary/10")}
             onDragOver={(e) => { e.preventDefault(); setOver(st) }} onDragLeave={() => setOver(null)}
-            onDrop={() => { if (dragId != null) onMove(dragId, st); setDragId(null); setOver(null) }}>
+            onDrop={() => { const a = apps.find((x) => x.id === dragId); if (a) onDrop(a, st); setDragId(null); setOver(null) }}>
             <div className="flex items-center justify-between px-1 py-1">
               <span className="flex items-center gap-2"><span className={cn("size-2.5 rounded-full", STATUS_BAR[st])} /><StatusBadge status={st} /></span>
               <span className="text-xs text-muted-foreground">{col.length}</span>
@@ -591,7 +756,14 @@ function Board({ apps, onMove }: { apps: Application[]; onMove: (id: number, s: 
                   <Link to={`/recruiter/applications/${a.id}`} className="min-w-0 text-sm font-medium hover:text-primary">#{rank.get(a.id)} · Ứng viên #{a.id}</Link>
                 </div>
                 <div className="flex flex-wrap gap-1">{a.score_breakdown?.matched_skills.slice(0, 3).map((s) => <Badge key={s} variant="secondary" className="max-w-full truncate">{s}</Badge>)}</div>
-                <StatusSelect value={a.status} onChange={(s) => onMove(a.id, s)} className="h-8 w-full text-xs" />
+                {(a.interview_at || a.rating != null) && (
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                    {a.interview_at && <span className="flex items-center gap-1"><CalendarClock className="size-3" />{fmtDate(a.interview_at)} {fmtTime(a.interview_at)}</span>}
+                    {a.interview_response === "reschedule" && <span className="font-medium text-amber-700">xin đổi lịch</span>}
+                    <Stars value={a.rating} />
+                  </div>
+                )}
+                <NextActions app={a} onAct={(k) => onAct(a, k)} compact />
               </div>
             ))}
             {col.length === 0 && <p className="px-1 py-4 text-center text-xs text-muted-foreground">Kéo thả hồ sơ vào đây</p>}
@@ -602,87 +774,19 @@ function Board({ apps, onMove }: { apps: Application[]; onMove: (id: number, s: 
   )
 }
 
-// ---------------- Lịch phỏng vấn của một hồ sơ ----------------
-// ISO -> giá trị cho <input type="datetime-local"> theo giờ máy người dùng
-const toLocalInput = (iso: string) => {
-  const t = new Date(iso)
-  return new Date(t.getTime() - t.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
-}
-
-function InterviewCard({ app }: { app: Application }) {
-  const qc = useQueryClient()
-  const [open, setOpen] = useState(false)
-  const refresh = () => {
-    qc.invalidateQueries({ queryKey: ["applicant", app.id] })
-    qc.invalidateQueries({ queryKey: ["recruiter-summary"] })
-  }
-  const save = useMutation({
-    mutationFn: (b: { at: string; location: string }) => api.scheduleInterview(app.id, b),
-    onSuccess: () => { toast.success("Đã gửi lịch phỏng vấn cho ứng viên"); setOpen(false); refresh() },
-    onError: (e) => toast.error(e.message),
-  })
-  const cancel = useMutation({
-    mutationFn: () => api.cancelInterview(app.id),
-    onSuccess: () => { toast.success("Đã hủy lịch phỏng vấn"); refresh() },
-    onError: (e) => toast.error(e.message),
-  })
-  const closed = ["rejected", "hired", "offered"].includes(app.status)
-  function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>
-    save.mutate({ at: new Date(f.at).toISOString(), location: f.location })
-  }
-  return (
-    <Card>
-      <CardHeader><CardTitle className="flex items-center gap-2"><CalendarClock className="size-4" />Lịch phỏng vấn</CardTitle></CardHeader>
-      <CardContent className="grid gap-3 text-sm">
-        {app.interview_at ? (
-          <div className="grid gap-1">
-            <span className="font-medium">{fmtDateTime(app.interview_at)}</span>
-            <span className="flex items-start gap-1 break-all text-muted-foreground"><MapPin className="mt-0.5 size-3.5 shrink-0" />{app.interview_location}</span>
-          </div>
-        ) : <p className="text-muted-foreground">{closed ? "Hồ sơ đã qua vòng phỏng vấn." : "Chưa hẹn lịch. Hẹn lịch sẽ chuyển hồ sơ sang “Phỏng vấn” và báo cho ứng viên."}</p>}
-        {!closed && (
-          <div className="flex flex-wrap gap-2">
-            <Button size="sm" onClick={() => setOpen(true)}>{app.interview_at ? "Đổi lịch" : "Hẹn phỏng vấn"}</Button>
-            {app.interview_at && <Button size="sm" variant="outline" disabled={cancel.isPending} onClick={() => cancel.mutate()}>Hủy lịch</Button>}
-          </div>
-        )}
-      </CardContent>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>{app.interview_at ? "Đổi lịch phỏng vấn" : "Hẹn phỏng vấn"}</DialogTitle></DialogHeader>
-          <form className="grid gap-4" onSubmit={submit}>
-            <div className="grid gap-2">
-              <Label htmlFor="iv_at">Thời gian</Label>
-              <Input id="iv_at" name="at" type="datetime-local" required min={toLocalInput(new Date().toISOString())}
-                defaultValue={app.interview_at ? toLocalInput(app.interview_at) : ""} />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="iv_loc">Địa điểm hoặc link họp trực tuyến</Label>
-              <Input id="iv_loc" name="location" required maxLength={500} placeholder="VD: Tầng 5, 12 Lê Lợi, Q.1 hoặc https://meet…"
-                defaultValue={app.interview_location ?? ""} />
-            </div>
-            <p className="text-xs text-muted-foreground">Ứng viên nhận thông báo ngay và thấy lịch trong mục “Việc đã ứng tuyển”.</p>
-            <Button type="submit" disabled={save.isPending}>Gửi lịch hẹn</Button>
-          </form>
-        </DialogContent>
-      </Dialog>
-    </Card>
-  )
-}
-
 // ---------------- Hồ sơ chi tiết một ứng viên ----------------
 export function ApplicantDetailPage() {
   const id = Number(useParams().id)
   const qc = useQueryClient()
   const d = useQuery({ queryKey: ["applicant", id], queryFn: () => api.applicantDetail(id) })
+  const tl = useQuery({ queryKey: ["timeline", id], queryFn: () => api.timeline(id) })
+  const pa = usePipeline()
   const [note, setNote] = useState("")
   useEffect(() => { setNote(d.data?.application.note ?? "") }, [d.data?.application.note])
   const upd = useMutation({
-    mutationFn: (b: { status?: AppStatus; note?: string }) => api.updateApplication(id, b),
-    onSuccess: (_, b) => {
-      toast.success(b.note !== undefined ? "Đã lưu ghi chú" : "Đã cập nhật trạng thái")
+    mutationFn: (b: { note: string }) => api.updateApplication(id, b),
+    onSuccess: () => {
+      toast.success("Đã lưu ghi chú")
       qc.invalidateQueries({ queryKey: ["applicant", id] })
       qc.invalidateQueries({ queryKey: ["recruiter-summary"] })
     },
@@ -703,11 +807,17 @@ export function ApplicantDetailPage() {
           <div className="grid flex-1 gap-1">
             <h1 className="text-2xl font-semibold tracking-tight">{d.data.contact?.full_name ?? `Ứng viên ẩn danh #${a.id}`}</h1>
             <p className="text-muted-foreground">Ứng tuyển “{job.title}” · {timeAgo(a.created_at)} · xếp hạng #{d.data.rank}/{d.data.total_applicants}</p>
-            <div className="flex items-center gap-2"><StatusBadge status={a.status} />{p?.title && <span className="text-sm text-muted-foreground">Chức danh trong CV: {p.title}</span>}</div>
+            <div className="flex flex-wrap items-center gap-2"><StatusBadge status={a.status} /><Stars value={a.rating} />
+              {a.status === "rejected" && a.reject_reason && <span className="text-xs text-muted-foreground">Lý do (nội bộ): {REJECT_LABEL[a.reject_reason]}</span>}
+              {p?.title && <span className="text-sm text-muted-foreground">Chức danh trong CV: {p.title}</span>}</div>
           </div>
-          <StatusSelect value={a.status} onChange={(s) => upd.mutate({ status: s })} />
+        </CardContent>
+        <CardContent className="grid gap-4 border-t pt-4">
+          <PipelineSteps status={a.status} />
+          <NextActions app={a} onAct={(k) => pa.act(a, k)} busy={pa.busy} />
         </CardContent>
       </Card>
+      {pa.dialogs}
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <div className="grid content-start gap-6">
           {b && (
@@ -755,12 +865,37 @@ export function ApplicantDetailPage() {
               ) : (
                 <div className="grid gap-2 text-muted-foreground">
                   <p className="flex gap-2"><EyeOff className="mt-0.5 size-4 shrink-0" />Thông tin liên hệ được ẩn trong giai đoạn sàng lọc.</p>
-                  <Button size="sm" onClick={() => upd.mutate({ status: "interview" })}>Mời phỏng vấn</Button>
+                  {["submitted", "reviewing"].includes(a.status) && <Button size="sm" onClick={() => pa.act(a, "schedule")}><CalendarClock />Mời phỏng vấn</Button>}
                 </div>
               )}
             </CardContent>
           </Card>
-          <InterviewCard app={a} />
+          <Card>
+            <CardHeader className="flex items-center justify-between gap-2">
+              <CardTitle className="flex items-center gap-2"><CalendarClock className="size-4" />Phỏng vấn</CardTitle>
+              {["submitted", "reviewing", "interview"].includes(a.status) && (
+                <Button size="xs" variant="outline" disabled={!!a.interview_at && new Date(a.interview_at) > new Date()}
+                  title={a.interview_at ? "Vòng hiện tại chưa diễn ra" : undefined} onClick={() => pa.act(a, "schedule")}>
+                  <Plus />{a.rounds ? "Vòng tiếp theo" : "Hẹn phỏng vấn"}</Button>
+              )}
+            </CardHeader>
+            <CardContent>
+              <InterviewRounds app={a} interviews={tl.data?.interviews ?? []} onAct={(k, iv) => pa.act(a, k, iv)} />
+            </CardContent>
+          </Card>
+          {a.offered_at && (
+            <Card>
+              <CardHeader><CardTitle className="flex items-center gap-2"><FileSignature className="size-4" />Lời mời nhận việc</CardTitle>
+                <CardDescription>Gửi {fmtDate(a.offered_at)}</CardDescription></CardHeader>
+              <CardContent className="grid gap-1.5 text-sm">
+                <p><span className="text-muted-foreground">Mức lương:</span> {a.offer_salary != null ? `${a.offer_salary} triệu/tháng` : "—"}</p>
+                <p><span className="text-muted-foreground">Ngày bắt đầu:</span> {a.offer_start ? fmtDate(a.offer_start) : "—"}</p>
+                <p><span className="text-muted-foreground">Hạn trả lời:</span> {a.offer_deadline ? fmtDate(a.offer_deadline) : "—"}
+                  {a.status === "offered" && (daysLeft(a.offer_deadline) ?? 0) < 0 && <Badge className="ml-2 bg-rose-50 text-rose-700">Quá hạn</Badge>}</p>
+                {a.offer_response && <p className="font-medium">{a.offer_response === "accepted" ? "Ứng viên đã nhận lời" : "Ứng viên đã từ chối"}</p>}
+              </CardContent>
+            </Card>
+          )}
           <Card>
             <CardHeader><CardTitle>Thông tin trích xuất</CardTitle>
               <CardDescription>{d.data.parse_method === "llm" ? "Trích xuất bằng AI, mỗi thông tin có trích dẫn từ CV" : "Trích xuất bằng bộ quy tắc"}</CardDescription></CardHeader>
@@ -781,6 +916,11 @@ export function ApplicantDetailPage() {
               <Button size="sm" variant="outline" className="w-fit" disabled={upd.isPending} onClick={() => upd.mutate({ note })}>Lưu ghi chú</Button>
             </CardContent>
           </Card>
+          <Card>
+            <CardHeader><CardTitle className="flex items-center gap-2"><History className="size-4" />Lịch sử hồ sơ</CardTitle>
+              <CardDescription>Mọi bước xử lý; dòng “nội bộ” ứng viên không thấy</CardDescription></CardHeader>
+            <CardContent><TimelineList events={tl.data?.events ?? []} view="recruiter" /></CardContent>
+          </Card>
           <p className="flex gap-2 text-xs text-muted-foreground"><Info className="size-3.5 shrink-0" />Điểm chỉ mang tính hỗ trợ sàng lọc. Hệ thống không tự loại hay tuyển ứng viên.</p>
         </div>
       </div>
@@ -790,7 +930,7 @@ export function ApplicantDetailPage() {
 
 // ---------------- So sánh 2–3 ứng viên (vẫn ẩn danh) — chỉ đặt cạnh nhau kết quả thuật toán, NTD tự quyết định ----------------
 function CompareDialog({ open, onClose, job, items }: {
-  open: boolean; onClose: () => void; job?: Job; items: { a: Application; rank: number }[]
+  open: boolean; onClose: () => void; job?: Job; items: { a: RecruiterApplication; rank: number }[]
 }) {
   const bs = items.map((x) => x.a.score_breakdown)
   // tô xanh giá trị tốt nhất của mỗi dòng (so theo giá trị đang hiển thị; bằng nhau cùng tô; tất cả bằng nhau thì không tô)
@@ -835,6 +975,7 @@ function CompareDialog({ open, onClose, job, items }: {
             </thead>
             <tbody>
               {row("Điểm phù hợp", items.map((x) => x.a.score), pct)}
+              {items.some((x) => x.a.rating != null) && row("Đánh giá phỏng vấn (người chấm)", items.map((x) => x.a.rating), (v) => `${v.toFixed(1)}/5`)}
               {Object.keys(PART_LABEL).map((k) => row(`Điểm ${PART_LABEL[k].toLowerCase()}`, bs.map((b) => b?.parts[k]), pct))}
               {row(`Kỹ năng đáp ứng${nSkills ? ` (/${nSkills})` : ""}`, bs.map((b) => b?.matched_skills.length), String)}
               {row("Thời gian kinh nghiệm", bs.map((b) => b?.cv_experience_months), (v) => months(v))}
@@ -865,7 +1006,7 @@ function CompareDialog({ open, onClose, job, items }: {
         {common.length > 0 && <p className="text-sm text-muted-foreground">Kỹ năng cả {items.length} ứng viên đều có: {common.join(", ")}</p>}
         <p className="flex items-start gap-2 rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
           <Info className="mt-0.5 size-3.5 shrink-0" />
-          Bảng chỉ đặt cạnh nhau kết quả thuật toán so khớp trên hồ sơ đã ẩn danh; giá trị tốt nhất ở mỗi dòng được tô xanh. Quyết định mời phỏng vấn thuộc về nhà tuyển dụng.
+          Bảng đặt cạnh nhau kết quả thuật toán so khớp trên hồ sơ đã ẩn danh (và đánh giá phỏng vấn của người chấm, nếu có); giá trị tốt nhất ở mỗi dòng được tô xanh. Quyết định thuộc về nhà tuyển dụng.
         </p>
       </DialogContent>
     </Dialog>

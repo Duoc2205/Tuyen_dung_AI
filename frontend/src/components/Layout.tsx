@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { LucideIcon } from "lucide-react"
 import {
-  Bell, Bookmark, Bot, BriefcaseBusiness, ChartColumn, ChartNoAxesCombined, CheckCheck, FileText, FlaskConical, LayoutDashboard, LogOut, Menu, Search, Send, ShieldCheck, Sparkles,
+  Bell, Bookmark, Bot, BriefcaseBusiness, CalendarDays, ChartColumn, ChartNoAxesCombined, CheckCheck, FileText, FlaskConical, LayoutDashboard, LogOut, Menu, Search, Send, ShieldCheck, Sparkles,
   Tags, UserRound, Users, X,
 } from "lucide-react"
 import { Suspense, useState, type FormEvent } from "react"
@@ -33,6 +33,7 @@ const NAV: Record<Role, { to: string; label: string; icon: LucideIcon }[]> = {
   recruiter: [
     { to: "/recruiter", label: "Tổng quan", icon: LayoutDashboard },
     { to: "/recruiter/jobs", label: "Tin tuyển dụng", icon: BriefcaseBusiness },
+    { to: "/recruiter/interviews", label: "Lịch phỏng vấn", icon: CalendarDays },
     { to: "/jobs", label: "Tin công khai", icon: Search },
     { to: "/market", label: "Thị trường việc làm", icon: ChartNoAxesCombined },
   ],
@@ -219,7 +220,9 @@ function AccountMenu() {
 function notificationLink(n: Notification) {
   if (n.type === "cv_parsed") return "/cvs"
   if (n.type === "new_application") return `/recruiter/applications/${n.data.application_id}`
-  if (n.type === "interview_reminder" && n.data.for === "recruiter") return `/recruiter/applications/${n.data.application_id}`
+  if ((n.type === "interview_reminder" || n.type === "offer_expired") && n.data.for === "recruiter") return `/recruiter/applications/${n.data.application_id}`
+  if (n.type === "interview_response") return `/recruiter/applications/${n.data.application_id}`
+  if (n.type === "offer_sent" || n.type === "offer_expired") return "/applications"
   if (n.type === "application_status" || n.type.startsWith("interview")) return "/applications"
   if (n.type === "offer_response") return `/recruiter/applications/${n.data.application_id}`
   if (n.type === "job_closed") return "/recruiter/jobs"

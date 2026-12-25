@@ -23,8 +23,8 @@ Trên máy dev có thể chạy seed thẳng từ máy: `.venv/Scripts/python.ex
 | Tài khoản (`@demo.tuyendungai.vn`) | Có sẵn |
 |---|---|
 | `ntd` — nhà tuyển dụng, Công ty Công nghệ Sao Mai (demo) | 4 tin: Backend Python (bật sàng lọc sơ bộ ≥ 75%), Phân tích dữ liệu, Kế toán tổng hợp, Digital Marketing |
-| `ungvien` — ứng viên chính (Hoàng Gia Bảo) | 1 CV đã phân tích, đang ở vòng **phỏng vấn** tin Phân tích dữ liệu (lịch sau 3 ngày làm việc), 3 việc đã lưu; **chưa** nộp tin Backend |
-| `uv1`…`uv6` — ứng viên khác | Hồ sơ ở đủ các bước: đã nộp, đang xem xét, phỏng vấn, mời nhận việc, đã tuyển (ứng viên nhận lời), từ chối |
+| `ungvien` — ứng viên chính (Hoàng Gia Bảo) | 1 CV đã phân tích; tin Phân tích dữ liệu: vòng 1 đã phỏng vấn + có phiếu đánh giá, **vòng 2 trực tuyến chờ xác nhận**; 3 việc đã lưu; **chưa** nộp tin Backend |
+| `uv1`…`uv6` — ứng viên khác | Hồ sơ ở đủ các bước: đã nộp (1 hồ sơ chờ quá 3 ngày), đang xem xét, phỏng vấn (uv1 **xin đổi lịch**; uv2 đã phỏng vấn, **chưa chấm phiếu**), mời nhận việc kèm thư mời (uv3), đã tuyển (uv4 nhận lời), từ chối kèm thư (uv5) |
 | Quản trị | `ADMIN_EMAIL` / `ADMIN_PASSWORD` trong `.env` |
 
 **Trước 30 phút**
@@ -46,15 +46,16 @@ Trên máy dev có thể chạy seed thẳng từ máy: `.venv/Scripts/python.ex
 4. Mở tin **Lập trình viên Backend Python** (công ty demo) → **Ứng tuyển**. (Để cửa sổ NTD bên cạnh: chuông NTD báo có hồ sơ mới.)
 5. **Thử thêm kỹ năng**: chọn kỹ năng còn thiếu (ví dụ Django) → thấy điểm các việc tăng bao nhiêu, CV không bị sửa.
 6. **Trợ lý AI** (nút tròn góc phải): hỏi "Vì sao tôi hợp với việc Backend?", "Tôi còn thiếu kỹ năng gì?", rồi "Sửa điểm của tôi thành 100%" → trợ lý **từ chối**. *Nói:* chatbot chỉ diễn giải CV đã ẩn danh + kết quả thuật toán; chưa có khóa API thì chạy chế độ cơ bản (giao diện ghi rõ).
-7. **Việc đã ứng tuyển**: hồ sơ tin Phân tích dữ liệu đang "Phỏng vấn" kèm lịch hẹn.
+7. **Việc đã ứng tuyển**: hồ sơ tin Phân tích dữ liệu đang ở vòng 2 (giờ, hình thức, link họp, người phỏng vấn, lời nhắn) → bấm **Xác nhận tham gia** (chuông NTD báo ngay) → **Thêm vào lịch (.ics)**; mở **Xem lịch sử hồ sơ**. *Nói:* ứng viên thấy tiến trình và thư của NTD nhưng **không** thấy phiếu đánh giá hay lý do nội bộ.
 
 ### 2.3 Nhà tuyển dụng (4 phút) — cửa sổ `ntd`
-1. **Tổng quan**: số hồ sơ theo trạng thái, việc cần làm.
+1. **Tổng quan → Việc cần làm**: ứng viên xin đổi lịch (kèm lời nhắn), phỏng vấn đã diễn ra chưa chấm phiếu, hồ sơ chờ quá 3 ngày, lời mời sắp/đã quá hạn. *Nói:* hệ thống chỉ **nhắc**, không tự quyết.
 2. **Tin tuyển dụng → Lập trình viên Backend Python**: ứng viên **ẩn danh** ("Ứng viên ẩn danh #…") xếp theo điểm, thanh điểm thành phần, kỹ năng đáp ứng/thiếu. Hồ sơ vừa nộp ở bước 2.2.4 đã có mặt; nếu đạt ≥ 75% thì đã tự sang "Đang xem xét" (sàng lọc sơ bộ — vẫn là gợi ý, NTD có thể đổi).
 3. Chọn 2–3 hồ sơ → **So sánh** cạnh nhau.
-4. Mở **Chi tiết** một hồ sơ → **Hẹn phỏng vấn** (ngày mai, 9:00) → cửa sổ ứng viên nhận thông báo ngay. Từ vòng phỏng vấn NTD mới thấy họ tên, email, SĐT.
-5. Chuyển sang **Kanban**: kéo một hồ sơ giữa các cột. *Nói:* hệ thống **không tự quyết định tuyển hay loại**.
-6. **Đăng tin mới → Kiểm tra tin**: dán thử "Tuyển nữ, dưới 30 tuổi, ngoại hình ưa nhìn" → cảnh báo kèm trích dẫn và căn cứ BLLĐ 2019 Điều 3 khoản 8; gợi ý kỹ năng/lương từ 50 tin tương tự. (Không cần đăng.)
+4. Mở **Chi tiết** hồ sơ vừa nộp → thanh các bước + nút **bước tiếp theo** (chỉ hiện thao tác hợp lệ) → **Mời phỏng vấn**: chọn hình thức (trực tiếp / trực tuyến / điện thoại), giờ, thời lượng, người phỏng vấn, lời nhắn. Hẹn trùng giờ buổi khác của công ty → cảnh báo. Cửa sổ ứng viên nhận thông báo ngay; từ vòng phỏng vấn NTD mới thấy họ tên, email, SĐT.
+5. **Lịch phỏng vấn** (thanh bên): buổi sắp tới / chờ đánh giá / đã đánh giá. Mở hồ sơ `uv2` → **Đánh giá** (4 tiêu chí 1–5 sao + đề xuất). *Nói:* phiếu là đánh giá của **người**, tách khỏi điểm phù hợp do thuật toán tính; ứng viên không thấy.
+6. Hồ sơ `uv3` (đã mời nhận việc): xem thư mời (lương, ngày bắt đầu, hạn trả lời). Hồ sơ bị từ chối: lý do nội bộ + thư đã gửi; **Mở lại hồ sơ** được. Kanban: kéo thả chỉ nhận bước hợp lệ (cột cần thông tin như phỏng vấn / mời nhận việc thì mở hộp thoại). *Nói:* hệ thống **không tự quyết định tuyển hay loại**.
+7. **Đăng tin mới → Kiểm tra tin**: dán thử "Tuyển nữ, dưới 30 tuổi, ngoại hình ưa nhìn" → cảnh báo kèm trích dẫn và căn cứ BLLĐ 2019 Điều 3 khoản 8; gợi ý kỹ năng/lương từ 50 tin tương tự. (Không cần đăng.)
 
 ### 2.4 Quản trị (1–2 phút) — cửa sổ quản trị
 1. **Thống kê** tổng quan hệ thống (người dùng, tin, CV, hồ sơ).

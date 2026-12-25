@@ -1,7 +1,8 @@
 """Schema vào/ra của API (Pydantic v2)."""
 from datetime import date, datetime
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from .models import AppStatus, ParseStatus, Role
 
@@ -115,19 +116,96 @@ class ApplicationOut(ORM):
     interview_at: datetime | None = None
     interview_location: str | None = None
     offer_response: str | None = None
+    offer_salary: float | None = None
+    offer_start: date | None = None
+    offer_deadline: date | None = None
+    offer_message: str | None = None
+    offered_at: datetime | None = None
     job_title: str | None = None
     company_name: str | None = None
     created_at: datetime
 
 
+class RecruiterApplicationOut(ApplicationOut):
+    """Thêm thông tin nội bộ cho NTD (ứng viên không thấy): đánh giá phỏng vấn, lý do từ chối, phản hồi lịch."""
+    rating: float | None = None
+    reject_reason: str | None = None
+    rounds: int = 0
+    interview_response: str | None = None
+
+
 class InterviewIn(BaseModel):
     at: datetime
     location: str = Field(min_length=1, max_length=500)
+    duration_min: int = Field(60, ge=15, le=480)
+    mode: Literal["onsite", "online", "phone"] = "onsite"
+    interviewer: str | None = Field(None, max_length=255)
+    message: str | None = Field(None, max_length=2000)
+    force: bool = False  # vẫn hẹn dù trùng lịch phỏng vấn khác của công ty
+
+
+class InterviewOut(ORM):
+    id: int
+    application_id: int
+    round: int
+    at: datetime
+    duration_min: int
+    mode: str
+    location: str
+    interviewer: str | None
+    message: str | None
+    status: str
+    candidate_response: str | None
+    response_note: str | None
+    scorecard: dict | None = None
+    created_at: datetime
+
+
+RATING_KEYS = ("expertise", "problem_solving", "communication", "attitude")
+
+
+class ScorecardIn(BaseModel):
+    ratings: dict[Literal["expertise", "problem_solving", "communication", "attitude"], int]
+    recommendation: Literal["strong_yes", "yes", "maybe", "no"]
+    comment: str | None = Field(None, max_length=3000)
+
+    @field_validator("ratings")
+    @classmethod
+    def _range(cls, v):
+        if not v or any(not 1 <= x <= 5 for x in v.values()):
+            raise ValueError("Mỗi tiêu chí chấm từ 1 đến 5")
+        return v
+
+
+class InterviewReply(BaseModel):
+    response: Literal["confirmed", "reschedule"]
+    note: str | None = Field(None, max_length=1000)
+
+
+class OfferLetterIn(BaseModel):
+    salary: float | None = Field(None, gt=0, le=1000)  # triệu VND/tháng
+    start_date: date | None = None
+    deadline: date
+    message: str | None = Field(None, max_length=3000)
+
+
+REJECT_REASONS = ("skills", "experience", "interview", "filled", "no_show", "other")
 
 
 class ApplicationUpdate(BaseModel):
     status: AppStatus | None = None
     note: str | None = None
+    reason: Literal["skills", "experience", "interview", "filled", "no_show", "other"] | None = None  # khi từ chối (nội bộ)
+    message: str | None = Field(None, max_length=3000)  # thư gửi ứng viên khi đổi trạng thái
+
+
+class EventOut(ORM):
+    id: int
+    actor: str
+    type: str
+    data: dict
+    public: bool
+    created_at: datetime
 
 
 class ProfileIn(BaseModel):

@@ -1,7 +1,7 @@
 # Ảnh màn hình giao diện (chương 4 — Xây dựng hệ thống)
 
 Sinh bằng `frontend/scripts/screenshots.mjs` từ dữ liệu demo (người hư cấu, `backend/scripts/seed_demo.py`), khung 1440 px.
-Mọi họ tên, email, SĐT trong ảnh là hư cấu; hồ sơ phía nhà tuyển dụng hiện "Ứng viên ẩn danh #…" đúng như hệ thống.
+Mọi họ tên, email, SĐT trong ảnh là hư cấu; hồ sơ phía nhà tuyển dụng hiện "Ứng viên ẩn danh #…" cho tới vòng phỏng vấn, đúng như hệ thống.
 
 | Ảnh | Phân hệ | Nội dung | Mục báo cáo gợi ý |
 |---|---|---|---|
@@ -13,19 +13,22 @@ Mọi họ tên, email, SĐT trong ảnh là hư cấu; hồ sơ phía nhà tuy�
 | 06-ungvien-tong-quan | Ứng viên | Tổng quan: việc phù hợp, lịch phỏng vấn, kỹ năng nên bổ sung, nhóm ngành | 4.2 Phân hệ ứng viên |
 | 07-ungvien-cv-da-phan-tich | Ứng viên | CV đã phân tích (thông tin trích xuất, đã ẩn danh) | 4.2 |
 | 08-ungvien-muc-phu-hop | Ứng viên | Mức phù hợp có giải thích trên trang tin | 4.2 |
-| 09-ungvien-da-ung-tuyen | Ứng viên | Việc đã ứng tuyển, trạng thái | 4.2 |
+| 09-ungvien-da-ung-tuyen | Ứng viên | Việc đã ứng tuyển: tiến trình, lịch phỏng vấn vòng 2 (xác nhận / xin đổi lịch / .ics) | 4.2 |
 | 10-ungvien-viec-da-luu | Ứng viên | Việc đã lưu | 4.2 |
 | 11-ungvien-thu-them-ky-nang | Ứng viên | Thử thêm kỹ năng (điểm tăng theo thuật toán) | 4.2 |
 | 12-ungvien-tro-ly-ai | Ứng viên | Trợ lý AI (chế độ cơ bản, trả lời từ kết quả thuật toán) | 4.2 Chatbot |
-| 13-ntd-tong-quan | Nhà tuyển dụng | Tổng quan tuyển dụng | 4.2 Phân hệ NTD |
+| 13-ntd-tong-quan | Nhà tuyển dụng | Tổng quan: việc cần làm (xin đổi lịch, chờ chấm phiếu, hồ sơ tồn), phễu, lịch sắp tới | 4.2 Phân hệ NTD |
 | 14-ntd-tin-cua-toi | Nhà tuyển dụng | Quản lý tin | 4.2 |
 | 15-ntd-ung-vien-xep-hang | Nhà tuyển dụng | Ứng viên xếp hạng kèm giải thích (ẩn danh) | 4.2 |
-| 16-ntd-chi-tiet-ho-so | Nhà tuyển dụng | Chi tiết hồ sơ ứng viên ở vòng phỏng vấn | 4.2 |
-| 17-ntd-kiem-tra-tin | Nhà tuyển dụng | Kiểm tra tin trước khi đăng: cảnh báo câu chữ phân biệt, so với tin tương tự | 4.2 |
-| 18-admin-thong-ke | Quản trị | Thống kê hệ thống | 4.2 Phân hệ quản trị |
-| 19-admin-nguoi-dung | Quản trị | Quản lý người dùng | 4.2 |
-| 20-admin-tin-tuyen-dung | Quản trị | Quản lý tin | 4.2 |
-| 21-admin-danh-muc | Quản trị | Danh mục nhóm ngành | 4.2 |
+| 16-ntd-chi-tiet-ho-so | Nhà tuyển dụng | Chi tiết hồ sơ: các bước, thao tác hợp lệ, 2 vòng phỏng vấn + phiếu đánh giá, lịch sử hồ sơ | 4.2 |
+| 17-ntd-lich-phong-van | Nhà tuyển dụng | Lịch phỏng vấn của công ty (sắp tới / chờ đánh giá / đã đánh giá) | 4.2 |
+| 18-ntd-hen-phong-van | Nhà tuyển dụng | Hộp thoại hẹn phỏng vấn (hình thức, thời lượng, người phỏng vấn, lời nhắn) | 4.2 |
+| 19-ntd-phieu-danh-gia | Nhà tuyển dụng | Phiếu đánh giá phỏng vấn 4 tiêu chí (người chấm, tách khỏi điểm thuật toán) | 4.2 |
+| 20-ntd-kiem-tra-tin | Nhà tuyển dụng | Kiểm tra tin trước khi đăng: cảnh báo câu chữ phân biệt, so với tin tương tự | 4.2 |
+| 21-admin-thong-ke | Quản trị | Thống kê hệ thống | 4.2 Phân hệ quản trị |
+| 22-admin-nguoi-dung | Quản trị | Quản lý người dùng | 4.2 |
+| 23-admin-tin-tuyen-dung | Quản trị | Quản lý tin | 4.2 |
+| 24-admin-danh-muc | Quản trị | Danh mục nhóm ngành | 4.2 |
 
 Chụp lại (cần hệ thống đang chạy + dữ liệu demo):
 
@@ -34,4 +37,4 @@ Chụp lại (cần hệ thống đang chạy + dữ liệu demo):
 cd frontend && DEMO_PASSWORD=<mật khẩu> node scripts/screenshots.mjs                   # quản trị: ADMIN_EMAIL/ADMIN_PASSWORD trong .env
 ```
 
-Ảnh 12 gửi một câu hỏi cho trợ lý nếu hội thoại đang trống; ảnh 17 thêm tạm câu "Ưu tiên nam, tuổi từ 22 đến 30." vào hộp thoại sửa tin để thấy cảnh báo rồi đóng, không lưu.
+Ảnh 12 gửi một câu hỏi cho trợ lý nếu hội thoại đang trống; ảnh 19 chọn sẵn vài sao (không lưu); ảnh 20 thêm tạm câu "Ưu tiên nam, tuổi từ 22 đến 30." vào hộp thoại sửa tin để thấy cảnh báo rồi đóng, không lưu.

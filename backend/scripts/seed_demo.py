@@ -8,7 +8,9 @@
 dùng thao tác: CV được ẩn danh + trích xuất + mã hóa, điểm do thuật toán chấm, thông báo được gửi. Không gọi chatbot/LLM.
 - 1 nhà tuyển dụng + công ty, 4 tin (CNTT, dữ liệu, kế toán, marketing) — câu chữ tin không phân biệt đối xử.
 - 7 ứng viên với CV DOCX tự sinh (người HƯ CẤU; có tên, email, SĐT, ngày sinh, địa chỉ, giới tính... để thấy phần ẩn danh).
-- Hồ sơ ở đủ các bước: mới nộp, đang xem xét, phỏng vấn (có lịch), mời nhận việc, đã tuyển (ứng viên nhận lời), từ chối.
+- Hồ sơ ở đủ các bước: mới nộp, đang xem xét, phỏng vấn (ứng viên xin đổi lịch / đã diễn ra chờ chấm phiếu / vòng 2
+  trực tuyến), mời nhận việc kèm thư mời, đã tuyển (ứng viên nhận lời), từ chối kèm lý do + thư; "Việc cần làm" có dữ liệu.
+  Phỏng vấn "đã diễn ra" được tạo bằng cách lùi mốc thời gian trong CSDL (shift) vì API không cho hẹn giờ quá khứ.
 - Ứng viên chính (ungvien@...) chưa nộp vào tin Backend để người trình bày tự ứng tuyển trực tiếp; file CV mẫu để tải lên
   trực tiếp được ghi ra --out (mặc định data/demo/).
 Tài khoản quản trị không tạo ở đây (lấy từ ADMIN_EMAIL / ADMIN_PASSWORD trong .env).
@@ -156,10 +158,26 @@ CANDIDATES = {
 for _k, _c in CANDIDATES.items():  # email hư cấu trong CV (tên miền example.com dành riêng cho ví dụ)
     _c["email"] = f"{_k}.cv@example.com"
 
-# (ứng viên, tin, bước cuối) — NTD đổi trạng thái qua API như thao tác thật; "hired" = NTD mời nhận việc, ứng viên nhận lời
-PLAN = [("uv1", "backend", "interview"), ("uv2", "backend", "reviewing"), ("uv6", "backend", "submitted"),
-        ("uv3", "backend", "submitted"), ("uv3", "data", "offered"), ("ungvien", "data", "interview"),
+# (ứng viên, tin, kịch bản) — NTD thao tác qua API như người dùng thật, theo đúng các bước được phép của quy trình:
+#   submitted / reviewing        : chỉ nộp / đã mở xem
+#   stale                        : nộp từ 5 ngày trước, chưa xem (hiện ở "Việc cần làm")
+#   interview_reschedule         : hẹn vòng 1, ứng viên xin đổi lịch (hiện ở "Việc cần làm")
+#   interview_need_score         : vòng 1 đã diễn ra, chưa có phiếu đánh giá (hiện ở "Việc cần làm")
+#   round2                       : vòng 1 đã chấm phiếu, đã hẹn vòng 2 trực tuyến, chưa xác nhận (ứng viên chính bấm khi trình bày)
+#   offered / hired              : đã phỏng vấn + chấm phiếu -> thư mời nhận việc (hired: ứng viên tự nhận lời)
+#   rejected                     : từ chối kèm lý do nội bộ + thư gửi ứng viên
+PLAN = [("uv1", "backend", "interview_reschedule"), ("uv2", "backend", "interview_need_score"), ("uv6", "backend", "stale"),
+        ("uv3", "backend", "submitted"), ("uv3", "data", "offered"), ("ungvien", "data", "round2"),
         ("uv5", "data", "rejected"), ("uv4", "ketoan", "hired"), ("uv5", "marketing", "reviewing")]
+OFFICE = "Phòng họp tầng 5, 1 Duy Tân, Cầu Giấy, Hà Nội"
+INTERVIEWER = {"backend": "Chị Lan — Trưởng nhóm Backend", "data": "Anh Quân — Trưởng phòng Dữ liệu", "ketoan": "Chị Hà — Kế toán trưởng"}
+SCORES = {("uv3", "data"): ({"expertise": 5, "problem_solving": 4, "communication": 4, "attitude": 5}, "strong_yes",
+                            "Làm bài tập Power BI nhanh, giải thích rõ cách mô hình hóa dữ liệu bán hàng."),
+          ("ungvien", "data"): ({"expertise": 4, "problem_solving": 4, "communication": 3, "attitude": 5}, "yes",
+                                "SQL tốt, cần hỏi sâu thêm về Python/pandas ở vòng 2 với trưởng nhóm."),
+          ("uv4", "ketoan"): ({"expertise": 5, "problem_solving": 4, "communication": 5, "attitude": 5}, "strong_yes",
+                              "Nắm chắc nghiệp vụ thuế, báo cáo tài chính; đi làm được ngay.")}
+OFFERS = {("uv3", "data"): 22, ("uv4", "ketoan"): 16}
 NOTES = {("uv1", "backend"): "Kinh nghiệm FastAPI + Redis đúng nhu cầu; hỏi thêm về hệ thống tải cao.",
          ("uv5", "data"): "Thiên về marketing, chưa có kinh nghiệm SQL/Power BI.",
          ("uv3", "data"): "Dashboard Power BI tốt; đã thống nhất mức lương."}
@@ -272,6 +290,31 @@ def next_weekday(days: int, hour: int, minute: int = 0) -> str:
     return datetime(d.year, d.month, d.day, hour, minute, tzinfo=VN).isoformat()
 
 
+def shift(app_id: int, days: int):
+    """Lùi toàn bộ mốc thời gian của một hồ sơ về quá khứ (ngày nộp, nhật ký, các vòng phỏng vấn) để có dữ liệu
+    "đã diễn ra" — API không cho hẹn giờ trong quá khứ. Cần truy cập CSDL như cleanup_test_data.py
+    (chạy trên máy có .env hoặc trong container backend)."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from sqlalchemy import select
+    from app.db import SessionLocal
+    from app.models import Application, ApplicationEvent
+    d = timedelta(days=days)
+    with SessionLocal() as db:
+        a = db.get(Application, app_id)
+        a.created_at -= d
+        for iv in a.interviews:
+            iv.at -= d
+            iv.created_at -= d
+        for ev in db.scalars(select(ApplicationEvent).where(ApplicationEvent.application_id == app_id)):
+            ev.created_at -= d
+            if isinstance(ev.data, dict) and ev.data.get("at"):
+                ev.data = {**ev.data, "at": (datetime.fromisoformat(ev.data["at"]) - d).isoformat()}
+        if a.interview_at:
+            a.interview_at -= d
+        db.commit()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default="http://localhost", help="địa chỉ hệ thống (nginx :80 hoặc backend :8000)")
@@ -304,17 +347,44 @@ def main():
         app = users[cand].ok("POST", "/api/applications", f"{cand} ứng tuyển {job}",
                              body={"job_id": jobs[job], "cv_id": cvs[cand]})
         aid, path = app["id"], f"/api/applications/{app['id']}"
-        if step in ("reviewing", "offered", "hired", "rejected", "interview") and app["status"] == "submitted":
+        if step not in ("submitted", "stale") and app["status"] == "submitted":
             ntd.ok("PATCH", path, "chuyển Đang xem xét", body={"status": "reviewing"})
-        if step == "interview":
-            ntd.ok("PUT", path + "/interview", "hẹn phỏng vấn",
-                   body={"at": next_weekday(3, 9, 30), "location": "Phòng họp tầng 5, 1 Duy Tân, Cầu Giấy, Hà Nội"})
-        elif step in ("offered", "hired"):
-            ntd.ok("PATCH", path, "mời nhận việc", body={"status": "offered"})
-            if step == "hired":
-                users[cand].ok("POST", path + "/offer", "nhận lời mời", body={"accept": True})
+
+        def round_(days: int, hour: int, minute: int = 0, online: bool = False, msg: str | None = None) -> int:
+            body = {"at": next_weekday(days, hour, minute), "duration_min": 45 if online else 60, "force": True,
+                    "mode": "online" if online else "onsite", "interviewer": INTERVIEWER.get(job),
+                    "location": "https://meet.google.com/abc-defg-hij" if online else OFFICE, "message": msg}
+            return ntd.ok("POST", path + "/interviews", "hẹn phỏng vấn", body=body)["id"]
+
+        if step == "stale":
+            shift(aid, 5)
+        elif step == "interview_reschedule":
+            iid = round_(3, 9, 30, msg="Mang theo laptop để làm bài tập nhỏ về FastAPI (30 phút).")
+            users[cand].ok("POST", f"/api/interviews/{iid}/respond", "xin đổi lịch",
+                           body={"response": "reschedule", "note": "Sáng hôm đó em có lịch bảo vệ khóa luận, em xin dời sang chiều cùng ngày hoặc sáng hôm sau ạ."})
+        elif step == "interview_need_score":
+            round_(1, 15)
+            shift(aid, 7)
+        elif step in ("round2", "offered", "hired"):
+            iid = round_(1, 14 if step == "round2" else 10)
+            shift(aid, 14 if step == "hired" else 7)
+            ratings, rec, comment = SCORES[(cand, job)]
+            ntd.ok("PUT", f"/api/interviews/{iid}/scorecard", "chấm phiếu phỏng vấn",
+                   body={"ratings": ratings, "recommendation": rec, "comment": comment})
+            if step == "round2":
+                round_(2, 14, online=True, msg="Vòng 2 trao đổi chuyên môn với trưởng nhóm (Python, pandas) qua Google Meet.")
+            else:
+                ntd.ok("PUT", path + "/offer-letter", "gửi thư mời nhận việc", body={
+                    "salary": OFFERS[(cand, job)], "start_date": (date.today() + timedelta(days=21)).isoformat(),
+                    "deadline": (date.today() + timedelta(days=5)).isoformat(),
+                    "message": f"Chúc mừng bạn! {COMPANY[0]} trân trọng mời bạn đảm nhận vị trí {JOBS[job]['title']}. "
+                               "Bạn vui lòng phản hồi trên hệ thống trước hạn."})
+                if step == "hired":
+                    users[cand].ok("POST", path + "/offer", "nhận lời mời", body={"accept": True})
         elif step == "rejected":
-            ntd.ok("PATCH", path, "từ chối", body={"status": "rejected"})
+            ntd.ok("PATCH", path, "từ chối", body={"status": "rejected", "reason": "skills", "message":
+                   f"Cảm ơn bạn đã quan tâm đến vị trí {JOBS[job]['title']}. Sau khi xem xét, chúng tôi nhận thấy hồ sơ "
+                   "chưa phù hợp với yêu cầu hiện tại (SQL, Power BI). Chúc bạn sớm tìm được công việc phù hợp."})
         if (cand, job) in NOTES:
             ntd.ok("PATCH", path, "ghi chú", body={"note": NOTES[(cand, job)]})
         print(f"  {cand} -> {job}: {step} (điểm {app['score']:.0%})" if app.get("score") is not None else f"  {cand} -> {job}: {step}")
@@ -327,7 +397,8 @@ def main():
     live = write_live_cv(Path(a.out))
     print(f"\nXong sau {time.time() - t0:.0f} giây. Tài khoản demo (mật khẩu chung: {pw}):")
     print(f"  Nhà tuyển dụng : {RECRUITER[0]}@{DOMAIN}")
-    print(f"  Ứng viên chính : ungvien@{DOMAIN}   (chưa nộp tin \"{JOBS['backend']['title']}\" — để ứng tuyển trực tiếp)")
+    print(f"  Ứng viên chính : ungvien@{DOMAIN}   (chưa nộp tin \"{JOBS['backend']['title']}\" — để ứng tuyển trực tiếp;"
+          " có lịch phỏng vấn vòng 2 chờ xác nhận)")
     print(f"  Ứng viên khác  : {', '.join(k + '@' + DOMAIN for k in CANDIDATES if k != 'ungvien')}")
     print("  Quản trị       : ADMIN_EMAIL / ADMIN_PASSWORD trong .env")
     print(f"  CV mẫu để tải lên khi trình bày: {live}")

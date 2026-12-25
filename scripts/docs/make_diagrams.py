@@ -20,6 +20,7 @@ BOUNDARY = f"rounded=1;arcSize=2;whiteSpace=wrap;html=1;fillColor=none;strokeCol
 ASSOC = f"endArrow=none;html=1;strokeColor={SLATE};"
 DEP = f"endArrow=open;endSize=10;dashed=1;html=1;strokeColor={SLATE};fontSize=11;labelBackgroundColor=#FFFFFF;"
 NOTE = "shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#FEF9C3;strokeColor=#CA8A04;align=left;spacingLeft=8;spacingRight=8;fontSize=11;"
+TXT = "text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=11;"
 BOX = f"rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#EEF2FF;strokeColor={INDIGO};{FONT}"
 
 
@@ -291,11 +292,14 @@ def sequences():
         ("msg", "ntd", "api", "GET /api/applications/job/{id}"),
         ("msg", "api", "db", "hồ sơ của tin, sắp theo điểm"),
         ("ret", "api", "ntd", "danh sách xếp hạng, ẩn danh, kèm giải thích"),
-        ("msg", "ntd", "api", "PATCH /api/applications/{id} {status: interview}"),
-        ("msg", "api", "db", "cập nhật trạng thái"),
-        ("msg", "api", "rt", "báo \"application_status\""),
-        ("ret", "rt", "uv", "thông báo được mời phỏng vấn"),
+        ("msg", "ntd", "api", "POST /api/applications/{id}/interviews {giờ, hình thức, địa điểm}"),
+        ("self", "api", "kiểm tra bước hợp lệ, giờ tương lai, trùng lịch công ty"),
+        ("msg", "api", "db", "lưu vòng phỏng vấn, trạng thái \"Phỏng vấn\", nhật ký"),
+        ("msg", "api", "rt", "báo \"interview_scheduled\""),
+        ("ret", "rt", "uv", "thông báo lịch hẹn (+ tệp .ics)"),
         ("ret", "api", "ntd", "hiện họ tên, email, SĐT"),
+        ("msg", "uv", "api", "POST /api/interviews/{id}/respond (xác nhận / xin đổi lịch)"),
+        ("msg", "api", "rt", "báo \"interview_response\" cho NTD"),
     ])
     sequence("07_tuan_tu_chatbot", "Biểu đồ tuần tự — Hỏi đáp trợ lý AI", [
         ("uv", "Ứng viên", True), ("fe", "Giao diện<br>(trợ lý AI)", False), ("api", "API chat", False),
@@ -319,76 +323,102 @@ def sequences():
 
 # ---------------------------------------------------------------- trạng thái hồ sơ ứng tuyển
 def states():
-    d = Diagram("Biểu đồ trạng thái — Hồ sơ ứng tuyển", 1500, 560)
+    """Đúng bảng FLOW trong backend/app/services/pipeline.py (chỉ các bước chuyển hợp lệ)."""
+    d = Diagram("Biểu đồ trạng thái — Hồ sơ ứng tuyển", 1500, 650)
     st = f"rounded=1;arcSize=30;whiteSpace=wrap;html=1;fillColor=#EEF2FF;strokeColor={INDIGO};fontStyle=1;{FONT}"
     tr = f"html=1;endArrow=block;endFill=1;strokeColor={INK};fontSize=11;verticalAlign=bottom;labelBackgroundColor=#FFFFFF;"
-    start = d.v("", 20, 125, 26, 26, "ellipse;html=1;fillColor=#1E1B4B;strokeColor=#1E1B4B;")
+    orth = tr + "edgeStyle=orthogonalEdgeStyle;rounded=1;"
+    start = d.v("", 20, 205, 26, 26, "ellipse;html=1;fillColor=#1E1B4B;strokeColor=#1E1B4B;")
     xs = [120 + i * 270 for i in range(5)]
-    ids = [d.v(n, x, 110, 130, 56, st) for n, x in zip(["Đã nộp", "Đang xem xét", "Phỏng vấn", "Đã mời<br>nhận việc", "Đã tuyển"], xs)]
-    end = d.v("", 1440, 124, 28, 28, "ellipse;shape=endState;html=1;fillColor=#1E1B4B;strokeColor=#1E1B4B;")
+    ids = [d.v(n, x, 190, 130, 56, st) for n, x in zip(["Đã nộp", "Đang xem xét", "Phỏng vấn<br>(vòng 1, 2, …)", "Đã mời<br>nhận việc", "Đã tuyển"], xs)]
+    end = d.v("", 1440, 204, 28, 28, "ellipse;shape=endState;html=1;fillColor=#1E1B4B;strokeColor=#1E1B4B;")
     d.e(start, ids[0], "nộp hồ sơ", tr)
-    for i, lb in enumerate(["NTD xem xét, hoặc tự động<br>khi điểm ≥ ngưỡng của tin", "NTD mời phỏng vấn<br>(lộ họ tên, email, SĐT)",
-                            "NTD mời nhận việc", "ứng viên nhận lời"]):
+    for i, lb in enumerate(["NTD xem xét, hoặc tự động<br>khi điểm ≥ ngưỡng của tin", "NTD hẹn phỏng vấn<br>(lộ họ tên, email, SĐT)",
+                            "NTD gửi thư mời<br>(lương, ngày bắt đầu, hạn)", "ứng viên nhận lời<br>(hoặc NTD xác nhận)"]):
         d.e(ids[i], ids[i + 1], lb, tr)
     d.e(ids[4], end, "", tr)
-    rej = d.v("Từ chối", xs[2], 330, 130, 56, st.replace("#EEF2FF", "#FEF2F2").replace(INDIGO, "#DC2626"))
+    # bước tắt phía trên: nộp -> phỏng vấn, xem xét -> mời nhận việc (không qua phỏng vấn)
+    d.e(ids[0], ids[2], "", orth + "exitX=0.7;exitY=0;entryX=0.3;entryY=0;", pts=((211, 140), (699, 140)))
+    d.v("hẹn phỏng vấn ngay", 230, 118, 140, 20, TXT)
+    d.e(ids[1], ids[3], "gửi thư mời không qua phỏng vấn", orth + "exitX=0.7;exitY=0;entryX=0.3;entryY=0;", pts=((481, 90), (969, 90)))
+    d.e(ids[2], ids[2], "vòng tiếp / đổi lịch", orth + "exitX=0.75;exitY=0;entryX=0.95;entryY=0;", pts=((757, 165), (783, 165)))
+    rej = d.v("Từ chối", xs[2], 430, 130, 56, st.replace("#EEF2FF", "#FEF2F2").replace(INDIGO, "#DC2626"))
     rl = tr.replace("verticalAlign=bottom;", "")
-    for i, (ex, lb) in enumerate([(0.12, "NTD từ chối<br>(ở bất kỳ bước nào)"), (0.35, ""), (0.6, ""), (0.88, "ứng viên từ chối<br>lời mời nhận việc")]):
-        d.e(ids[i], rej, lb, rl + f"exitX=0.5;exitY=1;entryX={ex};entryY=0;")
-    d.e(rej, end, "", tr + "edgeStyle=orthogonalEdgeStyle;rounded=1;exitX=1;exitY=0.5;entryX=0.5;entryY=1;")
-    d.v("• NTD đổi được trạng thái bất kỳ (kể cả hàng loạt); hệ thống <b>không bao giờ tự từ chối hay tự tuyển</b>.<br>"
-        "• Ứng viên rút hồ sơ được ở mọi trạng thái trừ \"Đã tuyển\" (hồ sơ bị xóa, NTD được báo).<br>"
-        "• Mỗi lần đổi trạng thái: ứng viên nhận thông báo thời gian thực (Socket.IO).", 20, 450, 760, 70, NOTE)
+    for i, ex in enumerate([0.12, 0.35, 0.6, 0.88]):
+        d.e(ids[i], rej, "", rl + f"exitX=0.5;exitY=1;entryX={ex};entryY=0;")
+    d.v("NTD từ chối (kèm lý do nội bộ, thư cho ứng viên)<br>ở mọi bước trước khi tuyển; ở bước mời nhận việc:<br>"
+        "ứng viên từ chối lời mời hoặc NTD rút lời mời", 805, 436, 330, 50, TXT + "align=left;")
+    d.e(rej, ids[1], "mở lại hồ sơ", orth + "exitX=0;exitY=0.75;entryX=0.3;entryY=1;", pts=((429, 472),))
+    d.e(rej, end, "", orth + "exitX=0.5;exitY=1;entryX=0.5;entryY=1;", pts=((725, 510), (1454, 510)))
+    d.v("• Chỉ các bước chuyển trên hình là hợp lệ (API trả 409 nếu sai); NTD thao tác qua nút \"bước tiếp theo\", không chọn trạng thái tùy ý.<br>"
+        "• Hệ thống <b>không bao giờ tự từ chối hay tự tuyển</b>: tự động chỉ chuyển sang \"Đang xem xét\", nhắc lịch, báo lời mời quá hạn.<br>"
+        "• Trong \"Phỏng vấn\": NTD hẹn nhiều vòng, đổi / hủy lịch, chấm phiếu đánh giá; ứng viên xác nhận hoặc xin đổi lịch.<br>"
+        "• Ứng viên rút hồ sơ được ở mọi trạng thái trừ \"Đã tuyển\". Mỗi bước ghi vào nhật ký hồ sơ (application_events) và báo qua Socket.IO.",
+        20, 540, 900, 90, NOTE)
     d.save("08_trang_thai_ho_so")
 
 
 # ---------------------------------------------------------------- ERD
 def erd():
-    """Bảng "applications" ở giữa (jobs bên trái, cvs bên phải, users bên dưới) để đường quan hệ ngắn, không cắt bảng."""
-    d = Diagram("Lược đồ cơ sở dữ liệu", 1240, 700)
+    """Bảng "applications" ở giữa: interviews + application_events phía trên, jobs bên trái, cvs bên phải, users bên dưới."""
+    d = Diagram("Lược đồ cơ sở dữ liệu", 1260, 1060)
     head = ("swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;"
             "resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#4F46E5;fontColor=#FFFFFF;"
             "strokeColor=#4F46E5;swimlaneFillColor=#FFFFFF;fontSize=12;")
     row = "text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;"
     tables = {
-        "categories": (40, 40, 230, ["<b>PK</b> slug", "name"]),
-        "companies": (40, 420, 230, ["<b>PK</b> id", "name", "description", "created_at"]),
-        "jobs": (330, 40, 250, ["<b>PK</b> id", "<i>FK</i> company_id", "<i>FK</i> created_by", "title", "<i>FK</i> category",
-                                "description, requirements", "skills (json)", "edu_min, exp_months", "location",
-                                "salary_min, salary_max", "is_open", "deadline", "auto_review_min", "source, source_id",
-                                "embedding vector(384)", "created_at"]),
-        "saved_jobs": (330, 540, 230, ["<b>PK</b> id", "<i>FK</i> user_id", "<i>FK</i> job_id", "created_at"]),
-        "applications": (650, 40, 250, ["<b>PK</b> id", "<i>FK</i> job_id", "<i>FK</i> cv_id", "<i>FK</i> candidate_id", "status",
-                                        "score", "score_breakdown (json)", "note", "interview_at, interview_location",
-                                        "interview_reminded_at", "offer_response", "created_at", "unique(job_id, candidate_id)"]),
-        "users": (650, 420, 250, ["<b>PK</b> id", "email (unique)", "password_hash", "full_name", "role", "is_active",
+        "interviews": (650, 40, 250, ["<b>PK</b> id", "<i>FK</i> application_id", "round", "at, duration_min", "mode, location",
+                                      "interviewer, message", "status", "candidate_response, response_note", "scorecard (json)",
+                                      "created_at"]),
+        "application_events": (970, 40, 250, ["<b>PK</b> id", "<i>FK</i> application_id", "actor", "type", "data (json)",
+                                              "public", "created_at"]),
+        "categories": (40, 340, 230, ["<b>PK</b> slug", "name"]),
+        "companies": (40, 720, 230, ["<b>PK</b> id", "name", "description", "created_at"]),
+        "jobs": (330, 340, 250, ["<b>PK</b> id", "<i>FK</i> company_id", "<i>FK</i> created_by", "title", "<i>FK</i> category",
+                                 "description, requirements", "skills (json)", "edu_min, exp_months", "location",
+                                 "salary_min, salary_max", "is_open", "deadline", "auto_review_min", "source, source_id",
+                                 "embedding vector(384)", "created_at"]),
+        "saved_jobs": (330, 860, 230, ["<b>PK</b> id", "<i>FK</i> user_id", "<i>FK</i> job_id", "created_at"]),
+        "applications": (650, 340, 250, ["<b>PK</b> id", "<i>FK</i> job_id", "<i>FK</i> cv_id", "<i>FK</i> candidate_id", "status",
+                                         "score", "score_breakdown (json)", "note", "interview_at, interview_location",
+                                         "interview_reminded_at", "offer_salary, offer_start", "offer_deadline, offer_message",
+                                         "offered_at, offer_expired_at", "offer_response", "reject_reason", "created_at",
+                                         "unique(job_id, candidate_id)"]),
+        "users": (650, 760, 250, ["<b>PK</b> id", "email (unique)", "password_hash", "full_name", "role", "is_active",
                                   "<i>FK</i> company_id", "phone", "job_alerts", "consent_at", "created_at"]),
-        "cvs": (970, 40, 250, ["<b>PK</b> id", "<i>FK</i> owner_id", "filename, file_path", "text_anonymized", "parsed (json)",
-                               "parse_method, parse_status", "category_suggestions (json)", "embedding vector(384)", "created_at"]),
-        "chat_messages": (970, 300, 230, ["<b>PK</b> id", "<i>FK</i> user_id", "<i>FK</i> cv_id", "role", "source", "content", "created_at"]),
-        "notifications": (970, 520, 230, ["<b>PK</b> id", "<i>FK</i> user_id", "type", "data (json)", "read", "created_at"]),
+        "cvs": (970, 340, 250, ["<b>PK</b> id", "<i>FK</i> owner_id", "filename, file_path", "text_anonymized", "parsed (json)",
+                                "parse_method, parse_status", "category_suggestions (json)", "embedding vector(384)", "created_at"]),
+        "chat_messages": (970, 600, 230, ["<b>PK</b> id", "<i>FK</i> user_id", "<i>FK</i> cv_id", "role", "source", "content", "created_at"]),
+        "notifications": (970, 820, 230, ["<b>PK</b> id", "<i>FK</i> user_id", "type", "data (json)", "read", "created_at"]),
     }
-    ids = {}
+    ids, geo = {}, {}
     for name, (x, y, w, cols) in tables.items():
-        t = d.v(name, x, y, w, 28 + 20 * len(cols), head)
+        h = 28 + 20 * len(cols)
+        t = d.v(name, x, y, w, h, head)
         for i, c in enumerate(cols):
             d.v(c, 0, 28 + 20 * i, w, 20, row, parent=t)
-        ids[name] = t
+        ids[name], geo[name] = t, (x, y, w, h)
+
+    def ry(name, y):  # tọa độ y tuyệt đối -> tỷ lệ theo chiều cao bảng (để đường nối thẳng hàng)
+        return round((y - geo[name][1]) / geo[name][3], 3)
+
     rel = ("edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=ERmany;startArrow=ERmandOne;endFill=0;startFill=0;"
            "strokeColor=#475569;")
     for a, b, ex, ey, nx, ny, pts in [
-        ("categories", "jobs", 1, 0.5, 0, 0.098, ()),
-        ("companies", "jobs", 1, 0.3, 0, 0.9, ((300, 452), (300, 353))),
-        ("companies", "users", 1, 0.7, 0, 0.306, ()),
+        ("categories", "jobs", 1, 0.5, 0, ry("jobs", 374), ()),
+        ("companies", "jobs", 1, 0.3, 0, ry("jobs", 653), ((300, 752), (300, 653))),
+        ("companies", "users", 1, 0.7, 0, ry("users", 796), ()),
         ("jobs", "saved_jobs", 0.4, 1, 0.43, 0, ()),
-        ("users", "saved_jobs", 0, 0.85, 1, 0.84, ()),
-        ("jobs", "applications", 1, 0.2, 0, 0.243, ()),
+        ("users", "saved_jobs", 0, ry("users", 920), 1, ry("saved_jobs", 920), ()),
+        ("jobs", "applications", 1, ry("jobs", 410), 0, ry("applications", 410), ()),
         ("users", "applications", 0.5, 0, 0.5, 1, ()),
-        ("cvs", "applications", 0, 0.3, 1, 0.215, ()),
-        ("users", "cvs", 0.9, 0, 0, 0.77, ((875, 380), (935, 380), (935, 200))),
-        ("users", "chat_messages", 1, 0.15, 0, 0.93, ()),
-        ("users", "notifications", 1, 0.75, 0, 0.58, ()),
+        ("cvs", "applications", 0, ry("cvs", 402), 1, ry("applications", 402), ()),
+        ("users", "cvs", 0.9, 0, 0, ry("cvs", 500), ((875, 735), (935, 735), (935, 500))),
+        ("users", "chat_messages", 1, ry("users", 790), 0, ry("chat_messages", 740), ()),
+        ("users", "notifications", 1, ry("users", 900), 0, ry("notifications", 900), ()),
         ("cvs", "chat_messages", 0.5, 1, 0.54, 0, ()),
+        ("applications", "interviews", 0.5, 0, 0.5, 1, ()),
+        ("applications", "application_events", 1, ry("applications", 360), 0, ry("application_events", 124), ((935, 360), (935, 124))),
     ]:
         d.e(ids[a], ids[b], "", rel + f"exitX={ex};exitY={ey};entryX={nx};entryY={ny};", pts=pts)
     d.save("09_erd")

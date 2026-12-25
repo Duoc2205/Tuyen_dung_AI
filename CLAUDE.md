@@ -77,7 +77,7 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build  #
 .venv/Scripts/python.exe -X utf8 scripts/docs/make_diagrams.py         # sơ đồ draw.io chương 3 -> docs/diagrams/*.drawio
 cd frontend && node scripts/render-diagrams.mjs                       # xuất PNG -> docs/diagrams/png/
 .venv/Scripts/python.exe -X utf8 scripts/eval/make_tables.py          # bảng số liệu chương 4 từ reports/*.json -> reports/tables.md (chạy lại sau mỗi thực nghiệm)
-cd frontend && DEMO_PASSWORD=<mật khẩu seed_demo> node scripts/screenshots.mjs   # 21 ảnh giao diện từ dữ liệu demo -> docs/screenshots/ (che tài khoản ngoài demo)
+cd frontend && DEMO_PASSWORD=<mật khẩu seed_demo> node scripts/screenshots.mjs   # 24 ảnh giao diện từ dữ liệu demo -> docs/screenshots/ (che tài khoản ngoài demo)
 ```
 Máy dev: Windows, GPU RTX 3050 4GB nhưng driver cũ → torch đang chạy CPU. Lệnh dài (mã hóa embedding) chạy nền.
 

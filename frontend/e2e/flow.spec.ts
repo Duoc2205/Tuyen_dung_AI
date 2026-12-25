@@ -111,18 +111,22 @@ test("luồng tuyển dụng đầy đủ", async ({ page }) => {
     await page.getByRole("link", { name: "Chi tiết" }).first().click()
     await expect(page.getByText("Vì sao có điểm này?")).toBeVisible()
     await expect(page.getByText("Nội dung CV (đã ẩn danh)")).toBeVisible()
-    await page.getByRole("button", { name: "Hẹn phỏng vấn" }).click()     // hẹn lịch -> chuyển sang "Phỏng vấn"
+    await expect(page.getByRole("button", { name: "Xác nhận đã nhận việc" })).toHaveCount(0)  // chỉ hiện bước hợp lệ
+    await page.getByRole("button", { name: "Mời phỏng vấn" }).first().click()  // hẹn lịch -> chuyển sang "Phỏng vấn"
     const t = new Date(Date.now() + 2 * 86400_000)
     const local = new Date(t.getTime() - t.getTimezoneOffset() * 60000).toISOString().slice(0, 11) + "09:30"
-    await page.getByLabel("Thời gian").fill(local)
-    await page.getByLabel("Địa điểm hoặc link họp trực tuyến").fill("Phòng họp E2E tầng 3")
-    await page.getByRole("button", { name: "Gửi lịch hẹn" }).click()
+    const dlg = page.getByRole("dialog")
+    await dlg.getByLabel("Thời gian").fill(local)
+    await dlg.getByLabel("Địa chỉ").fill("Phòng họp E2E tầng 3")
+    await dlg.getByLabel(/Người phỏng vấn/).fill("Trưởng nhóm E2E")
+    await dlg.getByRole("button", { name: "Gửi lịch hẹn" }).click()
     await expect(page.getByText(`uv_${run}@example.com`)).toBeVisible()
-    await expect(page.getByText("Phòng họp E2E tầng 3")).toBeVisible()
+    await expect(page.getByText("Phòng họp E2E tầng 3").first()).toBeVisible()
+    await expect(page.getByText(/Hẹn phỏng vấn vòng 1/)).toBeVisible()        // lịch sử hồ sơ
     await logout(page)
   })
 
-  await test.step("ứng viên thấy lịch phỏng vấn", async () => {
+  await test.step("ứng viên thấy lịch phỏng vấn và xác nhận tham gia", async () => {
     await page.goto("/login")
     await page.getByLabel("Email").fill(`uv_${run}@example.com`)
     await page.getByLabel("Mật khẩu").fill("Passw0rd!")
@@ -130,6 +134,9 @@ test("luồng tuyển dụng đầy đủ", async ({ page }) => {
     await expect(page.getByText(/Lịch phỏng vấn .*Phòng họp E2E tầng 3/)).toBeVisible()
     await page.getByRole("link", { name: "Việc đã ứng tuyển" }).click()
     await expect(page.getByText("Phòng họp E2E tầng 3", { exact: true })).toBeVisible()
+    await expect(page.getByText("Người phỏng vấn: Trưởng nhóm E2E")).toBeVisible()
+    await page.getByRole("button", { name: "Xác nhận tham gia" }).click()
+    await expect(page.getByText("Đã xác nhận", { exact: true })).toBeVisible()
   })
 })
 

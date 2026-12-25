@@ -8,8 +8,8 @@ Tài liệu mô tả thiết kế **đúng như mã nguồn hiện tại**; khi 
 
 | Nhóm | Chức năng | API chính |
 |---|---|---|
-| Ứng viên | Đăng ký/đăng nhập; tải CV (PDF, DOCX, ảnh scan ≤ 10 MB); xem thông tin trích xuất kèm trích dẫn; gợi ý việc làm và nhóm ngành; thử thêm kỹ năng (điểm thay đổi thế nào, kỹ năng nên bổ sung); lưu tin; ứng tuyển, rút hồ sơ; theo dõi trạng thái, lịch phỏng vấn; nhận lời / từ chối lời mời nhận việc; hỏi đáp chatbot; SĐT liên hệ tùy chọn; tải về / xóa dữ liệu của mình | `/api/cvs`, `/api/match/jobs`, `/api/match/what-if`, `/api/match/skill-gains`, `/api/applications`, `POST /api/applications/{id}/offer`, `/api/chat/{cv_id}`, `/api/auth/me/data` |
-| Nhà tuyển dụng | Đăng/sửa/đóng tin (hạn nộp, ngưỡng sàng lọc sơ bộ tùy chọn); kiểm tra tin trước khi đăng; xem ứng viên đã xếp hạng kèm giải thích (danh sách / Kanban); so sánh 2–3 ứng viên; cập nhật trạng thái từng hồ sơ hoặc hàng loạt, ghi chú, hẹn phỏng vấn; xuất CSV | `/api/jobs`, `POST /api/jobs/check`, `/api/applications/job/{id}`, `PATCH /api/applications/{id}`, `POST /api/applications/bulk-status`, `/api/applications/job/{id}/export` |
+| Ứng viên | Đăng ký/đăng nhập; tải CV (PDF, DOCX, ảnh scan ≤ 10 MB); xem thông tin trích xuất kèm trích dẫn; gợi ý việc làm và nhóm ngành; thử thêm kỹ năng (điểm thay đổi thế nào, kỹ năng nên bổ sung); lưu tin; ứng tuyển, rút hồ sơ; theo dõi tiến trình + lịch sử hồ sơ; xác nhận / xin đổi lịch phỏng vấn, tải .ics; xem thư mời (lương, ngày bắt đầu, hạn) và nhận lời / từ chối; hỏi đáp chatbot; SĐT liên hệ tùy chọn; tải về / xóa dữ liệu của mình | `/api/cvs`, `/api/match/jobs`, `/api/match/what-if`, `/api/match/skill-gains`, `/api/applications`, `POST /api/applications/{id}/offer`, `POST /api/interviews/{id}/respond`, `GET /api/interviews/{id}/ics`, `GET /api/applications/{id}/timeline`, `/api/chat/{cv_id}`, `/api/auth/me/data` |
+| Nhà tuyển dụng | Đăng/sửa/đóng tin (hạn nộp, ngưỡng sàng lọc sơ bộ tùy chọn); kiểm tra tin trước khi đăng; xem ứng viên đã xếp hạng kèm giải thích (danh sách / Kanban); so sánh 2–3 ứng viên; quy trình có hướng dẫn (chỉ bước chuyển hợp lệ): phỏng vấn nhiều vòng (hình thức, thời lượng, người phỏng vấn, cảnh báo trùng lịch), phiếu đánh giá phỏng vấn, thư mời nhận việc có hạn, từ chối kèm lý do + thư, mở lại; lịch phỏng vấn công ty; việc cần làm; lịch sử hồ sơ; xem xét / từ chối hàng loạt; ghi chú; xuất CSV | `/api/jobs`, `POST /api/jobs/check`, `/api/applications/job/{id}`, `PATCH /api/applications/{id}`, `POST /api/applications/bulk-status`, `POST /api/applications/{id}/interviews`, `PATCH/DELETE /api/interviews/{id}`, `PUT /api/interviews/{id}/scorecard`, `GET /api/interviews/calendar`, `PUT /api/applications/{id}/offer-letter`, `/api/applications/job/{id}/export` |
 | Quản trị viên | Quản lý người dùng (khóa/mở), tin tuyển dụng (ẩn tin vi phạm), danh mục nhóm ngành, thống kê | `/api/admin/*` |
 | Khách (không đăng nhập) | Trang chủ, tìm việc, xem tin + việc tương tự, thị trường việc làm (lương theo kinh nghiệm/nhóm ngành, kỹ năng tuyển nhiều) | `/api/jobs`, `/api/jobs/overview`, `/api/jobs/market` |
 
@@ -53,13 +53,15 @@ erDiagram
   users { int id PK; string email UK; string password_hash; string role; bool is_active; int company_id FK; string phone; bool job_alerts; datetime consent_at }
   jobs { int id PK; string title; string category FK; json skills; string edu_min; int exp_months; text requirements; vector embedding; bool is_open; date deadline; float auto_review_min }
   cvs { int id PK; int owner_id FK; text text_anonymized; json parsed; string parse_method; string parse_status; json category_suggestions; vector embedding }
-  applications { int id PK; int job_id FK; int cv_id FK; int candidate_id FK; string status; float score; json score_breakdown; text note; datetime interview_at; datetime interview_reminded_at; string offer_response }
+  applications { int id PK; int job_id FK; int cv_id FK; int candidate_id FK; string status; float score; json score_breakdown; text note; datetime interview_at; datetime interview_reminded_at; float offer_salary; date offer_start; date offer_deadline; text offer_message; string offer_response; string reject_reason }
+  interviews { int id PK; int application_id FK; int round; datetime at; int duration_min; string mode; string location; string interviewer; text message; string status; string candidate_response; json scorecard }
+  application_events { int id PK; int application_id FK; string actor; string type; json data; bool public; datetime created_at }
   notifications { int id PK; int user_id FK; string type; json data; bool read }
   chat_messages { int id PK; int user_id FK; int cv_id FK; string role; text content }
 ```
 
 - `vector(384)` (pgvector) lưu embedding CV và tin; truy vấn láng giềng gần nhất bằng khoảng cách cosine.
-- `applications` có ràng buộc duy nhất (job_id, candidate_id). Trạng thái: submitted → reviewing → interview → offered → hired, hoặc rejected ở bất kỳ bước nào.
+- `applications` có ràng buộc duy nhất (job_id, candidate_id). Trạng thái: submitted → reviewing → interview → offered → hired, hoặc rejected ở bất kỳ bước nào trước hired; chỉ các bước chuyển trong `services/pipeline.py` (`FLOW`) hợp lệ — sai thì 409 (vào "interview" phải hẹn lịch, vào "offered" phải gửi thư mời; rejected → reviewing là mở lại). Mỗi hồ sơ có nhiều vòng `interviews` (phiếu đánh giá của người phỏng vấn nằm trong vòng, ứng viên không thấy) và nhật ký `application_events` (`public = false` là nội bộ: lý do từ chối, phiếu đánh giá).
   Từ "offered", ứng viên tự trả lời: nhận lời -> hired (`offer_response = accepted`), từ chối -> rejected (`declined`); NTD được báo.
 - Ẩn danh khi sàng lọc: NTD chỉ thấy họ tên, email, SĐT (nếu ứng viên tự thêm) khi hồ sơ ở interview / offered / hired.
 - File CV gốc lưu trên đĩa với tên ngẫu nhiên (uuid); CSDL chỉ lưu `text_anonymized`.
@@ -151,7 +153,10 @@ còn thiếu gì; lấy 50 tin gần nhất theo vector để gợi ý kỹ năn
 **Tự động hóa quy trình** (`services/automation.py`, chạy nền 5 phút/lần; không bao giờ tự từ chối hay tự tuyển):
 - sàng lọc sơ bộ: tin có `auto_review_min` thì hồ sơ mới đạt ngưỡng chuyển "Đang xem xét", báo ứng viên;
 - nhắc lịch phỏng vấn trước 24 giờ cho cả ứng viên và NTD (`interview_reminded_at` chống nhắc lặp; đổi lịch thì nhắc lại);
-- đóng tin quá hạn nộp (`deadline`), báo NTD; API chặn nộp hồ sơ vào tin quá hạn.
+- đóng tin quá hạn nộp (`deadline`), báo NTD; API chặn nộp hồ sơ vào tin quá hạn;
+- lời mời nhận việc quá hạn trả lời: báo cả ứng viên và NTD (`offer_expired_at` chống báo lặp), **không** tự đổi trạng thái — NTD gia hạn hoặc kết thúc.
+
+**Quy trình tuyển dụng có hướng dẫn** (`services/pipeline.py`, `routers/interviews.py`, `components/pipeline.tsx`): NTD không chọn trạng thái tùy ý mà bấm "bước tiếp theo" theo trạng thái hiện tại (`FLOW`); bước cần thông tin thì mở hộp thoại tương ứng — hẹn phỏng vấn (kiểm tra giờ tương lai, trùng lịch ±thời lượng với buổi khác của công ty, có thể vẫn hẹn), gửi thư mời (lương, ngày bắt đầu, hạn ≥ hôm nay; không gửi khi còn vòng chưa diễn ra), từ chối (lý do nội bộ + thư mẫu gửi ứng viên, tùy chọn). Phiếu đánh giá phỏng vấn (4 tiêu chí 1–5 + đề xuất) chỉ chấm được sau giờ phỏng vấn, là đánh giá của người — không trộn vào điểm phù hợp do thuật toán tính. "Việc cần làm" xếp ưu tiên: ứng viên xin đổi lịch > lời mời quá hạn > chờ chấm phiếu > lời mời sắp hết hạn > hồ sơ chờ quá 3 ngày.
 
 **Phương pháp so sánh** (chương 4.3, `scripts/eval/eval_matching.py`, `reports/matching.json`):
 - lọc từ khóa;
@@ -172,8 +177,8 @@ còn thiếu gì; lấy 50 tin gần nhất theo vector để gợi ý kỹ năn
 | Phân hệ | Trang | Tệp |
 |---|---|---|
 | Chung | Trang chủ (tìm nhanh, nhóm ngành, bức tranh thị trường, câu hỏi thường gặp), đăng nhập, đăng ký (chọn vai trò), tìm việc có bộ lọc, chi tiết tin + việc tương tự, thị trường việc làm, chính sách dữ liệu, hồ sơ cá nhân | `pages/home.tsx`, `pages/Auth.tsx`, `pages/candidate.tsx`, `pages/market.tsx`, `pages/privacy.tsx`, `pages/profile.tsx` |
-| Ứng viên | Tổng quan; CV của tôi (tải lên, trạng thái phân tích thời gian thực, kỹ năng + trích dẫn, nhóm ngành, gợi ý việc làm, ứng tuyển); Việc đã lưu; Việc đã ứng tuyển (tiến trình, lịch phỏng vấn, nhận/từ chối lời mời); Thử thêm kỹ năng; Trợ lý AI (trang riêng + nút nổi) | `pages/candidate.tsx`, `pages/skills.tsx`, `pages/chat.tsx`, `components/ChatWidget.tsx` |
-| Nhà tuyển dụng | Tổng quan (xu hướng hồ sơ, lịch phỏng vấn); Tin tuyển dụng (đăng/sửa/đóng, kiểm tra tin); Ứng viên của tin (danh sách hoặc Kanban, chọn nhanh, chuyển trạng thái hàng loạt, so sánh 2–3 người, xuất CSV); Hồ sơ chi tiết (CV ẩn danh, thứ hạng, giải thích điểm, ghi chú, hẹn phỏng vấn) | `pages/recruiter.tsx`, `components/JobCheck.tsx` |
+| Ứng viên | Tổng quan; CV của tôi (tải lên, trạng thái phân tích thời gian thực, kỹ năng + trích dẫn, nhóm ngành, gợi ý việc làm, ứng tuyển); Việc đã lưu; Việc đã ứng tuyển (tiến trình, lịch phỏng vấn: xác nhận / xin đổi lịch / .ics, thư mời nhận việc, thư từ chối, lịch sử hồ sơ); Thử thêm kỹ năng; Trợ lý AI (trang riêng + nút nổi) | `pages/candidate.tsx`, `pages/skills.tsx`, `pages/chat.tsx`, `components/ChatWidget.tsx` |
+| Nhà tuyển dụng | Tổng quan (việc cần làm, xu hướng hồ sơ, phễu, lịch phỏng vấn); Tin tuyển dụng (đăng/sửa/đóng, kiểm tra tin); Ứng viên của tin (danh sách hoặc Kanban, nút bước tiếp theo, xem xét / từ chối kèm thư hàng loạt, so sánh 2–3 người, xuất CSV); Hồ sơ chi tiết (thanh các bước, CV ẩn danh, giải thích điểm, các vòng phỏng vấn + phiếu đánh giá, thư mời nhận việc, lịch sử hồ sơ, ghi chú); Lịch phỏng vấn | `pages/recruiter.tsx`, `components/pipeline.tsx`, `components/JobCheck.tsx` |
 | Quản trị | Thống kê (Recharts), người dùng, tin tuyển dụng, nhóm ngành | `pages/admin.tsx` |
 
 Bộ nhận diện (`frontend/src/index.css`): thanh bên và biểu ngữ màu "mực" (chàm thẫm, quầng sáng, lưới mờ), màu chủ đạo chàm,

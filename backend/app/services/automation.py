@@ -3,7 +3,8 @@
 Nguyên tắc đề cương: hệ thống chỉ hỗ trợ, KHÔNG tự quyết định tuyển hay loại. Vì vậy chỉ tự động:
   - sàng lọc sơ bộ (tùy chọn theo tin): hồ sơ "Đã nộp" đạt điểm >= auto_review_min -> "Đang xem xét" (không bao giờ tự từ chối);
   - nhắc lịch phỏng vấn trước 24 giờ cho ứng viên và nhà tuyển dụng;
-  - đóng tin khi quá hạn nộp hồ sơ và báo cho nhà tuyển dụng.
+  - đóng tin khi quá hạn nộp hồ sơ và báo cho nhà tuyển dụng;
+  - lời mời nhận việc quá hạn trả lời: báo cho cả hai bên (trạng thái giữ nguyên — NTD quyết định gia hạn hay kết thúc).
 Mỗi hàm nghiệp vụ trả danh sách sự kiện (user_id, loại, dữ liệu) để gửi thông báo sau khi commit.
 """
 import asyncio
@@ -13,7 +14,7 @@ from datetime import date, datetime, timedelta, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..models import Application, AppStatus, Job
+from ..models import Application, ApplicationEvent, AppStatus, Job
 
 log = logging.getLogger(__name__)
 VN = timezone(timedelta(hours=7))  # hạn nộp tính theo ngày giờ Việt Nam
@@ -33,6 +34,8 @@ def auto_review(db: Session, job: Job) -> list[tuple]:
     out = []
     for a in apps:
         a.status = AppStatus.reviewing
+        db.add(ApplicationEvent(application_id=a.id, actor="system", type="status",
+                                data={"from": "submitted", "to": "reviewing", "auto": True, "threshold": job.auto_review_min}))
         out.append((a.candidate_id, "application_status",
                     {"application_id": a.id, "job_id": job.id, "job_title": job.title, "status": "reviewing", "auto": True}))
     return out
@@ -63,11 +66,27 @@ def due_reminders(db: Session, now: datetime) -> list[tuple]:
     return out
 
 
+def expired_offers(db: Session, now: datetime) -> list[tuple]:
+    today = now.astimezone(VN).date()
+    out = []
+    for a in db.scalars(select(Application).where(Application.status == AppStatus.offered, Application.offer_deadline.is_not(None),
+                                                  Application.offer_deadline < today, Application.offer_expired_at.is_(None))).all():
+        a.offer_expired_at = now
+        db.add(ApplicationEvent(application_id=a.id, actor="system", type="offer_expired",
+                                data={"deadline": a.offer_deadline.isoformat()}))
+        data = {"application_id": a.id, "job_id": a.job_id, "job_title": a.job.title, "deadline": a.offer_deadline.isoformat()}
+        out.append((a.candidate_id, "offer_expired", data))
+        if a.job.created_by:
+            out.append((a.job.created_by, "offer_expired", {**data, "for": "recruiter"}))
+    return out
+
+
 def run_once(db: Session, now: datetime | None = None) -> list[tuple]:
     """Một lượt tự động hóa (đã commit). Đóng tin quá hạn trước để không sàng lọc cho tin đã đóng."""
     now = now or datetime.now(timezone.utc)
     events = close_expired(db, now.astimezone(VN).date())
     events += due_reminders(db, now)
+    events += expired_offers(db, now)
     for job in db.scalars(select(Job).where(Job.is_open.is_(True), Job.auto_review_min.is_not(None))).all():
         events += auto_review(db, job)
     db.commit()

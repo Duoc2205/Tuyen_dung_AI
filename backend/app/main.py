@@ -13,7 +13,7 @@ from .config import settings
 from .db import SessionLocal, init_db
 from .models import Category, Role, User
 from .realtime import sio
-from .routers import admin, applications, auth, chat, cvs, jobs, match, notifications
+from .routers import admin, applications, auth, chat, cvs, interviews, jobs, match, notifications
 from .security import hash_password
 
 CATEGORIES = [  # 16 nhóm ngành VietJobs
@@ -72,7 +72,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="Hệ thống tuyển dụng thông minh", version="0.1.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=True,
                    allow_methods=["*"], allow_headers=["*"])
-for r in (auth, jobs, cvs, applications, admin, match, chat, notifications):
+for r in (auth, jobs, cvs, applications, interviews, admin, match, chat, notifications):
     app.include_router(r.router)
 
 

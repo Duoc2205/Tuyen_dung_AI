@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
-  ArrowLeft, ArrowRight, Bookmark, Bot, BriefcaseBusiness, CalendarClock, CalendarDays, Check, Circle, CircleCheck, CircleX, Clock, FileImage, FileText, FileUp,
-  FolderOpen, GraduationCap, Layers, Lightbulb, ListChecks, LoaderCircle, MapPin, ScanSearch, Search, Send, ShieldCheck, SlidersHorizontal,
-  PartyPopper, Sparkles, Target, Trash2, TrendingUp, Undo2, Wallet, X, type LucideIcon,
+  ArrowLeft, ArrowRight, Bookmark, Bot, BriefcaseBusiness, CalendarClock, CalendarDays, Check, ChevronDown, Circle, CircleCheck, CircleX, Clock, Download,
+  FileImage, FileText, FileUp, FolderOpen, GraduationCap, History, Layers, Lightbulb, ListChecks, LoaderCircle, MapPin, ScanSearch, Search, Send, ShieldCheck,
+  SlidersHorizontal, PartyPopper, Sparkles, Target, Trash2, TrendingUp, Undo2, UserRound, Wallet, X, type LucideIcon,
 } from "lucide-react"
 import { useEffect, useRef, useState, type DragEvent } from "react"
 import { openChat } from "@/components/ChatWidget"
@@ -19,9 +19,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { api, type Application, type CV, type Job, type JobMatch, type JobQuery, type ParsedCV, type ScoreBreakdown } from "@/lib/api"
+import { ResponseBadge, TimelineList, Where } from "@/components/pipeline"
+import { Textarea } from "@/components/ui/textarea"
+import { api, type Application, type CV, type Interview, type Job, type JobMatch, type JobQuery, type ParsedCV, type ScoreBreakdown } from "@/lib/api"
 import { useAuth } from "@/lib/auth"
-import { EDU_LABEL, PARSE_LABEL, STATUS_LABEL, STATUS_STYLE, categoryName, fmtDateTime, months, pct, salary as salaryText, timeAgo, titleCase } from "@/lib/labels"
+import {
+  EDU_LABEL, MODE_LABEL, PARSE_LABEL, STATUS_LABEL, STATUS_STYLE, categoryName, daysLeft, fmtDate, fmtDateTime, months, pct, salary as salaryText, timeAgo, titleCase,
+} from "@/lib/labels"
 import { cn } from "@/lib/utils"
 
 const latestDoneCV = (cvs?: CV[]) => cvs?.find((c) => c.parse_status === "done")
@@ -971,32 +975,8 @@ export function ApplicationsPage() {
                       )}
                     </div>
                   </div>
-                  <StatusStepper status={a.status} />
-                  {a.status === "offered" && (
-                    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
-                      <span className="flex min-w-0 flex-1 items-center gap-1.5 font-medium"><PartyPopper className="size-4 shrink-0" />
-                        Bạn nhận được lời mời nhận việc. Hãy trả lời để nhà tuyển dụng biết.</span>
-                      <ConfirmButton title="Nhận lời mời nhận việc?" confirmLabel="Nhận lời" busy={answer.isPending}
-                        description={<>Hồ sơ “{a.job_title}” sẽ chuyển sang “Đã tuyển” và nhà tuyển dụng được báo ngay.</>}
-                        onConfirm={() => answer.mutate({ id: a.id, accept: true })}
-                        trigger={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700"><CircleCheck />Nhận lời</Button>} />
-                      <ConfirmButton title="Từ chối lời mời nhận việc?" confirmLabel="Từ chối lời mời" busy={answer.isPending}
-                        description={<>Hồ sơ “{a.job_title}” sẽ kết thúc; nhà tuyển dụng thấy bạn đã từ chối lời mời.</>}
-                        onConfirm={() => answer.mutate({ id: a.id, accept: false })}
-                        trigger={<Button size="sm" variant="outline"><CircleX />Từ chối</Button>} />
-                    </div>
-                  )}
-                  {a.offer_response === "declined" && <p className="text-sm text-muted-foreground">Bạn đã từ chối lời mời nhận việc này.</p>}
-                  {a.interview_at && a.status === "interview" && (
-                    <div className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-lg border border-violet-200 bg-violet-50 p-3 text-sm text-violet-900">
-                      <span className="flex items-center gap-1.5 font-medium"><CalendarClock className="size-4" />{fmtDateTime(a.interview_at)}</span>
-                      <span className="flex min-w-0 items-start gap-1.5 break-all"><MapPin className="mt-0.5 size-4 shrink-0" />
-                        {/^https?:\/\//.test(a.interview_location ?? "")
-                          ? <a href={a.interview_location!} target="_blank" rel="noreferrer" className="text-primary hover:underline">{a.interview_location}</a>
-                          : a.interview_location}
-                      </span>
-                    </div>
-                  )}
+                  <StatusStepper status={a.status} appId={a.id} />
+                  <ApplicationExtras a={a} answer={(accept) => answer.mutate({ id: a.id, accept })} answering={answer.isPending} />
                 </CardContent>
               </Card>
             ))}
@@ -1007,10 +987,110 @@ export function ApplicationsPage() {
   )
 }
 
+// Chi tiết theo từng hồ sơ: lịch phỏng vấn (xác nhận / xin đổi), lời mời nhận việc, thư của NTD, lịch sử
+function ApplicationExtras({ a, answer, answering }: { a: Application; answer: (accept: boolean) => void; answering: boolean }) {
+  const qc = useQueryClient()
+  const [open, setOpen] = useState(false)
+  const [ask, setAsk] = useState<Interview | null>(null)
+  const [note, setNote] = useState("")
+  const tl = useQuery({ queryKey: ["timeline", a.id], queryFn: () => api.timeline(a.id), enabled: a.status !== "submitted" || open })
+  const respond = useMutation({
+    mutationFn: ({ iv, r }: { iv: Interview; r: "confirmed" | "reschedule" }) => api.respondInterview(iv.id, r, r === "reschedule" ? note : undefined),
+    onSuccess: (_, v) => {
+      toast.success(v.r === "confirmed" ? "Đã xác nhận tham gia · nhà tuyển dụng đã được báo" : "Đã gửi đề nghị đổi lịch · chờ nhà tuyển dụng hẹn lại")
+      setAsk(null); setNote("")
+      qc.invalidateQueries({ queryKey: ["timeline", a.id] })
+    },
+    onError: (e) => toast.error(e.message),
+  })
+  const now = Date.now()
+  const iv = tl.data?.interviews.filter((x) => x.status === "scheduled" && new Date(x.at).getTime() > now).at(-1)
+  const rejectMsg = a.status === "rejected" ? tl.data?.events.filter((e) => e.type === "rejected").at(-1)?.data.message as string | undefined : undefined
+  const left = daysLeft(a.offer_deadline)
+  const expired = a.status === "offered" && left != null && left < 0
+  return (
+    <>
+      {iv && (
+        <div className="grid gap-3 rounded-lg border border-violet-200 bg-violet-50/70 p-4 text-sm text-violet-950">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="flex items-center gap-1.5 font-semibold"><CalendarClock className="size-4" />Phỏng vấn vòng {iv.round}</span>
+            <Badge variant="outline" className="border-violet-300 bg-white">{MODE_LABEL[iv.mode]}</Badge>
+            <ResponseBadge r={iv.candidate_response} />
+          </div>
+          <div className="grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
+            <span className="flex items-center gap-1.5"><Clock className="size-3.5" />{fmtDateTime(iv.at)} · {iv.duration_min} phút</span>
+            <Where iv={iv} />
+            {iv.interviewer && <span className="flex items-center gap-1.5"><UserRound className="size-3.5" />Người phỏng vấn: {iv.interviewer}</span>}
+          </div>
+          {iv.message && <p className="whitespace-pre-line rounded-md bg-white/80 p-3 text-violet-900">{iv.message}</p>}
+          {iv.candidate_response === "reschedule" && iv.response_note && <p className="text-xs">Bạn đã xin đổi lịch: “{iv.response_note}”</p>}
+          <div className="flex flex-wrap gap-2">
+            {iv.candidate_response !== "confirmed" && (
+              <Button size="sm" disabled={respond.isPending} onClick={() => respond.mutate({ iv, r: "confirmed" })}><CircleCheck />Xác nhận tham gia</Button>)}
+            {iv.candidate_response !== "reschedule" && <Button size="sm" variant="outline" className="bg-white" onClick={() => setAsk(iv)}><CalendarDays />Xin đổi lịch</Button>}
+            <Button size="sm" variant="ghost" onClick={() => api.downloadIcs(iv.id).catch((e) => toast.error(e.message))}><Download />Thêm vào lịch (.ics)</Button>
+          </div>
+        </div>
+      )}
+      {a.status === "offered" && (
+        <div className={cn("grid gap-3 rounded-lg border p-4 text-sm", expired ? "border-slate-200 bg-slate-50 text-slate-700" : "border-emerald-200 bg-emerald-50 text-emerald-950")}>
+          <span className="flex items-center gap-1.5 font-semibold"><PartyPopper className="size-4" />
+            {expired ? "Lời mời nhận việc đã hết hạn trả lời" : "Bạn nhận được lời mời nhận việc"}</span>
+          <div className="grid gap-x-6 gap-y-1 sm:grid-cols-3">
+            {a.offer_salary != null && <span className="flex items-center gap-1.5"><Wallet className="size-3.5" />Lương: <b>{a.offer_salary.toLocaleString("vi-VN")} triệu/tháng</b></span>}
+            {a.offer_start && <span className="flex items-center gap-1.5"><CalendarDays className="size-3.5" />Bắt đầu: <b>{fmtDate(a.offer_start)}</b></span>}
+            {a.offer_deadline && <span className="flex items-center gap-1.5"><Clock className="size-3.5" />Trả lời trước: <b>{fmtDate(a.offer_deadline)}</b>
+              {!expired && left != null && <span className="text-xs">({left === 0 ? "hôm nay" : `còn ${left} ngày`})</span>}</span>}
+          </div>
+          {a.offer_message && <p className="whitespace-pre-line rounded-md bg-white/80 p-3">{a.offer_message}</p>}
+          {expired ? <p className="text-xs">Liên hệ nhà tuyển dụng nếu bạn vẫn quan tâm — họ có thể gửi lại lời mời với hạn mới.</p> : (
+            <div className="flex flex-wrap gap-2">
+              <ConfirmButton title="Nhận lời mời nhận việc?" confirmLabel="Nhận lời" busy={answering}
+                description={<>Hồ sơ “{a.job_title}” sẽ chuyển sang “Đã tuyển” và nhà tuyển dụng được báo ngay.</>}
+                onConfirm={() => answer(true)}
+                trigger={<Button size="sm" className="bg-emerald-600 hover:bg-emerald-700"><CircleCheck />Nhận lời</Button>} />
+              <ConfirmButton title="Từ chối lời mời nhận việc?" confirmLabel="Từ chối lời mời" busy={answering}
+                description={<>Hồ sơ “{a.job_title}” sẽ kết thúc; nhà tuyển dụng thấy bạn đã từ chối lời mời.</>}
+                onConfirm={() => answer(false)}
+                trigger={<Button size="sm" variant="outline" className="bg-white"><CircleX />Từ chối</Button>} />
+            </div>
+          )}
+        </div>
+      )}
+      {a.offer_response === "declined" && <p className="text-sm text-muted-foreground">Bạn đã từ chối lời mời nhận việc này.</p>}
+      {rejectMsg && <p className="whitespace-pre-line rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">{rejectMsg}</p>}
+      <div>
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
+          className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-primary">
+          <History className="size-3.5" />{open ? "Ẩn lịch sử hồ sơ" : "Xem lịch sử hồ sơ"}<ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} />
+        </button>
+        {open && <div className="mt-3 pl-1.5">{tl.isLoading ? <Loading /> : <TimelineList events={tl.data?.events ?? []} view="candidate" />}</div>}
+      </div>
+      <Dialog open={!!ask} onOpenChange={(o) => !o && setAsk(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Xin đổi lịch phỏng vấn</DialogTitle></DialogHeader>
+          <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); if (ask) respond.mutate({ iv: ask, r: "reschedule" }) }}>
+            <p className="text-sm text-muted-foreground">Cho nhà tuyển dụng biết lý do và khung giờ bạn có thể tham gia; họ sẽ hẹn lại trên hệ thống.</p>
+            <Textarea required minLength={5} rows={4} value={note} onChange={(e) => setNote(e.target.value)}
+              placeholder="VD: Em bận thi cuối kỳ sáng thứ Ba, có thể tham gia chiều thứ Tư hoặc cả ngày thứ Năm ạ." />
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setAsk(null)}>Hủy</Button>
+              <Button type="submit" disabled={respond.isPending || note.trim().length < 5}>Gửi đề nghị</Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </>
+  )
+}
+
 // Các bước của một hồ sơ; bị từ chối thì dừng ở bước đã đạt và hiện nhãn đỏ
-function StatusStepper({ status }: { status: string }) {
+function StatusStepper({ status, appId }: { status: string; appId?: number }) {
   const rejected = status === "rejected"
-  const cur = rejected ? -1 : PIPELINE.indexOf(status as (typeof PIPELINE)[number])
+  // bị từ chối: lấy bước đã đạt trước đó từ nhật ký hồ sơ (cùng khóa truy vấn với phần lịch sử nên không gọi thêm)
+  const tl = useQuery({ queryKey: ["timeline", appId], queryFn: () => api.timeline(appId!), enabled: rejected && !!appId })
+  const from = tl.data?.events.filter((e) => e.type === "rejected").at(-1)?.data.from as string | undefined
+  const cur = PIPELINE.indexOf((rejected ? from : status) as (typeof PIPELINE)[number])
   return (
     <div className="grid gap-2">
       <ol className="flex items-center">
@@ -1021,8 +1101,8 @@ function StatusStepper({ status }: { status: string }) {
               <div className="grid justify-items-center gap-1">
                 <span className={cn("grid size-7 place-items-center rounded-full border-2 text-xs font-semibold",
                   reached ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/25 bg-background text-muted-foreground",
-                  i === cur && "ring-4 ring-primary/15")}>
-                  {reached && i < cur ? <Check className="size-3.5" /> : i + 1}
+                  i === cur && (rejected ? "border-rose-500 bg-rose-500 ring-4 ring-rose-500/15" : "ring-4 ring-primary/15"))}>
+                  {rejected && i === cur ? <X className="size-3.5" /> : reached && i < cur ? <Check className="size-3.5" /> : i + 1}
                 </span>
                 <span className={cn("hidden whitespace-nowrap text-[11px] sm:block", reached ? "font-medium" : "text-muted-foreground")}>{STATUS_LABEL[s]}</span>
               </div>

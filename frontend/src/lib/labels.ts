@@ -73,6 +73,59 @@ export const fmtDateTime = (iso: string) =>
 
 export const pct = (x: number | null | undefined) => `${Math.round((x ?? 0) * 100)}%`
 
+// ---- quy trình tuyển dụng (khớp backend/app/services/pipeline.py) ----
+// bước kế tiếp hợp lệ; "interview" phải hẹn lịch, "offered" phải gửi lời mời, "hired" do ứng viên nhận lời / NTD xác nhận
+export const FLOW: Record<string, string[]> = {
+  submitted: ["reviewing", "interview", "rejected"], reviewing: ["interview", "offered", "rejected"],
+  interview: ["offered", "rejected"], offered: ["hired", "rejected"], rejected: ["reviewing"], hired: [],
+}
+export const REJECT_LABEL: Record<string, string> = {
+  skills: "Kỹ năng chưa đáp ứng", experience: "Kinh nghiệm chưa phù hợp", interview: "Kết quả phỏng vấn",
+  filled: "Vị trí đã tuyển đủ", no_show: "Không tham gia phỏng vấn", other: "Lý do khác",
+}
+export const MODE_LABEL: Record<string, string> = { onsite: "Trực tiếp", online: "Trực tuyến", phone: "Điện thoại" }
+export const CRITERIA: { key: "expertise" | "problem_solving" | "communication" | "attitude"; label: string; hint: string }[] = [
+  { key: "expertise", label: "Chuyên môn", hint: "Kiến thức, kỹ năng nghề theo yêu cầu vị trí" },
+  { key: "problem_solving", label: "Giải quyết vấn đề", hint: "Tư duy, cách tiếp cận tình huống/bài tập" },
+  { key: "communication", label: "Giao tiếp", hint: "Trình bày rõ ràng, lắng nghe" },
+  { key: "attitude", label: "Thái độ, phù hợp", hint: "Tinh thần làm việc, phù hợp văn hóa nhóm" },
+]
+export const REC_LABEL: Record<string, string> = { strong_yes: "Rất nên tuyển", yes: "Nên tuyển", maybe: "Cân nhắc", no: "Chưa phù hợp" }
+export const REC_STYLE: Record<string, string> = {
+  strong_yes: "bg-emerald-600 text-white", yes: "bg-emerald-50 text-emerald-700", maybe: "bg-amber-50 text-amber-700", no: "bg-rose-50 text-rose-700",
+}
+export const fmtDate = (iso: string) => new Date(iso.length === 10 ? iso + "T00:00:00" : iso).toLocaleDateString("vi-VN")
+export const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })
+// số ngày còn lại đến hết ngày isoDate: 0 = hôm nay, âm = đã quá hạn
+export const daysLeft = (isoDate: string | null | undefined) =>
+  isoDate ? Math.floor((new Date(isoDate + "T23:59:59").getTime() - Date.now()) / 86400000) : null
+
+// một dòng nhật ký hồ sơ; view = ai đang xem (ứng viên không thấy lý do nội bộ — backend đã lọc)
+export function eventText(e: { type: string; actor: string; data: Record<string, unknown> }, view: "recruiter" | "candidate") {
+  const d = e.data
+  const at = d.at ? fmtDateTime(String(d.at)) : ""
+  switch (e.type) {
+    case "applied": return view === "candidate" ? "Bạn đã nộp hồ sơ" : `Ứng viên nộp hồ sơ${d.score != null ? ` · phù hợp ${pct(Number(d.score))}` : ""}`
+    case "status":
+      return d.auto ? `Sàng lọc sơ bộ tự động: điểm phù hợp đạt ngưỡng ${pct(Number(d.threshold))} → “Đang xem xét”`
+        : `Chuyển sang “${STATUS_LABEL[String(d.to)] ?? d.to}”`
+    case "interview_scheduled": return `Hẹn phỏng vấn vòng ${d.round}: ${at} · ${MODE_LABEL[String(d.mode)] ?? ""}`
+    case "interview_rescheduled": return `Đổi lịch phỏng vấn vòng ${d.round}: ${at}`
+    case "interview_cancelled": return `Hủy lịch phỏng vấn vòng ${d.round}`
+    case "interview_response":
+      return `${view === "candidate" ? "Bạn" : "Ứng viên"} ${d.response === "confirmed" ? "xác nhận tham gia" : "xin đổi lịch"} vòng ${d.round}${d.note ? `: “${d.note}”` : ""}`
+    case "scorecard": return `Đánh giá vòng ${d.round}: ${REC_LABEL[String(d.recommendation)] ?? ""} · ${Number(d.avg).toFixed(1)}/5`
+    case "offer_sent": return `${d.updated ? "Cập nhật" : "Gửi"} lời mời nhận việc · hạn trả lời ${fmtDate(String(d.deadline))}`
+    case "offer_expired": return `Lời mời quá hạn trả lời (${fmtDate(String(d.deadline))})`
+    case "offer_answered": return `${view === "candidate" ? "Bạn" : "Ứng viên"} ${d.accepted ? "nhận lời mời nhận việc" : "từ chối lời mời nhận việc"}`
+    case "hired": return "Nhà tuyển dụng xác nhận đã nhận việc"
+    case "rejected":
+      return (d.offer_withdrawn ? "Rút lời mời nhận việc" : "Từ chối hồ sơ") + (view === "recruiter" && d.reason ? ` · ${REJECT_LABEL[String(d.reason)] ?? d.reason}` : "")
+    case "reopened": return "Mở lại hồ sơ"
+    default: return e.type
+  }
+}
+
 // tên thành phần điểm (tdai.scoring)
 export const PART_LABEL: Record<string, string> = {
   skills: "Kỹ năng", semantic: "Tương đồng ngữ nghĩa", education: "Học vấn", experience: "Kinh nghiệm",
@@ -84,15 +137,20 @@ export function notificationText(n: { type: string; data: Record<string, unknown
   if (n.type === "new_application") return `Ứng viên mới ứng tuyển “${d.job_title ?? "tin tuyển dụng"}” (phù hợp ${Math.round(Number(d.score ?? 0) * 100)}%)`
   if (n.type === "application_withdrawn") return `Một ứng viên đã rút hồ sơ khỏi “${d.job_title ?? "tin tuyển dụng"}”`
   if (n.type === "interview_scheduled")
-    return `${d.rescheduled ? "Lịch phỏng vấn đã đổi" : "Bạn được mời phỏng vấn"} “${d.job_title ?? ""}”: ${fmtDateTime(String(d.at))} · ${d.location ?? ""}`
+    return `${d.rescheduled ? "Lịch phỏng vấn đã đổi" : "Bạn được mời phỏng vấn"}${d.round && Number(d.round) > 1 ? ` vòng ${d.round}` : ""} “${d.job_title ?? ""}”: ${fmtDateTime(String(d.at))} · ${d.location ?? ""}`
   if (n.type === "job_match") return `Việc làm mới phù hợp với CV của bạn (${Math.round(Number(d.score ?? 0) * 100)}%): “${d.job_title ?? ""}”`
   if (n.type === "interview_cancelled") return `Lịch phỏng vấn “${d.job_title ?? ""}” đã bị hủy`
   if (n.type === "application_status")
-    return `Hồ sơ “${d.job_title ?? ""}” chuyển sang: ${STATUS_LABEL[String(d.status)] ?? d.status}${d.auto ? " (sàng lọc sơ bộ tự động theo điểm phù hợp)" : ""}`
+    return `Hồ sơ “${d.job_title ?? ""}” chuyển sang: ${STATUS_LABEL[String(d.status)] ?? d.status}${d.auto ? " (sàng lọc sơ bộ tự động theo điểm phù hợp)" : ""}${d.message ? " · có thư từ nhà tuyển dụng" : ""}`
   if (n.type === "offer_response") return `Ứng viên ${d.accepted ? "đã NHẬN" : "đã TỪ CHỐI"} lời mời nhận việc “${d.job_title ?? ""}”`
   if (n.type === "interview_reminder")
     return `Nhắc lịch: ${d.for === "recruiter" ? "phỏng vấn ứng viên cho" : "bạn có buổi phỏng vấn"} “${d.job_title ?? ""}” lúc ${fmtDateTime(String(d.at))} · ${d.location ?? ""}`
   if (n.type === "job_closed") return `Tin “${d.job_title ?? ""}” đã tự đóng vì hết hạn nộp hồ sơ`
+  if (n.type === "interview_response")
+    return `Ứng viên ${d.response === "confirmed" ? "xác nhận tham gia" : "XIN ĐỔI LỊCH"} phỏng vấn vòng ${d.round} “${d.job_title ?? ""}”${d.note ? `: ${d.note}` : ""}`
+  if (n.type === "offer_sent") return `Bạn nhận được lời mời nhận việc “${d.job_title ?? ""}” · trả lời trước ${fmtDate(String(d.deadline))}`
+  if (n.type === "offer_expired")
+    return d.for === "recruiter" ? `Lời mời nhận việc “${d.job_title ?? ""}” đã quá hạn, ứng viên chưa trả lời` : `Lời mời nhận việc “${d.job_title ?? ""}” đã quá hạn trả lời`
   return n.type
 }
 
