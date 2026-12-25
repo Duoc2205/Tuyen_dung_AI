@@ -86,7 +86,7 @@ Lấy từ `reports/` (chi tiết và nguồn nhãn ở `docs/plan.md`; nhãn so
 | Gợi ý nhóm ngành đúng không? | CV tổng hợp: Top-1 78,1%, Top-3 95,7%; LiveCareer (tiếng Anh, khác miền): Top-3 66,1% | `industry.json` |
 | Ẩn danh có làm thay đổi kết quả? | Kiểm định CV đối chứng: sau ẩn danh, đổi giới tính/tuổi/quê/hôn nhân không đổi điểm (Δ = 0) | `fairness.json` |
 | Chatbot có bịa? | 8.000 câu trả lời trên 40 CV: 0 khẳng định không có căn cứ; nhận dạng ý định 77,9% (test) | `chatbot.json` |
-| Chịu tải thế nào? | 50 người dùng đồng thời, 3.140 yêu cầu, 0 lỗi, trung vị 29 ms | `load/` |
+| Chịu tải thế nào? | 50 người dùng đồng thời (khách, ứng viên tải CV, NTD xử lý hồ sơ), 2.998 yêu cầu, 0 lỗi, trung vị 93 ms, p95 960 ms; CV phân tích xong trung vị 3 s khi đang chịu tải | `load/` |
 | Phân tích CV mất bao lâu? | PDF ~0,2 s, ảnh scan (OCR) ~1,8 s, chưa gồm LLM | `latency.json` |
 | Kiểm tra tin có chính xác? | 143/150 cảnh báo đúng (95,3%) — nhãn do AI chấm | `jd_check.json` |
 

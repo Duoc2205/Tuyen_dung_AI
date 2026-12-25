@@ -37,22 +37,27 @@ def recommend_jobs(db: Session, cv: CV, k=20, n=100, category: str | None = None
     return out[:k]
 
 
-def candidates_for_job(db: Session, job: Job, min_score: float, limit: int, n=300):
-    """Ứng viên phù hợp với một tin mới (chiều ngược của gợi ý việc làm): truy hồi CV gần tin nhất bằng pgvector,
-    chấm lại bằng score_cv_job, mỗi ứng viên lấy CV điểm cao nhất. Chỉ ứng viên bật báo việc và còn hoạt động."""
+def nearest_cvs(db: Session, job: Job, n=300) -> list[tuple[int, dict, float]]:
+    """CV gần tin nhất (pgvector) của ứng viên bật báo việc và còn hoạt động: [(owner_id, parsed, sim)] — dữ liệu thuần,
+    dùng được sau khi đóng phiên CSDL."""
     from ..models import ParseStatus, Role, User
     if job.embedding is None:
         return []
     dist = CV.embedding.cosine_distance(job.embedding)
-    rows = db.execute(select(CV, (1 - dist).label("sim")).join(User, User.id == CV.owner_id)
+    rows = db.execute(select(CV.owner_id, CV.parsed, (1 - dist).label("sim")).join(User, User.id == CV.owner_id)
                       .where(CV.embedding.is_not(None), CV.parse_status == ParseStatus.done, User.role == Role.candidate,
                              User.is_active.is_(True), User.job_alerts.is_(True))
                       .order_by(dist).limit(n)).all()
+    return [(r.owner_id, r.parsed or {}, float(r.sim)) for r in rows]
+
+
+def rank_candidates(job: Job, rows: list[tuple[int, dict, float]], min_score: float, limit: int) -> list[tuple[int, float]]:
+    """Chấm lại bằng score_cv_job, mỗi ứng viên lấy CV điểm cao nhất (chỉ tính toán, không truy vấn CSDL)."""
     best: dict[int, float] = {}
-    for cv, sim in rows:
-        total = score_cv_job(cv.parsed or {}, job, semantic=float(sim))["total"]
-        if total >= min_score and total > best.get(cv.owner_id, -1):
-            best[cv.owner_id] = total
+    for owner, parsed, sim in rows:
+        total = score_cv_job(parsed, job, semantic=sim)["total"]
+        if total >= min_score and total > best.get(owner, -1):
+            best[owner] = total
     return sorted(best.items(), key=lambda x: -x[1])[:limit]
 
 

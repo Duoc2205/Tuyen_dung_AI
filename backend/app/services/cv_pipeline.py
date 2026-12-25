@@ -41,47 +41,59 @@ def extract(anon: str) -> tuple[dict, str]:
 
 
 def _process(cv_id: int, owner_name: str) -> tuple[int, dict]:
-    db = SessionLocal()
-    try:
+    """Ba bước: (1) đánh dấu đang xử lý, (2) đọc file + ẩn danh + trích xuất + embedding — phần nặng, chạy KHÔNG giữ kết
+    nối CSDL (nhiều CV cùng lúc không làm cạn pool kết nối của các yêu cầu khác), (3) ghi kết quả, nhóm ngành, chấm lại."""
+    with SessionLocal() as db:
         cv = db.get(CV, cv_id)
         if cv is None:                      # CV đã bị chủ sở hữu xóa trước khi kịp xử lý
             return None, {}
         cv.parse_status = ParseStatus.processing
+        path = cv.file_path
         db.commit()
-        try:
-            text, method = read_cv(cv.file_path)
-            if not text.strip():
-                raise ValueError("Không đọc được nội dung CV (file rỗng hoặc ảnh quá mờ)")
-            # che cả họ tên chủ tài khoản — bản ẩn danh là bản duy nhất đưa vào xử lý/LLM
-            anon, _ = anonymize_cv(text, [owner_name] if owner_name else [])
-            parsed, parse_method = extract(anon)
-            parsed.pop("experience_ranges", None)
+
+    error = vec = None
+    try:
+        text, method = read_cv(path)
+        if not text.strip():
+            raise ValueError("Không đọc được nội dung CV (file rỗng hoặc ảnh quá mờ)")
+        # che cả họ tên chủ tài khoản — bản ẩn danh là bản duy nhất đưa vào xử lý/LLM
+        anon, _ = anonymize_cv(text, [owner_name] if owner_name else [])
+        parsed, parse_method = extract(anon)
+        parsed.pop("experience_ranges", None)
+        try:  # embedding: lỗi ở đây không làm hỏng kết quả trích xuất
+            from .embedding import embed_cv
+            vec = embed_cv(parsed, anon[:300])
+        except Exception:
+            log.exception("Không tính được embedding cho CV %s", cv_id)
+    except Exception as e:  # lỗi của một CV không được làm sập worker
+        log.exception("Xử lý CV %s lỗi", cv_id)
+        error = str(e)[:500]
+
+    with SessionLocal() as db:
+        cv = db.get(CV, cv_id)
+        if cv is None:                      # bị xóa trong lúc đang phân tích
+            return None, {}
+        if error:
+            cv.parse_status, cv.parse_error = ParseStatus.failed, error
+        else:
             cv.text_anonymized = anon
             cv.parsed = {**parsed, "read_method": method}
             cv.parse_method = parse_method
-            # embedding + nhóm ngành: lỗi ở đây không làm hỏng kết quả trích xuất
-            try:
-                from .embedding import embed_cv
-                from .recommend import suggest_categories
-                cv.embedding = embed_cv(parsed, anon[:300])
-                cv.category_suggestions = suggest_categories(db, cv.embedding)
-            except Exception:
-                log.exception("Không tính được embedding/nhóm ngành cho CV %s", cv_id)
-            cv.parse_status = ParseStatus.done
-            cv.parse_error = None
+            if vec is not None:
+                cv.embedding = vec
+                try:
+                    from .recommend import suggest_categories
+                    cv.category_suggestions = suggest_categories(db, vec)
+                except Exception:
+                    log.exception("Không gợi ý được nhóm ngành cho CV %s", cv_id)
+            cv.parse_status, cv.parse_error = ParseStatus.done, None
             try:  # phân tích lại CV -> cập nhật điểm các hồ sơ đã nộp bằng CV này
                 from .scoring import rescore
                 rescore(db, cv_id=cv.id)
             except Exception:
                 log.exception("Không chấm lại được hồ sơ của CV %s", cv_id)
-        except Exception as e:  # lỗi của một CV không được làm sập worker
-            log.exception("Xử lý CV %s lỗi", cv_id)
-            cv.parse_status = ParseStatus.failed
-            cv.parse_error = str(e)[:500]
         db.commit()
         return cv.owner_id, {"cv_id": cv.id, "status": cv.parse_status.value, "error": cv.parse_error}
-    finally:
-        db.close()
 
 
 async def process_cv(cv_id: int, owner_name: str):

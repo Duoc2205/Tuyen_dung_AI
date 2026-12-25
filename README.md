@@ -1,20 +1,42 @@
-# tuyen-dung-ai — Hệ thống tuyển dụng ứng dụng AI cho thị trường Việt Nam
+# tuyen-dung-ai — Hệ thống tuyển dụng thông minh ứng dụng AI phân tích hồ sơ ứng viên
 
-Đồ án tốt nghiệp: trích xuất thông tin CV (parsing), phân loại ngành nghề CV và ghép CV–JD (matching).
+Đồ án tốt nghiệp (Trường Đại học Đại Nam). Hệ thống web có 3 phân hệ, mỗi vai trò chỉ thấy dữ liệu của mình:
+
+- **Ứng viên**: tải CV (PDF / Word / ảnh scan). Hệ thống ẩn danh CV, trích xuất kỹ năng, kinh nghiệm, học vấn (theo quy tắc;
+  bằng LLM kèm câu trích dẫn khi có khóa API), gợi ý việc làm có giải thích, gợi ý nhóm ngành (kNN) và cho thử thêm kỹ năng.
+  Ứng viên ứng tuyển, theo dõi hồ sơ (việc cần làm, lịch phỏng vấn, thư mời) và hỏi trợ lý về CV và các việc đã được gợi ý.
+- **Nhà tuyển dụng**:
+  - đăng tin, có kiểm tra câu chữ phân biệt đối xử;
+  - xem ứng viên đã xếp hạng kèm giải thích, ẩn danh tới vòng phỏng vấn;
+  - quy trình tuyển dụng có hướng dẫn: phỏng vấn nhiều vòng, phòng phỏng vấn theo các bước, phiếu đánh giá, thư mời nhận việc,
+    từ chối kèm thư;
+  - báo cáo tuyển dụng.
+- **Quản trị**: người dùng, tin tuyển dụng, nhóm ngành, thống kê.
+
+Nguyên tắc thiết kế:
+- LLM chỉ đọc CV và diễn giải. So khớp, xếp hạng là **thuật toán** trên đặc trưng đã trích xuất (BM25 + Sentence Transformers,
+  kỹ năng, kinh nghiệm, học vấn).
+- Thông tin cá nhân được che trước khi xử lý và trước khi gửi LLM (NĐ 13/2023/NĐ-CP).
+- Hệ thống chỉ **hỗ trợ**, không tự quyết định tuyển hay loại.
+
+Công nghệ: Python 3.12 (sentence-transformers `intfloat/multilingual-e5-small`, BM25, underthesea, scikit-learn), FastAPI +
+SQLAlchemy + JWT + python-socketio, PostgreSQL + pgvector, React + TypeScript + Tailwind + shadcn/ui + Recharts, Docker Compose,
+pytest / Playwright / Locust, GitHub Actions.
 
 ## Cấu trúc
 
 ```
-src/tdai/          thư viện lõi: nạp dữ liệu (data.py), thước đo (metrics.py), baseline (baseline.py)
-scripts/data/      pipeline dữ liệu: tải Kaggle, xử lý VietJobs/LiveCareer/Bitfest/DataTurks,
-                   sinh CV tiếng Việt, nạp + ẩn danh CV thật, kiểm tra (validate_processed.py)
-scripts/eval/      chấm mô hình trên các tập đánh giá -> reports/
-backend/           API FastAPI (làm sau khi có mô hình)
-frontend/          giao diện demo React + Vite (làm sau khi có mô hình)
-notebooks/         EDA, thử nghiệm
-tests/             pytest
-reports/           kết quả đánh giá (JSON, hình) dùng cho báo cáo
-docs/              design.md + diagrams/ (thiết kế, sơ đồ draw.io), data.md (thẻ dữ liệu), data_schema.md (hợp đồng schema)
+src/tdai/          thư viện AI dùng chung: đọc CV, ẩn danh, trích xuất (quy tắc / LLM + trích dẫn), embedding, BM25,
+                   chấm điểm, nhóm ngành, thước đo — backend import từ đây
+scripts/data/      pipeline dữ liệu (VietJobs, CV Kaggle, CV tổng hợp, CV thật có đồng ý) + kiểm tra
+scripts/eval/      thực nghiệm -> reports/*.json; make_tables.py -> reports/tables.md (bảng số liệu chương 4)
+backend/app/       FastAPI: routers/ (auth, jobs, cvs, applications, interviews, match, chat, admin, notifications),
+                   services/ (cv_pipeline, scoring, recommend, pipeline, report, automation, chat, llm...)
+frontend/src/      React: pages/ (candidate, recruiter, interview, reports, admin, chat...), components/, lib/api.ts
+tests/             pytest (đơn vị + API, tests/backend cần Postgres), tests/load (Locust); frontend/e2e (Playwright)
+docs/              plan.md (đối chiếu đề cương), design.md, diagrams/ (draw.io + PNG), demo.md, deploy.md, data.md,
+                   screenshots/ (ảnh giao diện từ dữ liệu demo hư cấu)
+reports/           kết quả thực nghiệm và kiểm thử (JSON, CSV, Markdown)
 data/              dữ liệu (không commit); data/private/ chứa CV thật — tuyệt đối không chia sẻ
 ```
 
@@ -45,11 +67,12 @@ docker compose exec backend python -X utf8 backend/scripts/seed_vietjobs.py --sp
 ```
 Dev không dùng Docker cho backend/frontend: `docker compose up -d db`, rồi
 `uvicorn app.main:asgi --app-dir backend --port 8000` và `cd frontend && npm run dev` (http://localhost:5173).
-Không có `ANTHROPIC_API_KEY`: CV được phân tích bằng bộ quy tắc, chatbot báo tạm thời không khả dụng.
+Không có `ANTHROPIC_API_KEY`: CV được phân tích bằng bộ quy tắc, trợ lý trả lời ở chế độ cơ bản (từ kết quả thuật toán, không gọi LLM).
 
 Kiểm thử: `pytest` (đơn vị + tích hợp API), `cd frontend && npx playwright test` (e2e),
 `locust -f tests/load/locustfile.py` (hiệu năng, cài bằng `pip install -r requirements-dev.txt`).
-Kịch bản kiểm thử chức năng 3 phân hệ (21 TC + 2 luồng chính + 3 e2e, hiện 26/26 đạt): `scripts/eval/eval_functional.py --e2e` -> [reports/functional.md](reports/functional.md).
+Kịch bản kiểm thử chức năng 3 phân hệ, gồm bảo mật và ma trận phân quyền: `scripts/eval/eval_functional.py --e2e` ->
+[reports/functional.md](reports/functional.md) (hiện 49/49 đạt).
 Kiểm thử e2e/Locust tạo tài khoản `@example.com`; trước khi demo dọn bằng `backend/scripts/cleanup_test_data.py --apply`.
 Dữ liệu demo (tài khoản hư cấu cho 3 phân hệ): `backend/scripts/seed_demo.py` — kịch bản trình bày ở `docs/demo.md`.
 Bảng số liệu chương 4: `scripts/eval/make_tables.py` -> `reports/tables.md`; ảnh giao diện: `docs/screenshots/` (`frontend/scripts/screenshots.mjs`).
@@ -113,24 +136,35 @@ Khởi động một lần (nạp mô hình, từ điển): khoảng 16 giây. P
 ## Kiểm thử tải (`reports/load/locust_stats.csv`, `tests/load/locustfile.py`)
 
 Bản Docker Compose trên máy dev (CPU, 35.440 tin trong CSDL), 50 người dùng đồng thời (tăng 5 người/giây), 2 phút:
-3 140 yêu cầu, **0 lỗi**, trung vị 29 ms, p95 350 ms, khoảng 26,4 yêu cầu/giây.
-Ba nhóm người dùng tự tạo dữ liệu: khách duyệt tin (4 phần), ứng viên tự đăng ký + tải CV DOCX rồi dùng gợi ý (2 phần),
-nhà tuyển dụng kiểm tra tin nháp (1 phần). Dọn dữ liệu sau khi đo: `backend/scripts/cleanup_test_data.py --apply`.
+2 998 yêu cầu, **0 lỗi**, trung vị 93 ms, p95 960 ms, khoảng 25,2 yêu cầu/giây.
+Ba nhóm người dùng tự tạo dữ liệu:
+- khách duyệt tin (29 người);
+- ứng viên tự đăng ký, tải CV DOCX rồi dùng gợi ý và ứng tuyển (14 người);
+- nhà tuyển dụng đăng tin, kiểm tra tin nháp, rồi xử lý hồ sơ mà nhóm ứng viên nộp vào: xếp hạng, chi tiết, lịch sử,
+  chuyển "Đang xem xét", hẹn phỏng vấn, lịch phỏng vấn, báo cáo (7 người).
 
-| API | Số yêu cầu | Trung vị (ms) | p95 (ms) | Lớn nhất (ms) |
-|---|---|---|---|---|
-| Tìm tin tuyển dụng `/api/jobs?q` | 777 | 66 | 150 | 428 |
-| Chi tiết tin `/api/jobs/{id}` | 454 | 8 | 32 | 265 |
-| Việc tương tự `/api/jobs/{id}/similar` (pgvector) | 454 | 220 | 370 | 537 |
-| Gợi ý việc làm `/api/match/jobs` (pgvector + chấm điểm) | 212 | 140 | 250 | 509 |
-| Kỹ năng nên bổ sung `/api/match/skill-gains` (chấm lại 8 phương án) | 65 | 470 | 730 | 987 |
-| Kiểm tra tin trước khi đăng `/api/jobs/check` | 69 | 350 | 590 | 951 |
-| Thị trường việc làm, trang chủ, danh mục (có bộ đệm) | 522 | 5–6 | 14–24 | 643 |
-| Ứng tuyển, đơn của tôi, thông báo, tổng quan NTD | 489 | 8–21 | 21–67 | 89 |
-| **CV DOCX: tải lên -> phân tích xong** (đọc, ẩn danh, trích xuất, embedding, nhóm ngành) | 14 | 1 098 | 1 098 | 1 098 |
-| Đăng nhập / đăng ký (bcrypt) | 42 | 290–350 | 400–530 | 549 |
+Dọn dữ liệu sau khi đo: `backend/scripts/cleanup_test_data.py --apply`.
 
-"Kỹ năng nên bổ sung" trước khi gộp mã hóa 8 phương án vào một lần gọi mô hình: trung vị 1 300 ms, p95 3 700 ms (cùng kịch bản).
+| API | Số yêu cầu | Trung vị (ms) | p95 (ms) |
+|---|---|---|---|
+| Tìm tin tuyển dụng `/api/jobs?q` | 711 | 150 | 850 |
+| Chi tiết tin `/api/jobs/{id}` | 422 | 16 | 410 |
+| Việc tương tự `/api/jobs/{id}/similar` (pgvector) | 420 | 510 | 940 |
+| Gợi ý việc làm `/api/match/jobs` (pgvector + chấm điểm) | 199 | 310 | 1 600 |
+| Kỹ năng nên bổ sung `/api/match/skill-gains` (chấm lại 8 phương án) | 38 | 1 100 | 3 600 |
+| Kiểm tra tin trước khi đăng `/api/jobs/check` | 25 | 710 | 7 700 |
+| Quy trình NTD: xếp hạng, chi tiết, lịch sử, xem xét, hẹn phỏng vấn, lịch, báo cáo | 251 | 23–86 | 170–1 200 |
+| Ứng tuyển, đơn của tôi, thông báo, tổng quan NTD | 313 | 21–75 | 200–880 |
+| **CV DOCX: tải lên -> phân tích xong** (đọc, ẩn danh, trích xuất, embedding, nhóm ngành) | 14 | 3 000 | 8 300 |
+| Đăng nhập / đăng ký (bcrypt) | 42 | 640–810 | 900–1 400 |
+
+Lần đo này lộ ra lỗi: tác vụ nền (phân tích CV, tính vector cho tin mới, báo việc cho ứng viên) giữ kết nối CSDL trong lúc
+chạy mô hình. Khi 7 tin mới và 14 CV được xử lý cùng lúc, pool kết nối bị cạn và các yêu cầu khác lỗi sau 30 giây. Đã sửa:
+- phần nặng chạy ngoài phiên CSDL;
+- giới hạn 2 lượt chạy mô hình cùng lúc (`EMBED_CONCURRENCY`);
+- pool 10 + 20 kết nối.
+
+Sau khi sửa, kết quả là 0 lỗi như bảng trên.
 
 ## Tách từ tiếng Việt cho BM25 (`reports/tokenizer.json`, `scripts/eval/eval_tokenizer.py`)
 

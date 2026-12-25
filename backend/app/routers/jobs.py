@@ -210,14 +210,16 @@ async def _alert_candidates(job_id: int):
     from ..config import settings
     from ..db import SessionLocal
     from ..realtime import notify
-    from ..services.recommend import candidates_for_job
+    from ..services.recommend import nearest_cvs, rank_candidates
 
     def find():
         with SessionLocal() as db:
             job = db.get(Job, job_id)
             if not job or not job.is_open:
                 return None, []
-            return job.title, candidates_for_job(db, job, settings.job_alert_min_score, settings.job_alert_max)
+            rows = nearest_cvs(db, job)
+        # chấm điểm (CPU) sau khi đã trả kết nối CSDL
+        return job.title, rank_candidates(job, rows, settings.job_alert_min_score, settings.job_alert_max)
     title, hits = await run_in_threadpool(find)
     for uid, score in hits:
         await notify(uid, "job_match", {"job_id": job_id, "job_title": title, "score": round(score, 4)})
@@ -235,10 +237,15 @@ async def _embed_job(job_id: int):
 
     def work():
         with SessionLocal() as db:
+            draft = db.get(Job, job_id)
+        if not draft:
+            return []
+        embed_jobs([draft])  # chạy mô hình ngoài phiên CSDL (không giữ kết nối trong lúc tính)
+        with SessionLocal() as db:
             job = db.get(Job, job_id)
             if not job:
                 return []
-            embed_jobs([job])
+            job.embedding = draft.embedding
             rescore(db, job_id=job.id)  # tin đã sửa -> chấm lại hồ sơ đã nộp theo yêu cầu mới
             events = auto_review(db, job)
             db.commit()

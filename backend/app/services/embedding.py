@@ -13,13 +13,29 @@ from ..models import Job
 
 _enc = None
 _lock = threading.Lock()
+# Số lượt chạy mô hình cùng lúc: torch trên CPU đã tự dùng nhiều luồng cho một lượt; nhiều lượt chạy song song chỉ tranh
+# CPU làm lượt nào cũng chậm (đo bằng Locust: 7 tin mới + 14 CV cùng lúc). Lượt phải chờ thì chờ ở đây, không giữ kết nối CSDL.
+_infer = threading.BoundedSemaphore(settings.embed_concurrency)
+
+
+class _Limited:
+    """Bọc Encoder: mọi lời gọi encode đi qua semaphore."""
+    def __init__(self, enc: Encoder):
+        self._enc = enc
+
+    def encode(self, *a, **kw):
+        with _infer:
+            return self._enc.encode(*a, **kw)
+
+    def __getattr__(self, name):
+        return getattr(self._enc, name)
 
 
 def encoder() -> Encoder:
     global _enc
     with _lock:
         if _enc is None:
-            _enc = Encoder(settings.embed_model)
+            _enc = _Limited(Encoder(settings.embed_model))
     return _enc
 
 

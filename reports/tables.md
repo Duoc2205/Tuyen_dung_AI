@@ -1,6 +1,6 @@
 # Bảng số liệu chương 4 (sinh tự động)
 
-Sinh bởi `scripts/eval/make_tables.py` lúc 2026-12-25 22:57 từ `reports/*.json`. Không sửa tay — chạy lại script sau khi cập nhật thực nghiệm. Dấu phẩy là dấu thập phân.
+Sinh bởi `scripts/eval/make_tables.py` lúc 2026-12-25 23:43 từ `reports/*.json`. Không sửa tay — chạy lại script sau khi cập nhật thực nghiệm. Dấu phẩy là dấu thập phân.
 
 ## 1. Trích xuất thông tin CV theo quy tắc: phương pháp cơ sở và cải tiến (tiêu chí 2)
 
@@ -287,32 +287,40 @@ Locust: 50 người dùng đồng thời, 2 phút, 35.440 tin trong CSDL. Thời
 
 | Loại | Yêu cầu | Số lần | Lỗi | Trung vị | p95 | p99 | Yêu cầu/s |
 |---|---|---|---|---|---|---|---|
-| GET | /api/admin/categories | 163 | 0 | 6 | 23 | 59 | 1,4 |
-| POST | /api/applications (ứng tuyển) | 41 | 0 | 21 | 67 | 68 | 0,3 |
-| GET | /api/applications/mine | 121 | 0 | 10 | 30 | 76 | 1,0 |
-| GET | /api/applications/recruiter/summary | 103 | 0 | 9 | 33 | 46 | 0,9 |
-| POST | /api/cvs (tải lên) | 14 | 0 | 18 | 27 | 27 | 0,1 |
-| GET | /api/cvs/{id} (chờ phân tích) | 28 | 0 | 17 | 43 | 43 | 0,2 |
-| POST | /api/jobs/check | 69 | 0 | 350 | 590 | 950 | 0,6 |
-| GET | /api/jobs/market | 196 | 0 | 6 | 24 | 150 | 1,6 |
-| GET | /api/jobs/mine | 103 | 0 | 10 | 36 | 66 | 0,9 |
-| GET | /api/jobs/overview | 163 | 0 | 5 | 14 | 27 | 1,4 |
-| GET | /api/jobs/{id} | 454 | 0 | 8 | 32 | 83 | 3,8 |
-| GET | /api/jobs/{id}/similar | 454 | 0 | 220 | 370 | 490 | 3,8 |
-| GET | /api/jobs?q | 777 | 0 | 66 | 150 | 220 | 6,5 |
-| GET | /api/match/jobs | 212 | 0 | 140 | 250 | 320 | 1,8 |
-| GET | /api/match/skill-gains | 65 | 0 | 470 | 730 | 987 | 0,5 |
-| GET | /api/notifications | 121 | 0 | 8 | 21 | 40 | 1,0 |
-| POST | login | 21 | 0 | 290 | 400 | 400 | 0,2 |
-| CV | phân tích (tải lên -> xong) | 14 | 0 | 1098 | 1098 | 1098 | 0,1 |
-| POST | register | 21 | 0 | 350 | 530 | 549 | 0,2 |
-|  | Aggregated | 3.140 | 0 | 29 | 350 | 600 | 26,4 |
+| GET | /api/admin/categories | 153 | 0 | 15 | 250 | 870 | 1,3 |
+| POST | /api/applications (ứng tuyển) | 47 | 0 | 75 | 880 | 1000 | 0,4 |
+| GET | /api/applications/job/{id} | 71 | 0 | 32 | 680 | 1000 | 0,6 |
+| GET | /api/applications/mine | 109 | 0 | 25 | 200 | 760 | 0,9 |
+| GET | /api/applications/recruiter/report | 21 | 0 | 31 | 490 | 630 | 0,2 |
+| GET | /api/applications/recruiter/summary | 48 | 0 | 36 | 330 | 1300 | 0,4 |
+| PATCH | /api/applications/{id} (xem xét) | 18 | 0 | 86 | 446 | 446 | 0,2 |
+| GET | /api/applications/{id}/detail | 54 | 0 | 29 | 1200 | 1200 | 0,5 |
+| POST | /api/applications/{id}/interviews (hẹn phỏng vấn) | 12 | 0 | 85 | 179 | 179 | 0,1 |
+| GET | /api/applications/{id}/timeline | 54 | 0 | 23 | 330 | 380 | 0,5 |
+| POST | /api/cvs (tải lên) | 14 | 0 | 100 | 416 | 416 | 0,1 |
+| GET | /api/cvs/{id} (chờ phân tích) | 48 | 0 | 120 | 1700 | 1876 | 0,4 |
+| GET | /api/interviews/calendar | 21 | 0 | 29 | 170 | 646 | 0,2 |
+| POST | /api/jobs (đăng tin) | 7 | 0 | 99 | 470 | 470 | 0,1 |
+| POST | /api/jobs/check | 25 | 0 | 710 | 7700 | 7700 | 0,2 |
+| GET | /api/jobs/market | 140 | 0 | 12 | 870 | 4900 | 1,2 |
+| GET | /api/jobs/mine | 48 | 0 | 22 | 780 | 1193 | 0,4 |
+| GET | /api/jobs/overview | 153 | 0 | 12 | 590 | 4200 | 1,3 |
+| GET | /api/jobs/{id} | 422 | 0 | 16 | 410 | 930 | 3,5 |
+| GET | /api/jobs/{id}/similar | 420 | 0 | 510 | 940 | 1600 | 3,5 |
+| GET | /api/jobs?q | 711 | 0 | 150 | 850 | 1300 | 6,0 |
+| GET | /api/match/jobs | 199 | 0 | 310 | 1600 | 2300 | 1,7 |
+| GET | /api/match/skill-gains | 38 | 0 | 1100 | 3600 | 4585 | 0,3 |
+| GET | /api/notifications | 109 | 0 | 21 | 260 | 400 | 0,9 |
+| POST | login | 21 | 0 | 640 | 900 | 900 | 0,2 |
+| CV | phân tích (tải lên -> xong) | 14 | 0 | 3000 | 8300 | 8300 | 0,1 |
+| POST | register | 21 | 0 | 810 | 1400 | 1400 | 0,2 |
+|  | Aggregated | 2.998 | 0 | 93 | 960 | 2100 | 25,2 |
 
 ## 14. Kiểm thử chức năng 3 phân hệ (tiêu chí 1)
 
 Nguồn: `reports/functional.json`
 
-Chạy lúc 2026-12-25T22:57:38: 49/49 đạt, 0 trượt, 0 bỏ qua (chi tiết từng kịch bản: `reports/functional.md`).
+Chạy lúc 2026-12-25T23:43:13: 49/49 đạt, 0 trượt, 0 bỏ qua (chi tiết từng kịch bản: `reports/functional.md`).
 
 | Nhóm | Số kịch bản | Đạt |
 |---|---|---|

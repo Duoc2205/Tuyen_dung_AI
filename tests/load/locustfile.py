@@ -9,7 +9,9 @@ Kết quả (reports/load/locust_stats.csv: median, p95, RPS, lỗi) dùng cho c
 - Khách (không đăng nhập): trang chủ, tìm việc, xem tin + việc tương tự, thị trường việc làm.
 - Ứng viên: đăng ký, tải CV DOCX, chờ phân tích xong (thời gian tải lên -> xong ghi thành dòng riêng
   "CV phân tích (tải lên -> xong)"), rồi xin gợi ý việc làm, kỹ năng nên bổ sung, ứng tuyển, xem đơn và thông báo.
-- Nhà tuyển dụng: đăng ký kèm công ty, kiểm tra tin nháp trước khi đăng, xem tổng quan tuyển dụng.
+- Nhà tuyển dụng: đăng ký kèm công ty, đăng một tin, kiểm tra tin nháp, xem tổng quan; đi quy trình tuyển dụng trên hồ sơ
+  ứng viên (do nhóm ứng viên nộp vào tin của NTD tải): danh sách xếp hạng, hồ sơ chi tiết + lịch sử, chuyển "Đang xem xét",
+  hẹn phỏng vấn; lịch phỏng vấn và báo cáo tuyển dụng.
 
 Không gọi chatbot/LLM (tốn phí, phụ thuộc mạng) — chỉ API nghiệp vụ và thuật toán (pgvector + chấm điểm).
 """
@@ -53,6 +55,7 @@ def make_cv(skills: list[str]) -> bytes:
 
 CV_FILES = [make_cv(s) for s in SKILL_SETS]
 JOB_IDS: list[int] = []  # id tin có thật, lấy từ kết quả tìm kiếm (không đoán id)
+POSTED: list[int] = []   # tin do nhóm NTD (tải) đăng — ứng viên (tải) nộp vào để NTD có hồ sơ mà xử lý
 
 
 def _register(client, role: str, **extra) -> dict:
@@ -137,8 +140,9 @@ class Candidate(HttpUser):
 
     @task(1)
     def apply(self):
-        if self.cv_id and self.jobs:
-            with self.client.post("/api/applications", json={"job_id": random.choice(self.jobs), "cv_id": self.cv_id},
+        pool = POSTED if POSTED and random.random() < 0.6 else self.jobs  # phần lớn nộp vào tin của NTD (tải)
+        if self.cv_id and pool:
+            with self.client.post("/api/applications", json={"job_id": random.choice(pool), "cv_id": self.cv_id},
                                   headers=self.headers, name="/api/applications (ứng tuyển)",
                                   catch_response=True) as r:
                 if r.status_code == 409:  # đã ứng tuyển tin này: đúng nghiệp vụ, không tính lỗi
@@ -157,13 +161,51 @@ DRAFT = {"title": "Nhân viên kinh doanh", "category": "kinh_doanh_bán_hàng_c
          "salary_min": 10, "salary_max": 15}
 
 
+POST = {**DRAFT, "title": "Lập trình viên Python (load test)", "category": "công_nghệ_thông_tin_kỹ_thuật_số",
+        "description": "Phát triển API bằng Python/FastAPI, làm việc với SQL và Docker.",
+        "requirements": "Tốt nghiệp đại học CNTT, có kinh nghiệm Python, SQL, Docker, Git.",
+        "skills": ["Python", "SQL", "Docker", "Git", "FastAPI"], "edu_min": "dai_hoc", "salary_min": 15, "salary_max": 25}
+
+
 class Recruiter(HttpUser):
-    """Nhà tuyển dụng: kiểm tra tin nháp (tương tự 50 tin, lương, câu chữ phân biệt) và xem tổng quan."""
+    """Nhà tuyển dụng: kiểm tra tin nháp (tương tự 50 tin, lương, câu chữ phân biệt), xem tổng quan, xử lý hồ sơ
+    theo quy trình (xếp hạng, chi tiết, xem xét, hẹn phỏng vấn), lịch phỏng vấn, báo cáo."""
     weight = 1
     wait_time = between(3, 6)
 
     def on_start(self):
         self.headers = _register(self.client, "recruiter", company_name="Load Test Co")
+        self.job = None
+        r = self.client.post("/api/jobs", json=POST, headers=self.headers, name="/api/jobs (đăng tin)")
+        if r.ok:
+            self.job = r.json()["id"]
+            POSTED.append(self.job)
+
+    @task(4)
+    def pipeline(self):
+        """Xem danh sách xếp hạng của tin, mở một hồ sơ, làm bước tiếp theo hợp lệ (xem xét -> hẹn phỏng vấn)."""
+        if not self.job:
+            return
+        r = self.client.get(f"/api/applications/job/{self.job}", headers=self.headers, name="/api/applications/job/{id}")
+        apps = r.json() if r.ok else []
+        if not apps:
+            return
+        a = random.choice(apps)
+        self.client.get(f"/api/applications/{a['id']}/detail", headers=self.headers, name="/api/applications/{id}/detail")
+        self.client.get(f"/api/applications/{a['id']}/timeline", headers=self.headers, name="/api/applications/{id}/timeline")
+        if a["status"] == "submitted":
+            self.client.patch(f"/api/applications/{a['id']}", json={"status": "reviewing"}, headers=self.headers,
+                              name="/api/applications/{id} (xem xét)")
+        elif a["status"] == "reviewing":
+            at = time.strftime("%Y-%m-%dT%H:00:00+07:00", time.localtime(time.time() + random.randint(2, 20) * 86400))
+            self.client.post(f"/api/applications/{a['id']}/interviews", headers=self.headers,
+                             json={"at": at, "location": "Phòng họp tầng 3", "mode": "onsite", "duration_min": 60, "force": True},
+                             name="/api/applications/{id}/interviews (hẹn phỏng vấn)")
+
+    @task(1)
+    def calendar_report(self):
+        self.client.get("/api/interviews/calendar", headers=self.headers, name="/api/interviews/calendar")
+        self.client.get("/api/applications/recruiter/report", headers=self.headers, name="/api/applications/recruiter/report")
 
     @task(2)
     def check_draft(self):
