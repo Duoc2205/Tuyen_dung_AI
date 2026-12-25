@@ -75,10 +75,14 @@ class JobOut(ORM):
     salary_max: float | None
     is_open: bool
     deadline: date | None = None
-    auto_review_min: float | None = None
     source: str
     company_name: str | None = None
     created_at: datetime
+
+
+class JobOwnerOut(JobOut):
+    """Thêm cấu hình nội bộ của tin (chỉ NTD sở hữu tin và quản trị thấy): ngưỡng sàng lọc sơ bộ."""
+    auto_review_min: float | None = None
 
 
 class Page(BaseModel):
@@ -112,7 +116,6 @@ class ApplicationOut(ORM):
     status: AppStatus
     score: float | None
     score_breakdown: dict | None
-    note: str | None
     interview_at: datetime | None = None
     interview_location: str | None = None
     offer_response: str | None = None
@@ -123,15 +126,16 @@ class ApplicationOut(ORM):
     offered_at: datetime | None = None
     job_title: str | None = None
     company_name: str | None = None
+    rounds: int = 0                          # số vòng phỏng vấn (không tính vòng đã hủy)
+    interview_response: str | None = None    # phản hồi của ứng viên cho vòng đang chờ: confirmed | reschedule
     created_at: datetime
 
 
 class RecruiterApplicationOut(ApplicationOut):
-    """Thêm thông tin nội bộ cho NTD (ứng viên không thấy): đánh giá phỏng vấn, lý do từ chối, phản hồi lịch."""
+    """Thêm thông tin nội bộ cho NTD (ứng viên không thấy): ghi chú, đánh giá phỏng vấn, lý do từ chối, phản hồi lịch."""
+    note: str | None = None
     rating: float | None = None
     reject_reason: str | None = None
-    rounds: int = 0
-    interview_response: str | None = None
 
 
 class InterviewIn(BaseModel):

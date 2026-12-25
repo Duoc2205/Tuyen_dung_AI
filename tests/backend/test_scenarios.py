@@ -111,13 +111,16 @@ def test_tc10_ranked_candidates_with_explanation(w):
 
 
 def test_tc11_pipeline_status_only_by_owner(w):
-    """TC11: NTD đổi trạng thái hồ sơ (kèm ghi chú), ứng viên thấy trạng thái mới; công ty khác -> 404; trạng thái sai -> 422."""
+    """TC11: NTD đổi trạng thái hồ sơ (kèm ghi chú), ứng viên thấy trạng thái mới nhưng không thấy ghi chú nội bộ của NTD;
+    công ty khác -> 404; trạng thái sai -> 422."""
     c, app_id = w["c"], w["app"]
     assert c.patch(f"/api/applications/{app_id}", json={"status": "interview"}, headers=w["rec2"]).status_code == 404
     assert c.patch(f"/api/applications/{app_id}", json={"status": "khong_co"}, headers=w["rec"]).status_code == 422
     r = c.patch(f"/api/applications/{app_id}", json={"status": "reviewing", "note": "Hẹn phỏng vấn"}, headers=w["rec"])
     assert r.status_code == 200 and r.json()["status"] == "reviewing"
-    assert c.get("/api/applications/mine", headers=w["cand"]).json()[0]["status"] == "reviewing"
+    mine = c.get("/api/applications/mine", headers=w["cand"]).json()[0]
+    assert mine["status"] == "reviewing" and "note" not in mine                  # ghi chú NTD là nội bộ
+    assert c.get(f"/api/applications/{app_id}/detail", headers=w["rec"]).json()["application"]["note"] == "Hẹn phỏng vấn"
 
 
 def test_tc12_closed_job_not_applicable(w):
@@ -578,6 +581,8 @@ def test_tc36_automation(w):
     assert c.post("/api/applications", json={"job_id": j_lo, "cv_id": w["cv"]}, headers=w["cand"]).json()["status"] == "reviewing"
     assert c.post("/api/applications", json={"job_id": j_hi, "cv_id": w["cv"]}, headers=w["cand"]).json()["status"] == "submitted"
     assert c.post("/api/jobs", json={**JOB, "auto_review_min": 0.1}, headers=w["rec"]).status_code == 422  # ngưỡng quá thấp
+    assert "auto_review_min" not in c.get(f"/api/jobs/{j_lo}").json()                   # ngưỡng là cấu hình nội bộ
+    assert next(j for j in c.get("/api/jobs/mine", headers=w["rec"]).json() if j["id"] == j_lo)["auto_review_min"] == 0.3
     # nhắc lịch: phỏng vấn sau 3 giờ -> nhắc 1 lần cho cả ứng viên và NTD
     app_id = next(a["id"] for a in c.get("/api/applications/mine", headers=w["cand"]).json() if a["job_id"] == j_hi)
     at = (datetime.now(timezone.utc) + timedelta(hours=3)).isoformat()
@@ -667,6 +672,8 @@ def test_tc38_interview_rounds(w):
     moved = c.patch(f"/api/interviews/{iv1}", json={**body, "at": (at + timedelta(hours=4)).isoformat()}, headers=h).json()
     assert moved["candidate_response"] is None and moved["round"] == 1
     assert c.post(f"/api/interviews/{iv1}/respond", json={"response": "confirmed"}, headers=w["cand"]).json()["candidate_response"] == "confirmed"
+    mine = next(a for a in c.get("/api/applications/mine", headers=w["cand"]).json() if a["id"] == a1)
+    assert (mine["interview_response"], mine["rounds"]) == ("confirmed", 1)            # việc cần làm phía ứng viên
     # tệp lịch
     r = c.get(f"/api/interviews/{iv1}/ics", headers=w["cand"])
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/calendar") and "BEGIN:VEVENT" in r.text

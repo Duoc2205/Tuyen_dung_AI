@@ -1,6 +1,6 @@
 # Kết quả kịch bản kiểm thử chức năng
 
-Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-25T21:36:58. Tổng 48 kịch bản: 48 đạt, 0 không đạt, 0 bỏ qua.
+Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-25T21:54:06. Tổng 48 kịch bản: 48 đạt, 0 không đạt, 0 bỏ qua.
 
 | Mã | Phân hệ | Kịch bản | Công cụ | Kết quả |
 |---|---|---|---|---|
@@ -16,7 +16,7 @@ Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-25T21:36:58. Tổng 48
 | TC08 | Phân quyền | Ứng viên không đăng tin, không xem danh sách ứng viên, không vào API quản trị -> 403. | pytest | Đạt |
 | TC09 | Nhà tuyển dụng | NTD sửa tin của mình -> 200; NTD công ty khác sửa/đóng tin -> 404. | pytest | Đạt |
 | TC10 | Nhà tuyển dụng | NTD xem ứng viên đã xếp hạng kèm giải thích (kỹ năng khớp/thiếu, điểm thành phần). | pytest | Đạt |
-| TC11 | Nhà tuyển dụng | NTD đổi trạng thái hồ sơ (kèm ghi chú), ứng viên thấy trạng thái mới; công ty khác -> 404; trạng thái sai -> 422. | pytest | Đạt |
+| TC11 | Nhà tuyển dụng | NTD đổi trạng thái hồ sơ (kèm ghi chú), ứng viên thấy trạng thái mới nhưng không thấy ghi chú nội bộ của NTD; công ty khác -> 404; trạng thái sai -> 422. | pytest | Đạt |
 | TC12 | Nhà tuyển dụng | NTD đóng tin -> ứng viên không ứng tuyển được nữa (404). | pytest | Đạt |
 | TC13 | Quản trị | Admin khóa tài khoản -> không đăng nhập được, token cũ mất hiệu lực; mở khóa -> đăng nhập lại được; admin không tự khóa mình. | pytest | Đạt |
 | TC14 | Quản trị | Admin thêm/sửa danh mục nhóm ngành; vai trò khác -> 403. | pytest | Đạt |

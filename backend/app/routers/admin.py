@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..models import CV, Application, Category, ChatMessage, Company, Job, ParseStatus, Role, User
-from ..schemas import JobOut, Page, UserOut
+from ..schemas import JobOwnerOut, Page, UserOut
 from ..security import require
 from ..services import report as rp
 from .jobs import overview
@@ -112,14 +112,14 @@ def all_jobs(q: str | None = None, state: str = Query("all", pattern="^(all|open
         stmt = stmt.where(Job.source == source)
     total = db.scalar(select(func.count()).select_from(stmt.subquery()))
     rows = db.scalars(stmt.order_by(Job.created_at.desc(), Job.id.desc()).offset((page - 1) * size).limit(size)).all()
-    return Page(total=total, items=[JobOut.model_validate(r) for r in rows])
+    return Page(total=total, items=[JobOwnerOut.model_validate(r) for r in rows])
 
 
 class JobState(BaseModel):
     is_open: bool
 
 
-@router.patch("/jobs/{job_id}", response_model=JobOut)
+@router.patch("/jobs/{job_id}", response_model=JobOwnerOut)
 def set_job_state(job_id: int, body: JobState, _: User = Depends(admin_only), db: Session = Depends(get_db)):
     """Ẩn (đóng) hoặc mở lại tin vi phạm/hết hạn."""
     job = db.get(Job, job_id)

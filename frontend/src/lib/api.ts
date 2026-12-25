@@ -29,7 +29,7 @@ export interface Job {
   salary_max: number | null
   is_open: boolean
   deadline: string | null          // hạn nộp (yyyy-mm-dd); quá hạn hệ thống tự đóng tin
-  auto_review_min: number | null   // sàng lọc sơ bộ: điểm >= mức này tự chuyển "Đang xem xét"
+  auto_review_min?: number | null  // sàng lọc sơ bộ (điểm >= mức này tự chuyển "Đang xem xét") — chỉ NTD sở hữu tin / quản trị nhận được
   source: string
   company_name: string | null
   created_at: string
@@ -139,7 +139,6 @@ export interface Application {
   status: AppStatus
   score: number | null
   score_breakdown: ScoreBreakdown | null
-  note: string | null
   interview_at: string | null
   interview_location: string | null
   offer_response: "accepted" | "declined" | null
@@ -150,15 +149,16 @@ export interface Application {
   offered_at: string | null
   job_title: string | null
   company_name: string | null
+  rounds: number                                       // số vòng phỏng vấn (không tính vòng đã hủy)
+  interview_response: "confirmed" | "reschedule" | null  // phản hồi của ứng viên cho vòng đang chờ
   created_at: string
 }
 
 // thông tin nội bộ chỉ NTD thấy
 export interface RecruiterApplication extends Application {
+  note: string | null              // ghi chú hồ sơ của NTD
   rating: number | null            // điểm phiếu đánh giá phỏng vấn trung bình (1–5), do người chấm
   reject_reason: RejectReason | null
-  rounds: number
-  interview_response: "confirmed" | "reschedule" | null
 }
 
 export type RejectReason = "skills" | "experience" | "interview" | "filled" | "no_show" | "other"

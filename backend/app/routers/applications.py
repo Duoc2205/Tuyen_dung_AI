@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from ..db import get_db
 from ..models import CV, Application, AppStatus, Job, ParseStatus, Role, User
 from ..realtime import notify
-from ..schemas import ApplicationOut, ApplicationUpdate, ApplyIn, InterviewIn, JobOut, RecruiterApplicationOut
+from ..schemas import ApplicationOut, ApplicationUpdate, ApplyIn, InterviewIn, JobOwnerOut, RecruiterApplicationOut
 from ..security import require
 from ..services import pipeline as pl
 from ..services import report as rp
@@ -64,7 +64,7 @@ def my_applications(user: User = Depends(require(Role.candidate)), db: Session =
 
 class ApplicantDetail(BaseModel):
     application: RecruiterApplicationOut
-    job: JobOut
+    job: JobOwnerOut
     cv_text: str | None
     parsed: dict | None
     parse_method: str | None

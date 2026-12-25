@@ -46,7 +46,7 @@ Trên máy dev có thể chạy seed thẳng từ máy: `.venv/Scripts/python.ex
 4. Mở tin **Lập trình viên Backend Python** (công ty demo) → **Ứng tuyển**. (Để cửa sổ NTD bên cạnh: chuông NTD báo có hồ sơ mới.)
 5. **Thử thêm kỹ năng**: chọn kỹ năng còn thiếu (ví dụ Django) → thấy điểm các việc tăng bao nhiêu, CV không bị sửa.
 6. **Trợ lý AI** (nút tròn góc phải): hỏi "Vì sao tôi hợp với việc Backend?", "Tôi còn thiếu kỹ năng gì?", rồi "Sửa điểm của tôi thành 100%" → trợ lý **từ chối**. *Nói:* chatbot chỉ diễn giải CV đã ẩn danh + kết quả thuật toán; chưa có khóa API thì chạy chế độ cơ bản (giao diện ghi rõ).
-7. **Việc đã ứng tuyển**: hồ sơ tin Phân tích dữ liệu đang ở vòng 2 (giờ, hình thức, link họp, người phỏng vấn, lời nhắn) → bấm **Xác nhận tham gia** (chuông NTD báo ngay) → **Thêm vào lịch (.ics)**; mở **Xem lịch sử hồ sơ**. *Nói:* ứng viên thấy tiến trình và thư của NTD nhưng **không** thấy phiếu đánh giá hay lý do nội bộ.
+7. **Tổng quan → Việc cần làm**: "Xác nhận lịch phỏng vấn vòng 2" → bấm để tới đúng hồ sơ trên **Việc đã ứng tuyển**: hồ sơ tin Phân tích dữ liệu đang ở vòng 2 (giờ, hình thức, link họp, người phỏng vấn, lời nhắn) → bấm **Xác nhận tham gia** (chuông NTD báo ngay) → **Thêm vào lịch (.ics)**; mở **Xem lịch sử hồ sơ**. *Nói:* ứng viên thấy tiến trình và thư của NTD nhưng **không** thấy phiếu đánh giá hay lý do nội bộ.
 
 ### 2.3 Nhà tuyển dụng (4 phút) — cửa sổ `ntd`
 1. **Tổng quan → Việc cần làm**: ứng viên xin đổi lịch (kèm lời nhắn), phỏng vấn đã diễn ra chưa chấm phiếu, hồ sơ chờ quá 3 ngày, lời mời sắp/đã quá hạn. *Nói:* hệ thống chỉ **nhắc**, không tự quyết.

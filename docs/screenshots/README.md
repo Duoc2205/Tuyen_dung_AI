@@ -10,7 +10,7 @@ Mọi họ tên, email, SĐT trong ảnh là hư cấu; hồ sơ phía nhà tuy�
 | 03-khach-chi-tiet-tin | Khách | Chi tiết tin + việc tương tự | 4.2 |
 | 04-khach-thi-truong | Khách | Thị trường việc làm (lương, kỹ năng, địa điểm) | 4.2 |
 | 05-khach-dang-nhap | Khách | Đăng nhập | 4.2 |
-| 06-ungvien-tong-quan | Ứng viên | Tổng quan: việc phù hợp, lịch phỏng vấn, kỹ năng nên bổ sung, nhóm ngành | 4.2 Phân hệ ứng viên |
+| 06-ungvien-tong-quan | Ứng viên | Tổng quan: việc cần làm (xác nhận lịch phỏng vấn vòng 2), việc phù hợp, kỹ năng nên bổ sung, nhóm ngành | 4.2 Phân hệ ứng viên |
 | 07-ungvien-cv-da-phan-tich | Ứng viên | CV đã phân tích (thông tin trích xuất, đã ẩn danh) | 4.2 |
 | 08-ungvien-muc-phu-hop | Ứng viên | Mức phù hợp có giải thích trên trang tin | 4.2 |
 | 09-ungvien-da-ung-tuyen | Ứng viên | Việc đã ứng tuyển: tiến trình, lịch phỏng vấn vòng 2 (xác nhận / xin đổi lịch / .ics) | 4.2 |

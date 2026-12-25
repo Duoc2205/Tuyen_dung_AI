@@ -223,8 +223,9 @@ function notificationLink(n: Notification) {
   if (n.type === "new_application") return `/recruiter/applications/${n.data.application_id}`
   if ((n.type === "interview_reminder" || n.type === "offer_expired") && n.data.for === "recruiter") return `/recruiter/applications/${n.data.application_id}`
   if (n.type === "interview_response") return `/recruiter/applications/${n.data.application_id}`
-  if (n.type === "offer_sent" || n.type === "offer_expired") return "/applications"
-  if (n.type === "application_status" || n.type.startsWith("interview")) return "/applications"
+  const mine = n.data.application_id ? `/applications?focus=${n.data.application_id}` : "/applications"  // cuộn tới đúng hồ sơ
+  if (n.type === "offer_sent" || n.type === "offer_expired") return mine
+  if (n.type === "application_status" || n.type.startsWith("interview")) return mine
   if (n.type === "offer_response") return `/recruiter/applications/${n.data.application_id}`
   if (n.type === "job_closed") return "/recruiter/jobs"
   if (n.type === "job_match") return `/jobs/${n.data.job_id}`

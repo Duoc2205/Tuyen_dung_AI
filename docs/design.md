@@ -176,6 +176,11 @@ so với lựa chọn của NTD** (điểm trung bình của nhóm được mờ
 nằm trong top 3 xếp hạng của tin). Báo cáo chỉ đọc: không đổi trạng thái, không đưa ngược vào chấm điểm. Quản trị xem cùng số liệu
 cho toàn hệ thống trong `GET /api/admin/stats` (khóa `pipeline`).
 
+**Dữ liệu nội bộ của NTD** không bao giờ trả cho ứng viên hay khách: schema tách bản công khai và bản nội bộ —
+`ApplicationOut` (ứng viên) / `RecruiterApplicationOut` (thêm ghi chú hồ sơ, điểm phiếu, lý do từ chối),
+`JobOut` (công khai) / `JobOwnerOut` (thêm ngưỡng sàng lọc sơ bộ, chỉ NTD sở hữu tin và quản trị),
+`InterviewOut` bỏ `scorecard`, `notes`, `result` khi trả cho ứng viên; nhật ký hồ sơ chỉ trả dòng `public`.
+
 **Phương pháp so sánh** (chương 4.3, `scripts/eval/eval_matching.py`, `reports/matching.json`):
 - lọc từ khóa;
 - TF-IDF;
@@ -195,7 +200,7 @@ cho toàn hệ thống trong `GET /api/admin/stats` (khóa `pipeline`).
 | Phân hệ | Trang | Tệp |
 |---|---|---|
 | Chung | Trang chủ (tìm nhanh, nhóm ngành, bức tranh thị trường, câu hỏi thường gặp), đăng nhập, đăng ký (chọn vai trò), tìm việc có bộ lọc, chi tiết tin + việc tương tự, thị trường việc làm, chính sách dữ liệu, hồ sơ cá nhân | `pages/home.tsx`, `pages/Auth.tsx`, `pages/candidate.tsx`, `pages/market.tsx`, `pages/privacy.tsx`, `pages/profile.tsx` |
-| Ứng viên | Tổng quan; CV của tôi (tải lên, trạng thái phân tích thời gian thực, kỹ năng + trích dẫn, nhóm ngành, gợi ý việc làm, ứng tuyển); Việc đã lưu; Việc đã ứng tuyển (tiến trình, lịch phỏng vấn: xác nhận / xin đổi lịch / .ics, thư mời nhận việc, thư từ chối, lịch sử hồ sơ); Thử thêm kỹ năng; Trợ lý AI (trang riêng + nút nổi) | `pages/candidate.tsx`, `pages/skills.tsx`, `pages/chat.tsx`, `components/ChatWidget.tsx` |
+| Ứng viên | Tổng quan (việc cần làm: thư mời cần trả lời, lịch phỏng vấn chưa xác nhận, CV đọc lỗi); CV của tôi (tải lên, trạng thái phân tích thời gian thực, kỹ năng + trích dẫn, nhóm ngành, gợi ý việc làm, ứng tuyển); Việc đã lưu; Việc đã ứng tuyển (tiến trình, lịch phỏng vấn: xác nhận / xin đổi lịch / .ics, thư mời nhận việc, thư từ chối, lịch sử hồ sơ); Thử thêm kỹ năng; Trợ lý AI (trang riêng + nút nổi) | `pages/candidate.tsx`, `pages/skills.tsx`, `pages/chat.tsx`, `components/ChatWidget.tsx` |
 | Nhà tuyển dụng | Tổng quan (việc cần làm, xu hướng hồ sơ, phễu, lịch phỏng vấn); Báo cáo tuyển dụng (phễu, thời gian, phỏng vấn, thư mời, lý do từ chối, điểm thuật toán so với lựa chọn); Tin tuyển dụng (đăng/sửa/đóng, kiểm tra tin); Ứng viên của tin (danh sách hoặc Kanban, nút bước tiếp theo, xem xét / từ chối kèm thư hàng loạt, so sánh 2–3 người, xuất CSV); Hồ sơ chi tiết (thanh các bước, CV ẩn danh, giải thích điểm, các vòng phỏng vấn + phiếu đánh giá, thư mời nhận việc, lịch sử hồ sơ, ghi chú); Lịch phỏng vấn | `pages/recruiter.tsx`, `components/pipeline.tsx`, `components/JobCheck.tsx` |
 | Quản trị | Thống kê (Recharts), người dùng, tin tuyển dụng, nhóm ngành | `pages/admin.tsx` |
 

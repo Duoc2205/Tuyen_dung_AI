@@ -146,8 +146,10 @@ test("luồng tuyển dụng đầy đủ", async ({ page }) => {
     await page.getByLabel("Email").fill(`uv_${run}@example.com`)
     await page.getByLabel("Mật khẩu").fill("Passw0rd!")
     await page.getByRole("button", { name: "Đăng nhập" }).click()
-    await expect(page.getByText(/Lịch phỏng vấn .*Phòng họp E2E tầng 3/)).toBeVisible()
-    await page.getByRole("link", { name: "Việc đã ứng tuyển" }).click()
+    const todo = page.getByTestId("candidate-todo")                             // việc cần làm trên tổng quan
+    await expect(todo.getByText(/Xác nhận lịch phỏng vấn .*Phòng họp E2E tầng 3/)).toBeVisible()
+    await todo.getByRole("link", { name: /Xác nhận lịch phỏng vấn/ }).click()  // -> đúng hồ sơ trên trang Việc đã ứng tuyển
+    await expect(page).toHaveURL(/\/applications\?focus=\d+/)
     await expect(page.getByText("Phòng họp E2E tầng 3", { exact: true })).toBeVisible()
     await expect(page.getByText("Người phỏng vấn: Trưởng nhóm E2E")).toBeVisible()
     await page.getByRole("button", { name: "Xác nhận tham gia" }).click()

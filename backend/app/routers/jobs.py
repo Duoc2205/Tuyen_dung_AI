@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..models import Category, Company, Job, Role, SavedJob, User
-from ..schemas import JobIn, JobOut, Page
+from ..schemas import JobIn, JobOut, JobOwnerOut, Page
 from ..security import require
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
@@ -130,7 +130,7 @@ def market(category: str | None = None, db: Session = Depends(get_db)):
     return data
 
 
-@router.get("/mine", response_model=list[JobOut])
+@router.get("/mine", response_model=list[JobOwnerOut])
 def my_jobs(user: User = Depends(require(Role.recruiter)), db: Session = Depends(get_db)):
     return db.scalars(select(Job).where(Job.company_id == user.company_id).order_by(Job.created_at.desc())).all()
 
@@ -182,7 +182,7 @@ def similar_jobs(job_id: int, k: int = Query(6, ge=1, le=20), db: Session = Depe
     return [j for j, _ in nearest_jobs(db, job.embedding, n=k + 1) if j.id != job.id][:k]
 
 
-@router.post("", response_model=JobOut, status_code=201)
+@router.post("", response_model=JobOwnerOut, status_code=201)
 def create_job(body: JobIn, bg: BackgroundTasks, user: User = Depends(require(Role.recruiter)), db: Session = Depends(get_db)):
     job = Job(**body.model_dump(), company_id=user.company_id, created_by=user.id, source="user")
     db.add(job)
@@ -253,7 +253,7 @@ def _own_job(job_id: int, user: User, db: Session) -> Job:
     return job
 
 
-@router.put("/{job_id}", response_model=JobOut)
+@router.put("/{job_id}", response_model=JobOwnerOut)
 def update_job(job_id: int, body: JobIn, bg: BackgroundTasks, user: User = Depends(require(Role.recruiter)),
                db: Session = Depends(get_db)):
     job = _own_job(job_id, user, db)

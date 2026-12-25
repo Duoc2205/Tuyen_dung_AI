@@ -2,9 +2,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   ArrowLeft, ArrowRight, Bookmark, Bot, BriefcaseBusiness, CalendarClock, CalendarDays, Check, ChevronDown, Circle, CircleCheck, CircleX, Clock, Download,
   FileImage, FileText, FileUp, FolderOpen, GraduationCap, History, Layers, Lightbulb, ListChecks, LoaderCircle, MapPin, ScanSearch, Search, Send, ShieldCheck,
-  SlidersHorizontal, PartyPopper, Sparkles, Target, Trash2, TrendingUp, Undo2, UserRound, Wallet, X, type LucideIcon,
+  SlidersHorizontal, PartyPopper, Sparkles, Target, Trash2, TrendingUp, TriangleAlert, Undo2, UserRound, Wallet, X, type LucideIcon,
 } from "lucide-react"
-import { useEffect, useRef, useState, type DragEvent } from "react"
+import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react"
 import { openChat } from "@/components/ChatWidget"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
@@ -33,6 +33,60 @@ const latestDoneCV = (cvs?: CV[]) => cvs?.find((c) => c.parse_status === "done")
 // ---------------- Tổng quan ứng viên ----------------
 const PIPELINE = ["submitted", "reviewing", "interview", "offered", "hired"] as const
 
+// Việc cần làm của ứng viên: thư mời cần trả lời, lịch phỏng vấn chưa xác nhận / sắp tới, CV phân tích lỗi.
+// Chỉ nhắc — mọi quyết định (nhận lời, xác nhận, xin đổi lịch) ứng viên tự làm ở trang "Việc đã ứng tuyển".
+type Todo = { key: string; rank: number; icon: LucideIcon; tone: string; text: ReactNode; cta: string; to: string }
+
+function candidateTodo(apps: Application[], cvs: CV[]): Todo[] {
+  const now = Date.now()
+  const out: Todo[] = []
+  for (const a of apps) {
+    const to = `/applications?focus=${a.id}`, job = <b>{a.job_title}</b>
+    if (a.status === "offered" && !a.offer_response) {
+      const left = daysLeft(a.offer_deadline)
+      if (left != null && left < 0) out.push({ key: `o${a.id}`, rank: 1, icon: TriangleAlert, tone: "bg-rose-100 text-rose-700", cta: "Xem thư mời", to,
+        text: <>Thư mời nhận việc {job} đã quá hạn trả lời ({fmtDate(a.offer_deadline!)}) — liên hệ nhà tuyển dụng nếu bạn vẫn quan tâm</> })
+      else out.push({ key: `o${a.id}`, rank: 0, icon: PartyPopper, tone: "bg-emerald-100 text-emerald-700", cta: "Trả lời", to,
+        text: <>Trả lời thư mời nhận việc {job}{a.offer_deadline ? <> — hạn {fmtDate(a.offer_deadline)} ({left === 0 ? "hôm nay" : `còn ${left} ngày`})</> : ""}</> })
+    }
+    if (a.status === "interview" && a.interview_at && new Date(a.interview_at).getTime() > now) {
+      const when = <>{fmtDateTime(a.interview_at)}{a.interview_location ? ` · ${a.interview_location}` : ""}</>
+      const round = a.rounds > 1 ? ` vòng ${a.rounds}` : ""
+      if (!a.interview_response) out.push({ key: `i${a.id}`, rank: 2, icon: CalendarClock, tone: "bg-amber-100 text-amber-800", cta: "Xác nhận", to,
+        text: <>Xác nhận lịch phỏng vấn{round} {job}: {when}</> })
+      else if (a.interview_response === "reschedule") out.push({ key: `i${a.id}`, rank: 4, icon: Clock, tone: "bg-slate-100 text-slate-700", cta: "Xem", to,
+        text: <>Đã xin đổi lịch phỏng vấn {job} — chờ nhà tuyển dụng hẹn lại</> })
+      else out.push({ key: `i${a.id}`, rank: 3, icon: CalendarDays, tone: "bg-violet-100 text-violet-700", cta: "Chi tiết", to,
+        text: <>Phỏng vấn{round} {job}: {when}</> })
+    }
+  }
+  for (const c of cvs) if (c.parse_status === "failed") out.push({ key: `c${c.id}`, rank: 2, icon: FileText, tone: "bg-rose-100 text-rose-700",
+    cta: "Xem CV", to: "/cvs", text: <>CV “{c.filename}” chưa đọc được — thử tải bản PDF/Word rõ nét hơn</> })
+  return out.sort((x, y) => x.rank - y.rank)
+}
+
+function CandidateTodo({ apps, cvs }: { apps: Application[]; cvs: CV[] }) {
+  const items = candidateTodo(apps, cvs)
+  if (!items.length) return null
+  return (
+    <Card data-testid="candidate-todo">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2"><ListChecks className="size-5 text-primary" />Việc cần làm</CardTitle>
+        <CardDescription>{items.length} việc đang chờ bạn · nhà tuyển dụng được báo ngay khi bạn trả lời</CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-2">
+        {items.map((t) => (
+          <Link key={t.key} to={t.to} className="flex items-center gap-3 rounded-lg border p-2.5 text-sm hover:border-primary/40 hover:bg-muted/40">
+            <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg", t.tone)}><t.icon className="size-4" /></span>
+            <span className="min-w-0 flex-1">{t.text}</span>
+            <span className={buttonVariants({ variant: "outline", size: "sm" })}>{t.cta}</span>
+          </Link>
+        ))}
+      </CardContent>
+    </Card>
+  )
+}
+
 export function CandidateDashboard() {
   const { user } = useAuth()
   const cvs = useQuery({ queryKey: ["cvs"], queryFn: api.myCVs })
@@ -41,8 +95,6 @@ export function CandidateDashboard() {
   const cv = latestDoneCV(cvs.data)
   const recs = useQuery({ queryKey: ["match", cv?.id, 10], queryFn: () => api.matchJobs(cv!.id, 10), enabled: !!cv })
   const [applyJob, setApplyJob] = useState<Job | null>(null)
-  const upcoming = (apps.data ?? []).filter((a) => a.status === "interview" && a.interview_at && new Date(a.interview_at) > new Date())
-    .sort((a, b) => a.interview_at!.localeCompare(b.interview_at!))
   const count = (s: string[]) => apps.data?.filter((a) => s.includes(a.status)).length ?? 0
   const p = cv?.parsed
   const topCat = cv?.category_suggestions?.[0]
@@ -89,13 +141,7 @@ export function CandidateDashboard() {
         <StatCard icon={Target} label="Đã nhận / mời nhận việc" value={count(["offered", "hired"])} tone="green" />
       </div>
 
-      {upcoming.map((a) => (
-        <Link key={a.id} to="/applications"
-          className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm hover:bg-amber-100 dark:border-amber-900 dark:bg-amber-950/40">
-          <CalendarClock className="size-5 shrink-0 text-amber-600" />
-          <span>Lịch phỏng vấn <b>{a.job_title}</b>: {fmtDateTime(a.interview_at!)} · {a.interview_location}</span>
-        </Link>
-      ))}
+      <CandidateTodo apps={apps.data ?? []} cvs={cvs.data ?? []} />
 
       {!cvs.isLoading && !cv ? (
         <EmptyState icon={FileUp} title="Bắt đầu bằng việc tải CV của bạn"
@@ -931,6 +977,11 @@ export function ApplicationsPage() {
     },
     onError: (e) => toast.error(e.message),
   })
+  const [params] = useSearchParams()
+  const focus = Number(params.get("focus")) || null  // từ "Việc cần làm" / thông báo
+  useEffect(() => {
+    if (focus && apps.data) document.getElementById(`app-${focus}`)?.scrollIntoView({ behavior: "smooth", block: "center" })
+  }, [focus, apps.data])
   const f = APP_FILTERS.find((x) => x.key === filter)!
   const list = (apps.data ?? []).filter((a) => f.match(a.status))
   return (
@@ -957,7 +1008,7 @@ export function ApplicationsPage() {
           {list.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">Không có hồ sơ nào ở mục này.</p>}
           <div className="grid gap-3">
             {list.map((a) => (
-              <Card key={a.id}>
+              <Card key={a.id} id={`app-${a.id}`} className={cn("scroll-mt-20", a.id === focus && "ring-2 ring-primary/50")}>
                 <CardContent className="grid gap-4">
                   <div className="flex flex-wrap items-start gap-4">
                     <CompanyLogo name={a.company_name} />
