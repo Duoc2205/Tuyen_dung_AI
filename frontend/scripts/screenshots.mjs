@@ -91,6 +91,10 @@ const allApps = (await Promise.all(jobs.map((j) => api(`/applications/job/${j.id
 const roundsApp = allApps.find((a) => a.rounds >= 2) ?? interviewApp  // hồ sơ có 2 vòng phỏng vấn + phiếu đánh giá
 const pastApp = apps.find((a) => a.status === "interview" && a.interview_at && new Date(a.interview_at) < new Date()) ?? interviewApp
 const freshApp = apps.find((a) => a.status === "submitted") ?? apps[0]
+const soonApp = apps.find((a) => a.status === "interview" && a.interview_at && new Date(a.interview_at) > new Date()) ?? interviewApp
+const roomOf = async (app, pick) => (await api(`/applications/${app.id}/timeline`, { token: ntd })).interviews.find(pick)
+const soonRound = await roomOf(soonApp, (i) => i.status === "scheduled")
+const scoredRound = await roomOf(roundsApp, (i) => i.result)
 
 console.log("Khách")
 let s = await session()
@@ -127,6 +131,8 @@ await capture(s.page, "ntd-tin-cua-toi", { path: "/recruiter/jobs" })
 await capture(s.page, "ntd-ung-vien-xep-hang", { path: `/recruiter/jobs/${backendJob.id}`, full: true })
 await capture(s.page, "ntd-chi-tiet-ho-so", { path: `/recruiter/applications/${roundsApp.id}`, full: true })
 await capture(s.page, "ntd-lich-phong-van", { path: "/recruiter/interviews", full: true })
+if (soonRound) await capture(s.page, "ntd-phong-phong-van", { path: `/recruiter/applications/${soonApp.id}/interviews/${soonRound.id}`, full: true })
+if (scoredRound) await capture(s.page, "ntd-ket-luan-vong", { path: `/recruiter/applications/${roundsApp.id}/interviews/${scoredRound.id}` })
 await capture(s.page, "ntd-hen-phong-van", {
   path: `/recruiter/applications/${freshApp.id}`, target: "[role=dialog]",
   before: async (p) => {

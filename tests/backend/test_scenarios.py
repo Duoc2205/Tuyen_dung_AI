@@ -692,6 +692,58 @@ def test_tc38_interview_rounds(w):
     assert c.delete(f"/api/interviews/{iv2}", headers=h).json()["status"] == "cancelled"
 
 
+def test_tc40_interviewer_steps(w):
+    """TC40: các bước của người phỏng vấn trên một buổi — ghi chú nội bộ (ứng viên không thấy), nhắc ứng viên (tối đa 1 lần/giờ),
+    chưa đến giờ thì không điểm danh / kết luận; sau giờ: đánh dấu đã phỏng vấn -> nhắc chấm phiếu -> phiếu -> nhắc kết luận ->
+    kết luận Đạt (trạng thái hồ sơ giữ nguyên, NTD tự làm bước sau); vòng khác: ứng viên vắng mặt -> ứng viên được báo,
+    không chấm phiếu được; kết luận / phiếu là nội bộ."""
+    from datetime import datetime, timedelta, timezone
+    c, h = w["c"], w["rec"]
+    jid = c.post("/api/jobs", json={**JOB, "title": "Tin TC40"}, headers=h).json()["id"]
+    aid = c.post("/api/applications", json={"job_id": jid, "cv_id": w["cv"]}, headers=w["cand"]).json()["id"]
+    at = (datetime.now(timezone.utc) + timedelta(days=11)).replace(minute=0, second=0, microsecond=0)
+    body = {"at": at.isoformat(), "location": "Phòng 401", "mode": "onsite", "duration_min": 45, "force": True}
+    iv = c.post(f"/api/applications/{aid}/interviews", json=body, headers=h).json()["id"]
+    # chuẩn bị
+    r = c.put(f"/api/interviews/{iv}/notes", json={"notes": "Hỏi kỹ về FastAPI, kiểm tra kinh nghiệm Docker"}, headers=h)
+    assert r.status_code == 200 and r.json()["notes"].startswith("Hỏi kỹ")
+    assert c.put(f"/api/interviews/{iv}/notes", json={"notes": "x"}, headers=w["rec2"]).status_code == 404
+    assert c.post(f"/api/interviews/{iv}/remind", headers=h).status_code == 200
+    assert c.post(f"/api/interviews/{iv}/remind", headers=h).status_code == 429          # vừa nhắc
+    assert any(n["type"] == "interview_reminder" for n in c.get("/api/notifications", headers=w["cand"]).json()["items"])
+    assert c.post(f"/api/interviews/{iv}/attendance", json={"attended": True}, headers=h).status_code == 409  # chưa đến giờ
+    assert c.put(f"/api/interviews/{iv}/result", json={"result": "pass"}, headers=h).status_code == 409
+    mine = c.get(f"/api/applications/{aid}/timeline", headers=w["cand"]).json()
+    assert not ({"notes", "result", "scorecard"} & set(mine["interviews"][0]))                # ứng viên không thấy phần nội bộ
+    resp = c.post(f"/api/interviews/{iv}/respond", json={"response": "confirmed"}, headers=w["cand"]).json()
+    assert "notes" not in resp
+    # sau giờ hẹn
+    _past(iv)
+    assert c.post(f"/api/interviews/{iv}/remind", headers=h).status_code == 409
+    assert c.post(f"/api/interviews/{iv}/attendance", json={"attended": True}, headers=h).json()["status"] == "done"
+    todo = c.get("/api/applications/recruiter/summary", headers=h).json()["todo"]
+    assert any(t["kind"] == "need_scorecard" and t["interview_id"] == iv for t in todo)
+    card = {"ratings": {"expertise": 4, "problem_solving": 4, "communication": 4, "attitude": 5}, "recommendation": "yes"}
+    c.put(f"/api/interviews/{iv}/scorecard", json=card, headers=h)
+    todo = c.get("/api/applications/recruiter/summary", headers=h).json()["todo"]
+    assert any(t["kind"] == "need_result" and t["interview_id"] == iv for t in todo)
+    assert c.put(f"/api/interviews/{iv}/result", json={"result": "pass"}, headers=h).json()["result"] == "pass"
+    assert c.get(f"/api/applications/{aid}/detail", headers=h).json()["application"]["status"] == "interview"  # không tự chuyển
+    assert not any(t.get("interview_id") == iv for t in c.get("/api/applications/recruiter/summary", headers=h).json()["todo"])
+    ev = c.get(f"/api/applications/{aid}/timeline", headers=w["cand"]).json()["events"]
+    assert "interview_result" not in {e["type"] for e in ev} and "interview_done" in {e["type"] for e in ev}
+    # vòng 2: vắng mặt
+    iv2 = c.post(f"/api/applications/{aid}/interviews", json={**body, "at": (at + timedelta(days=1)).isoformat()}, headers=h).json()["id"]
+    _past(iv2)
+    assert c.post(f"/api/interviews/{iv2}/attendance", json={"attended": False}, headers=h).json()["status"] == "no_show"
+    assert c.put(f"/api/interviews/{iv2}/scorecard", json=card, headers=h).status_code == 409
+    assert any(n["type"] == "interview_no_show" for n in c.get("/api/notifications", headers=w["cand"]).json()["items"])
+    rounds = c.get(f"/api/applications/{aid}/timeline", headers=h).json()["interviews"]
+    assert [x["status"] for x in rounds] == ["done", "no_show"] and rounds[0]["notes"]
+    # hẹn lại vòng 3 sau khi vắng mặt được
+    assert c.post(f"/api/applications/{aid}/interviews", json={**body, "at": (at + timedelta(days=2)).isoformat()}, headers=h).json()["round"] == 3
+
+
 def test_tc39_offer_letter_and_expiry(w):
     """TC39: lời mời nhận việc có nội dung (lương, ngày bắt đầu, hạn trả lời) — hạn quá khứ bị chặn, không gửi khi còn vòng
     phỏng vấn chưa diễn ra; ứng viên thấy nội dung; quá hạn -> tự động báo cả hai bên (trạng thái giữ nguyên), ứng viên không

@@ -162,7 +162,7 @@ for _k, _c in CANDIDATES.items():  # email hư cấu trong CV (tên miền examp
 #   submitted / reviewing        : chỉ nộp / đã mở xem
 #   stale                        : nộp từ 5 ngày trước, chưa xem (hiện ở "Việc cần làm")
 #   interview_reschedule         : hẹn vòng 1, ứng viên xin đổi lịch (hiện ở "Việc cần làm")
-#   interview_need_score         : vòng 1 đã diễn ra, chưa có phiếu đánh giá (hiện ở "Việc cần làm")
+#   interview_need_score         : vòng 1 đã qua giờ, chưa điểm danh / chấm phiếu (hiện ở "Việc cần làm", "Phòng phỏng vấn")
 #   round2                       : vòng 1 đã chấm phiếu, đã hẹn vòng 2 trực tuyến, chưa xác nhận (ứng viên chính bấm khi trình bày)
 #   offered / hired              : đã phỏng vấn + chấm phiếu -> thư mời nhận việc (hired: ứng viên tự nhận lời)
 #   rejected                     : từ chối kèm lý do nội bộ + thư gửi ứng viên
@@ -360,6 +360,8 @@ def main():
             shift(aid, 5)
         elif step == "interview_reschedule":
             iid = round_(3, 9, 30, msg="Mang theo laptop để làm bài tập nhỏ về FastAPI (30 phút).")
+            ntd.ok("PUT", f"/api/interviews/{iid}/notes", "ghi chú chuẩn bị",
+                   body={"notes": "Chuẩn bị: hỏi kỹ phần Redis cache và cách xử lý tải cao; bài tập FastAPI 30 phút."})
             users[cand].ok("POST", f"/api/interviews/{iid}/respond", "xin đổi lịch",
                            body={"response": "reschedule", "note": "Sáng hôm đó em có lịch bảo vệ khóa luận, em xin dời sang chiều cùng ngày hoặc sáng hôm sau ạ."})
         elif step == "interview_need_score":
@@ -369,8 +371,11 @@ def main():
             iid = round_(1, 14 if step == "round2" else 10)
             shift(aid, 14 if step == "hired" else 7)
             ratings, rec, comment = SCORES[(cand, job)]
+            ntd.ok("POST", f"/api/interviews/{iid}/attendance", "điểm danh", body={"attended": True})
+            ntd.ok("PUT", f"/api/interviews/{iid}/notes", "ghi chú phỏng vấn", body={"notes": comment})
             ntd.ok("PUT", f"/api/interviews/{iid}/scorecard", "chấm phiếu phỏng vấn",
                    body={"ratings": ratings, "recommendation": rec, "comment": comment})
+            ntd.ok("PUT", f"/api/interviews/{iid}/result", "kết luận vòng", body={"result": "pass"})
             if step == "round2":
                 round_(2, 14, online=True, msg="Vòng 2 trao đổi chuyên môn với trưởng nhóm (Python, pandas) qua Google Meet.")
             else:

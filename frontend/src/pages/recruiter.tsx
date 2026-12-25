@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   ArrowLeft, BriefcaseBusiness, CalendarClock, CalendarDays, ChartColumn, Check, CircleCheck, CircleX, Clock, Columns3, Download, Eye, EyeOff,
-  FileSignature, Filter, Gauge, History, Hourglass, Inbox, Info, KanbanSquare, Lightbulb, List, ListTodo, LoaderCircle, Mail, MapPin, Pencil,
+  DoorOpen, FileSignature, Filter, Flag, Gauge, History, Hourglass, Inbox, Info, KanbanSquare, Lightbulb, List, ListTodo, LoaderCircle, Mail, MapPin, Pencil,
   Phone, Plus, Search, ShieldCheck, Star, TrendingUp, TriangleAlert, Trophy, UserRound, Users, Wallet, Zap,
 } from "lucide-react"
 import { useEffect, useState, type FormEvent } from "react"
@@ -19,7 +19,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { InterviewRounds, MODE_ICON, NextActions, ResponseBadge, Stars, TimelineList, Where, usePipeline } from "@/components/pipeline"
+import { InterviewRounds, MODE_ICON, NextActions, ResponseBadge, Stars, TimelineList, Where, interviewState, usePipeline } from "@/components/pipeline"
 import { api, type AppStatus, type CalendarItem, type Job, type JobInput, type RecruiterApplication, type TodoItem } from "@/lib/api"
 import { useAuth } from "@/lib/auth"
 import {
@@ -37,6 +37,8 @@ const TODO_META: Record<TodoItem["kind"], { icon: typeof Clock; tone: string; te
     text: (t, who) => `${who} xin đổi lịch phỏng vấn vòng ${t.round}${t.note ? `: “${t.note}”` : ""}` },
   offer_expired: { icon: Hourglass, tone: "bg-rose-100 text-rose-700", cta: "Gia hạn / kết thúc",
     text: (t, who) => `Lời mời nhận việc cho ${who} đã quá hạn (${fmtDate(t.at)}), chưa có trả lời` },
+  need_result: { icon: Flag, tone: "bg-sky-100 text-sky-700", cta: "Kết luận",
+    text: (t, who) => `Đã có phiếu vòng ${t.round} của ${who} — chưa kết luận Đạt / Không đạt` },
   need_scorecard: { icon: Star, tone: "bg-violet-100 text-violet-700", cta: "Đánh giá",
     text: (t, who) => `Phỏng vấn vòng ${t.round} với ${who} đã diễn ra (${fmtDate(t.at)}) — chưa có phiếu đánh giá` },
   offer_due: { icon: Clock, tone: "bg-amber-50 text-amber-700", cta: "Xem",
@@ -62,7 +64,7 @@ function TodoCard({ items }: { items: TodoItem[] }) {
               const m = TODO_META[t.kind]
               const who = t.candidate ?? `ứng viên #${t.application_id}`
               return (
-                <Link key={i} to={`/recruiter/applications/${t.application_id}`}
+                <Link key={i} to={`/recruiter/applications/${t.application_id}${t.interview_id ? `/interviews/${t.interview_id}` : ""}`}
                   className="group flex items-start gap-3 rounded-lg border p-3 transition-colors hover:border-primary/40 hover:bg-muted/40">
                   <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg", m.tone)}><m.icon className="size-4" /></span>
                   <span className="grid min-w-0 flex-1 gap-0.5">
@@ -108,15 +110,17 @@ function PipelineSteps({ status }: { status: AppStatus }) {
 // ---------------- Lịch phỏng vấn của công ty ----------------
 export function InterviewsPage() {
   const cal = useQuery({ queryKey: ["calendar"], queryFn: api.interviewCalendar })
-  const pa = usePipeline()
   const [tab, setTab] = useState<"upcoming" | "review" | "done">("upcoming")
   const now = Date.now()
-  const items = cal.data ?? []
+  const items = (cal.data ?? []).filter((x) => x.interview.status !== "cancelled")
+  const future = (x: CalendarItem) => x.interview.status === "scheduled" && new Date(x.interview.at).getTime() > now
+  // cần xử lý: hồ sơ còn ở bước phỏng vấn mà buổi đã qua giờ nhưng chưa điểm danh / chưa có phiếu / chưa kết luận
+  const pending = (x: CalendarItem) => x.app_status === "interview" && !future(x)
+    && (x.interview.status === "scheduled" || (x.interview.status === "done" && (!x.interview.scorecard || !x.interview.result)))
   const groups = {
-    upcoming: items.filter((x) => x.interview.status === "scheduled" && new Date(x.interview.at).getTime() > now),
-    review: items.filter((x) => (x.interview.status === "scheduled" && new Date(x.interview.at).getTime() <= now)
-      || (x.interview.status === "done" && !x.interview.scorecard)).reverse(),
-    done: items.filter((x) => x.interview.status === "done" && x.interview.scorecard).reverse(),
+    upcoming: items.filter(future),
+    review: items.filter(pending).reverse(),
+    done: items.filter((x) => !future(x) && !pending(x)).reverse(),
   }
   const week = groups.upcoming.filter((x) => new Date(x.interview.at).getTime() < now + 7 * 86400000).length
   const list = groups[tab]
@@ -125,14 +129,14 @@ export function InterviewsPage() {
     ;(m[k] ??= []).push(x)
     return m
   }, {})
-  const TABS = [["upcoming", "Sắp tới"], ["review", "Chờ đánh giá"], ["done", "Đã đánh giá"]] as const
+  const TABS = [["upcoming", "Sắp tới"], ["review", "Cần xử lý"], ["done", "Đã xong"]] as const
   return (
     <>
       <PageHeader icon={CalendarDays} title="Lịch phỏng vấn" description="Mọi buổi phỏng vấn của công ty, theo ngày. Ứng viên xác nhận hoặc xin đổi lịch ngay trên hệ thống." />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard icon={CalendarClock} label="Sắp tới" value={groups.upcoming.length} hint={`${week} buổi trong 7 ngày`} tone="violet" />
-        <StatCard icon={Star} label="Chờ đánh giá" value={groups.review.length} hint="Đã diễn ra, chưa có phiếu" tone="amber" />
-        <StatCard icon={CircleCheck} label="Đã đánh giá" value={groups.done.length} hint="30 ngày gần đây" tone="green" />
+        <StatCard icon={Star} label="Cần xử lý" value={groups.review.length} hint="Chờ điểm danh, phiếu hoặc kết luận" tone="amber" />
+        <StatCard icon={CircleCheck} label="Đã xong" value={groups.done.length} hint="30 ngày gần đây" tone="green" />
       </div>
       <div className="flex flex-wrap gap-2" role="tablist">
         {TABS.map(([k, label]) => (
@@ -145,7 +149,7 @@ export function InterviewsPage() {
       </div>
       {cal.isLoading && <Loading />}
       {cal.data && list.length === 0 && (
-        <EmptyState icon={CalendarDays} title={tab === "upcoming" ? "Chưa có lịch phỏng vấn sắp tới" : tab === "review" ? "Không có buổi nào chờ đánh giá" : "Chưa có phiếu đánh giá"}
+        <EmptyState icon={CalendarDays} title={tab === "upcoming" ? "Chưa có lịch phỏng vấn sắp tới" : tab === "review" ? "Không có buổi nào cần xử lý" : "Chưa có buổi phỏng vấn nào xong"}
           description="Hẹn phỏng vấn từ trang hồ sơ ứng viên của từng tin tuyển dụng." />
       )}
       <div className="grid gap-5">
@@ -169,7 +173,8 @@ export function InterviewsPage() {
                           {x.candidate ?? `Ứng viên ẩn danh #${x.application_id}`}</Link>
                         <Badge variant="outline">Vòng {iv.round}</Badge>
                         <span className="flex items-center gap-1 text-xs text-muted-foreground"><Icon className="size-3.5" />{MODE_LABEL[iv.mode]}</span>
-                        {iv.status === "scheduled" && tab === "upcoming" && <ResponseBadge r={iv.candidate_response} />}
+                        {tab === "upcoming" ? <ResponseBadge r={iv.candidate_response} />
+                          : <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", interviewState(iv).cls)}>{interviewState(iv).label}</span>}
                         {iv.scorecard && <><Stars value={iv.scorecard.avg} /><span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", REC_STYLE[iv.scorecard.recommendation])}>{REC_LABEL[iv.scorecard.recommendation]}</span></>}
                       </div>
                       <Link to={`/recruiter/jobs/${x.job_id}`} className="truncate text-sm text-muted-foreground hover:text-primary">{x.job_title}</Link>
@@ -179,9 +184,9 @@ export function InterviewsPage() {
                     </div>
                     <div className="flex items-center gap-2">
                       <ScoreRing value={x.score} size={40} stroke={4} />
-                      {tab === "review" && <Button size="sm" onClick={() => pa.score(iv)}><Star />Đánh giá</Button>}
-                      {tab === "upcoming" && <Button size="sm" variant="outline" onClick={() => api.downloadIcs(iv.id).catch((e) => toast.error(e.message))}><Download />.ics</Button>}
-                      <Link to={`/recruiter/applications/${x.application_id}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>Hồ sơ</Link>
+                      {tab === "upcoming" && <Button size="sm" variant="ghost" onClick={() => api.downloadIcs(iv.id).catch((e) => toast.error(e.message))}><Download />.ics</Button>}
+                      <Link to={`/recruiter/applications/${x.application_id}/interviews/${iv.id}`}
+                        className={buttonVariants({ size: "sm", variant: tab === "done" ? "outline" : "default" })}><DoorOpen />Phòng phỏng vấn</Link>
                     </div>
                   </CardContent>
                 </Card>
@@ -190,7 +195,6 @@ export function InterviewsPage() {
           </section>
         ))}
       </div>
-      {pa.dialogs}
     </>
   )
 }

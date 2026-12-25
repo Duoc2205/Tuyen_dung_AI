@@ -182,10 +182,13 @@ export interface Interview {
   location: string
   interviewer: string | null
   message: string | null
-  status: "scheduled" | "done" | "cancelled"
+  status: "scheduled" | "done" | "no_show" | "cancelled"
   candidate_response: "confirmed" | "reschedule" | null
   response_note: string | null
   scorecard?: Scorecard | null
+  notes?: string | null            // ghi chú người phỏng vấn — nội bộ
+  result?: "pass" | "fail" | null  // kết luận vòng — nội bộ
+  reminded_at?: string | null
   created_at: string
 }
 export interface InterviewInput {
@@ -216,7 +219,7 @@ export interface CalendarItem {
   candidate: string | null
 }
 export interface TodoItem {
-  kind: "reschedule" | "offer_expired" | "need_scorecard" | "offer_due" | "stale"
+  kind: "reschedule" | "offer_expired" | "need_scorecard" | "need_result" | "offer_due" | "stale"
   application_id: number
   job_id: number
   job_title: string
@@ -435,6 +438,13 @@ export const api = {
   interviewCalendar: () => request<CalendarItem[]>("/api/interviews/calendar"),
   sendOffer: (appId: number, b: OfferInput) =>
     request<Application>(`/api/applications/${appId}/offer-letter`, { method: "PUT", body: json(b) }),
+  saveInterviewNotes: (iid: number, notes: string) =>
+    request<Interview>(`/api/interviews/${iid}/notes`, { method: "PUT", body: json({ notes }) }),
+  remindInterview: (iid: number) => request<Interview>(`/api/interviews/${iid}/remind`, { method: "POST" }),
+  markAttendance: (iid: number, attended: boolean) =>
+    request<Interview>(`/api/interviews/${iid}/attendance`, { method: "POST", body: json({ attended }) }),
+  roundResult: (iid: number, result: "pass" | "fail") =>
+    request<Interview>(`/api/interviews/${iid}/result`, { method: "PUT", body: json({ result }) }),
   timeline: (appId: number) => request<Timeline>(`/api/applications/${appId}/timeline`),
   applicantDetail: (id: number) => request<ApplicantDetail>(`/api/applications/${id}/detail`),
   recruiterSummary: () => request<RecruiterSummary>("/api/applications/recruiter/summary"),

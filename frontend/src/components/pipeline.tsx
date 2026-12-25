@@ -2,7 +2,7 @@
 // (hẹn phỏng vấn, gửi lời mời nhận việc, từ chối kèm thư, phiếu đánh giá). Người quyết định — hệ thống kiểm tra, ghi nhật ký, báo ứng viên.
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import {
-  Ban, Building2, CalendarClock, CalendarPlus, Check, CircleCheck, CircleX, Clock, Download, Eye, FileSignature, History,
+  Ban, Building2, CalendarClock, CalendarPlus, Check, CircleCheck, CircleX, Clock, DoorOpen, Download, Eye, FileSignature, History,
   LoaderCircle, MapPin, MessageSquareText, MoreHorizontal, Pencil, Phone, RotateCcw, Send, Star, TriangleAlert, UserCheck, Video,
 } from "lucide-react"
 import { useState, type FormEvent, type ReactNode } from "react"
@@ -29,7 +29,7 @@ type Kind = "review" | "schedule" | "reschedule" | "offer" | "reject" | "reopen"
 type Dlg =
   | { kind: "schedule"; app: RecruiterApplication; interview?: Interview }
   | { kind: "offer"; app: RecruiterApplication }
-  | { kind: "reject"; ids: number[]; jobTitle: string; withdraw?: boolean }
+  | { kind: "reject"; ids: number[]; jobTitle: string; withdraw?: boolean; reason?: RejectReason }
   | { kind: "scorecard"; interview: Interview }
   | { kind: "hire"; app: RecruiterApplication }
   | null
@@ -38,7 +38,7 @@ export const MODE_ICON = { onsite: Building2, online: Video, phone: Phone }
 const isUrl = (s: string) => /^https?:\/\//.test(s)
 const upcoming = (iso: string | null | undefined) => !!iso && new Date(iso).getTime() > Date.now()
 
-function useRefresh() {
+export function useRefresh() {
   const qc = useQueryClient()
   return () => {
     for (const k of ["applicants", "applicant", "recruiter-summary", "timeline", "calendar"]) qc.invalidateQueries({ queryKey: [k] })
@@ -54,11 +54,11 @@ export function usePipeline() {
     onSuccess: (a) => { toast.success(`Đã chuyển sang “${STATUS_LABEL[a.status]}” · ứng viên được báo ngay`); refresh() },
     onError: (e) => toast.error(e.message),
   })
-  const act = (a: RecruiterApplication, kind: Kind, interview?: Interview) => {
+  const act = (a: RecruiterApplication, kind: Kind, interview?: Interview, reason?: RejectReason) => {
     if (kind === "review" || kind === "reopen") return move.mutate({ id: a.id, status: "reviewing" })
     if (kind === "schedule" || kind === "reschedule") return setDlg({ kind: "schedule", app: a, interview })
     if (kind === "offer") return setDlg({ kind: "offer", app: a })
-    if (kind === "reject") return setDlg({ kind: "reject", ids: [a.id], jobTitle: a.job_title ?? "", withdraw: a.status === "offered" })
+    if (kind === "reject") return setDlg({ kind: "reject", ids: [a.id], jobTitle: a.job_title ?? "", withdraw: a.status === "offered", reason })
     if (kind === "hire") return setDlg({ kind: "hire", app: a })
     if (kind === "scorecard" && interview) return setDlg({ kind: "scorecard", interview })
   }
@@ -80,7 +80,7 @@ export function usePipeline() {
     <>
       {dlg?.kind === "schedule" && <ScheduleDialog app={dlg.app} interview={dlg.interview} onClose={close} />}
       {dlg?.kind === "offer" && <OfferDialog app={dlg.app} onClose={close} />}
-      {dlg?.kind === "reject" && <RejectDialog ids={dlg.ids} jobTitle={dlg.jobTitle} withdraw={dlg.withdraw} onClose={close} />}
+      {dlg?.kind === "reject" && <RejectDialog ids={dlg.ids} jobTitle={dlg.jobTitle} withdraw={dlg.withdraw} initial={dlg.reason} onClose={close} />}
       {dlg?.kind === "scorecard" && <ScorecardDialog interview={dlg.interview} onClose={close} />}
       {dlg?.kind === "hire" && (
         <SimpleConfirm title="Xác nhận ứng viên đã nhận việc?" busy={move.isPending} confirmLabel="Xác nhận đã nhận việc"
@@ -317,11 +317,13 @@ const rejectLetter = (job: string, reason: string, withdraw?: boolean) => withdr
     ? `Cảm ơn bạn đã quan tâm và ứng tuyển vị trí ${job}. Vị trí này hiện đã tuyển đủ người nên chúng tôi chưa thể tiếp tục với hồ sơ của bạn. Chúng tôi sẽ lưu hồ sơ và liên hệ khi có vị trí phù hợp.`
     : `Cảm ơn bạn đã dành thời gian ứng tuyển vị trí ${job}. Sau khi cân nhắc kỹ, chúng tôi rất tiếc chưa thể tiếp tục với hồ sơ của bạn ở thời điểm này. Chúc bạn sớm tìm được công việc phù hợp và mong có dịp hợp tác trong tương lai.`
 
-function RejectDialog({ ids, jobTitle, withdraw, onClose }: { ids: number[]; jobTitle: string; withdraw?: boolean; onClose: () => void }) {
+function RejectDialog({ ids, jobTitle, withdraw, initial, onClose }: {
+  ids: number[]; jobTitle: string; withdraw?: boolean; initial?: RejectReason; onClose: () => void
+}) {
   const refresh = useRefresh()
-  const [reason, setReason] = useState<RejectReason>(withdraw ? "other" : "skills")
+  const [reason, setReason] = useState<RejectReason>(initial ?? (withdraw ? "other" : "skills"))
   const [send, setSend] = useState(true)
-  const [text, setText] = useState(rejectLetter(jobTitle || "này", "skills", withdraw))
+  const [text, setText] = useState(rejectLetter(jobTitle || "này", initial ?? "skills", withdraw))
   const [edited, setEdited] = useState(false)
   const run = useMutation({
     mutationFn: () => {
@@ -463,6 +465,8 @@ export function ResponseBadge({ r }: { r: string | null | undefined }) {
 
 export function interviewState(iv: Interview) {
   if (iv.status === "cancelled") return { label: "Đã hủy", cls: "bg-muted text-muted-foreground" }
+  if (iv.status === "no_show") return { label: "Ứng viên vắng mặt", cls: "bg-rose-50 text-rose-700" }
+  if (iv.result) return iv.result === "pass" ? { label: "Đạt vòng này", cls: "bg-emerald-100 text-emerald-800" } : { label: "Không đạt", cls: "bg-rose-50 text-rose-700" }
   if (iv.status === "done") return iv.scorecard ? { label: "Đã đánh giá", cls: "bg-emerald-50 text-emerald-700" } : { label: "Đã diễn ra", cls: "bg-slate-100 text-slate-700" }
   if (new Date(iv.at).getTime() > Date.now()) return { label: "Sắp diễn ra", cls: "bg-violet-50 text-violet-700" }
   return { label: "Chờ đánh giá", cls: "bg-amber-100 text-amber-800" }
@@ -525,14 +529,18 @@ export function InterviewRounds({ app, interviews, onAct }: {
                 {sc.by && <span className="text-[11px] text-muted-foreground">{sc.by}{sc.at ? ` · ${fmtDate(sc.at)}` : ""}</span>}
               </div>
             )}
+            {iv.notes && <p className="line-clamp-2 rounded-md border border-dashed p-2 text-xs text-muted-foreground">Ghi chú: {iv.notes}</p>}
             {iv.status !== "cancelled" && (
               <div className="flex flex-wrap gap-1.5">
+                <Link to={`/recruiter/applications/${app.id}/interviews/${iv.id}`}
+                  className="inline-flex h-6 items-center gap-1 rounded-md bg-primary px-2 text-xs font-medium text-primary-foreground hover:bg-primary/90">
+                  <DoorOpen className="size-3.5" />Phòng phỏng vấn</Link>
                 {iv.status === "scheduled" && future && <>
                   <Button size="xs" variant="outline" onClick={() => onAct("reschedule", iv)}><Pencil />Đổi lịch</Button>
                   <Button size="xs" variant="outline" disabled={cancel.isPending} onClick={() => cancel.mutate(iv.id)}><CircleX />Hủy</Button>
                 </>}
-                {!future && app.status !== "hired" && (
-                  <Button size="xs" variant={sc ? "outline" : "default"} onClick={() => onAct("scorecard", iv)}><Star />{sc ? "Sửa đánh giá" : "Đánh giá"}</Button>
+                {!future && iv.status !== "no_show" && app.status !== "hired" && (
+                  <Button size="xs" variant="outline" onClick={() => onAct("scorecard", iv)}><Star />{sc ? "Sửa đánh giá" : "Đánh giá"}</Button>
                 )}
                 <Button size="xs" variant="ghost" onClick={() => api.downloadIcs(iv.id).catch((e) => toast.error(e.message))}><Download />.ics</Button>
               </div>

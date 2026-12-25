@@ -36,6 +36,9 @@ def init_db():
         c.execute(text("ALTER TABLE applications ADD COLUMN IF NOT EXISTS offer_expired_at TIMESTAMPTZ"))
         c.execute(text("ALTER TABLE applications ADD COLUMN IF NOT EXISTS reject_reason VARCHAR(40)"))
         c.execute(text("ALTER TABLE applications ADD COLUMN IF NOT EXISTS offer_response VARCHAR(10)"))
+        c.execute(text("ALTER TABLE interviews ADD COLUMN IF NOT EXISTS notes TEXT"))
+        c.execute(text("ALTER TABLE interviews ADD COLUMN IF NOT EXISTS result VARCHAR(10)"))
+        c.execute(text("ALTER TABLE interviews ADD COLUMN IF NOT EXISTS reminded_at TIMESTAMPTZ"))
         c.execute(text("ALTER TABLE jobs ADD COLUMN IF NOT EXISTS deadline DATE"))
         c.execute(text("ALTER TABLE jobs ADD COLUMN IF NOT EXISTS auto_review_min DOUBLE PRECISION"))
         # hồ sơ có từ trước khi có bảng vòng phỏng vấn / nhật ký: tạo vòng 1 từ lịch cũ và sự kiện "nộp hồ sơ"

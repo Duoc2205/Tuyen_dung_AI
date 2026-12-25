@@ -158,7 +158,25 @@ class InterviewOut(ORM):
     candidate_response: str | None
     response_note: str | None
     scorecard: dict | None = None
+    notes: str | None = None
+    result: str | None = None
+    reminded_at: datetime | None = None
     created_at: datetime
+
+
+INTERNAL_INTERVIEW = {"scorecard", "notes", "result"}  # ứng viên không thấy
+
+
+class InterviewNotesIn(BaseModel):
+    notes: str = Field("", max_length=10000)
+
+
+class AttendanceIn(BaseModel):
+    attended: bool
+
+
+class RoundResultIn(BaseModel):
+    result: Literal["pass", "fail"]
 
 
 RATING_KEYS = ("expertise", "problem_solving", "communication", "attitude")

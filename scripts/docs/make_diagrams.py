@@ -369,7 +369,7 @@ def erd():
     tables = {
         "interviews": (650, 40, 250, ["<b>PK</b> id", "<i>FK</i> application_id", "round", "at, duration_min", "mode, location",
                                       "interviewer, message", "status", "candidate_response, response_note", "scorecard (json)",
-                                      "created_at"]),
+                                      "notes, result, reminded_at", "created_at"]),
         "application_events": (970, 40, 250, ["<b>PK</b> id", "<i>FK</i> application_id", "actor", "type", "data (json)",
                                               "public", "created_at"]),
         "categories": (40, 340, 230, ["<b>PK</b> slug", "name"]),

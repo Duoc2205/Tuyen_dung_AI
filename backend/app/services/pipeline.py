@@ -25,7 +25,7 @@ FLOW: dict[AppStatus, set[AppStatus]] = {
 REJECT_VI = {"skills": "Kỹ năng chưa đáp ứng", "experience": "Kinh nghiệm chưa phù hợp", "interview": "Kết quả phỏng vấn",
              "filled": "Vị trí đã tuyển đủ", "no_show": "Không tham gia phỏng vấn", "other": "Lý do khác"}
 MODE_VI = {"onsite": "Trực tiếp", "online": "Trực tuyến", "phone": "Điện thoại"}
-INTERNAL_KEYS = {"reason", "recommendation", "avg", "comment"}  # không trả cho ứng viên
+INTERNAL_KEYS = {"reason", "recommendation", "avg", "comment", "result"}  # không trả cho ứng viên
 
 
 def move_error(app: Application, to: AppStatus) -> str | None:

@@ -13,7 +13,8 @@ from sqlalchemy.orm import Session
 from ..db import get_db
 from ..models import Application, ApplicationEvent, AppStatus, Interview, Job, Role, User
 from ..realtime import notify
-from ..schemas import (ApplicationOut, EventOut, InterviewIn, InterviewOut, InterviewReply, OfferLetterIn, ScorecardIn)
+from ..schemas import (INTERNAL_INTERVIEW, ApplicationOut, AttendanceIn, EventOut, InterviewIn, InterviewNotesIn, InterviewOut,
+                       InterviewReply, OfferLetterIn, RoundResultIn, ScorecardIn)
 from ..security import current_user, require
 from ..services import pipeline as pl
 from ..services.automation import today_vn
@@ -155,8 +156,8 @@ async def delete_interview(iid: int, user: User = Depends(require(Role.recruiter
 def save_scorecard(iid: int, body: ScorecardIn, user: User = Depends(require(Role.recruiter)), db: Session = Depends(get_db)):
     """Phiếu đánh giá sau phỏng vấn (người phỏng vấn chấm 1–5 theo tiêu chí + đề xuất). Lưu là buổi đó đã diễn ra."""
     iv = _company_interview(iid, user, db)
-    if iv.status == "cancelled":
-        raise HTTPException(status.HTTP_409_CONFLICT, "Buổi phỏng vấn đã hủy")
+    if iv.status in ("cancelled", "no_show"):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Buổi phỏng vấn đã hủy" if iv.status == "cancelled" else "Ứng viên vắng mặt buổi này")
     if iv.at > _now():
         raise HTTPException(status.HTTP_409_CONFLICT, "Buổi phỏng vấn chưa diễn ra")
     avg = round(sum(body.ratings.values()) / len(body.ratings), 2)
@@ -170,7 +171,72 @@ def save_scorecard(iid: int, body: ScorecardIn, user: User = Depends(require(Rol
     return iv
 
 
-@router.post("/interviews/{iid}/respond", response_model=InterviewOut)
+# ---------- các bước của người phỏng vấn: chuẩn bị (ghi chú, nhắc) -> phỏng vấn (có mặt / vắng) -> phiếu -> kết luận vòng ----------
+@router.put("/interviews/{iid}/notes", response_model=InterviewOut)
+def save_notes(iid: int, body: InterviewNotesIn, user: User = Depends(require(Role.recruiter)), db: Session = Depends(get_db)):
+    """Ghi chú của người phỏng vấn (chuẩn bị câu hỏi, ghi lại trong buổi). Nội bộ, không ghi nhật ký để tránh nhiễu."""
+    iv = _company_interview(iid, user, db)
+    if iv.status == "cancelled":
+        raise HTTPException(status.HTTP_409_CONFLICT, "Buổi phỏng vấn đã hủy")
+    iv.notes = body.notes.strip() or None
+    db.commit()
+    return iv
+
+
+@router.post("/interviews/{iid}/remind", response_model=InterviewOut)
+async def remind_candidate(iid: int, user: User = Depends(require(Role.recruiter)), db: Session = Depends(get_db)):
+    """NTD nhắc ứng viên về buổi sắp tới (ngoài lần nhắc tự động trước 24 giờ); tối đa 1 lần mỗi giờ."""
+    iv = _company_interview(iid, user, db)
+    if iv.status != "scheduled" or iv.at <= _now():
+        raise HTTPException(status.HTTP_409_CONFLICT, "Chỉ nhắc được buổi phỏng vấn sắp diễn ra")
+    if iv.reminded_at and iv.reminded_at > _now() - timedelta(hours=1):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Vừa nhắc ứng viên — thử lại sau 1 giờ")
+    iv.reminded_at = _now()
+    app = iv.application
+    pl.log(db, app.id, "recruiter", "interview_reminded", {"round": iv.round, "at": iv.at.isoformat()})
+    db.commit()
+    await notify(app.candidate_id, "interview_reminder", {**_notice(app, iv, False), "manual": True})
+    return iv
+
+
+@router.post("/interviews/{iid}/attendance", response_model=InterviewOut)
+async def mark_attendance(iid: int, body: AttendanceIn, user: User = Depends(require(Role.recruiter)), db: Session = Depends(get_db)):
+    """Sau giờ hẹn: đánh dấu đã phỏng vấn, hoặc ứng viên vắng mặt (ứng viên được báo; NTD tự quyết hẹn lại hay từ chối)."""
+    iv = _company_interview(iid, user, db)
+    if iv.status == "cancelled":
+        raise HTTPException(status.HTTP_409_CONFLICT, "Buổi phỏng vấn đã hủy")
+    if iv.at > _now():
+        raise HTTPException(status.HTTP_409_CONFLICT, "Chưa đến giờ phỏng vấn")
+    if not body.attended and iv.scorecard:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Buổi này đã có phiếu đánh giá")
+    iv.status = "done" if body.attended else "no_show"
+    if not body.attended:
+        iv.result = None
+    app = iv.application
+    pl.sync_interview(app)
+    pl.log(db, app.id, "recruiter", "interview_done" if body.attended else "interview_no_show", {"round": iv.round})
+    db.commit()
+    if not body.attended:
+        await notify(app.candidate_id, "interview_no_show",
+                     {"application_id": app.id, "job_id": app.job_id, "job_title": app.job.title, "round": iv.round})
+    return iv
+
+
+@router.put("/interviews/{iid}/result", response_model=InterviewOut)
+def round_result(iid: int, body: RoundResultIn, user: User = Depends(require(Role.recruiter)), db: Session = Depends(get_db)):
+    """Kết luận vòng (Đạt / Không đạt) — quyết định của NTD, nội bộ. Không tự chuyển trạng thái hồ sơ:
+    NTD làm bước tiếp theo (hẹn vòng sau, gửi thư mời, từ chối) bằng thao tác riêng."""
+    iv = _company_interview(iid, user, db)
+    if iv.status in ("cancelled", "no_show") or iv.at > _now():
+        raise HTTPException(status.HTTP_409_CONFLICT, "Chỉ kết luận được buổi phỏng vấn đã diễn ra")
+    iv.status, iv.result = "done", body.result
+    pl.sync_interview(iv.application)
+    pl.log(db, iv.application_id, "recruiter", "interview_result", {"round": iv.round, "result": body.result}, public=False)
+    db.commit()
+    return iv
+
+
+@router.post("/interviews/{iid}/respond", response_model=InterviewOut, response_model_exclude=INTERNAL_INTERVIEW)
 async def respond_interview(iid: int, body: InterviewReply, user: User = Depends(require(Role.candidate)), db: Session = Depends(get_db)):
     """Ứng viên xác nhận tham gia hoặc xin đổi lịch (kèm lý do/khung giờ mong muốn); NTD được báo ngay."""
     iv = db.get(Interview, iid)
@@ -245,6 +311,6 @@ def timeline(app_id: int, user: User = Depends(current_user), db: Session = Depe
                 "interviews": [InterviewOut.model_validate(iv).model_dump(mode="json") for iv in app.interviews]}
     if app.candidate_id == user.id:
         return {"events": [pl.public_view(e) for e in events if e.public],
-                "interviews": [InterviewOut.model_validate(iv).model_dump(mode="json", exclude={"scorecard"})
+                "interviews": [InterviewOut.model_validate(iv).model_dump(mode="json", exclude=INTERNAL_INTERVIEW)
                                for iv in app.interviews if iv.status != "cancelled"]}
     raise HTTPException(status.HTTP_404_NOT_FOUND, "Không tìm thấy hồ sơ ứng tuyển")

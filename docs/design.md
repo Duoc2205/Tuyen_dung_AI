@@ -54,7 +54,7 @@ erDiagram
   jobs { int id PK; string title; string category FK; json skills; string edu_min; int exp_months; text requirements; vector embedding; bool is_open; date deadline; float auto_review_min }
   cvs { int id PK; int owner_id FK; text text_anonymized; json parsed; string parse_method; string parse_status; json category_suggestions; vector embedding }
   applications { int id PK; int job_id FK; int cv_id FK; int candidate_id FK; string status; float score; json score_breakdown; text note; datetime interview_at; datetime interview_reminded_at; float offer_salary; date offer_start; date offer_deadline; text offer_message; string offer_response; string reject_reason }
-  interviews { int id PK; int application_id FK; int round; datetime at; int duration_min; string mode; string location; string interviewer; text message; string status; string candidate_response; json scorecard }
+  interviews { int id PK; int application_id FK; int round; datetime at; int duration_min; string mode; string location; string interviewer; text message; string status; string candidate_response; json scorecard; text notes; string result; datetime reminded_at }
   application_events { int id PK; int application_id FK; string actor; string type; json data; bool public; datetime created_at }
   notifications { int id PK; int user_id FK; string type; json data; bool read }
   chat_messages { int id PK; int user_id FK; int cv_id FK; string role; text content }
@@ -156,7 +156,15 @@ còn thiếu gì; lấy 50 tin gần nhất theo vector để gợi ý kỹ năn
 - đóng tin quá hạn nộp (`deadline`), báo NTD; API chặn nộp hồ sơ vào tin quá hạn;
 - lời mời nhận việc quá hạn trả lời: báo cả ứng viên và NTD (`offer_expired_at` chống báo lặp), **không** tự đổi trạng thái — NTD gia hạn hoặc kết thúc.
 
-**Quy trình tuyển dụng có hướng dẫn** (`services/pipeline.py`, `routers/interviews.py`, `components/pipeline.tsx`): NTD không chọn trạng thái tùy ý mà bấm "bước tiếp theo" theo trạng thái hiện tại (`FLOW`); bước cần thông tin thì mở hộp thoại tương ứng — hẹn phỏng vấn (kiểm tra giờ tương lai, trùng lịch ±thời lượng với buổi khác của công ty, có thể vẫn hẹn), gửi thư mời (lương, ngày bắt đầu, hạn ≥ hôm nay; không gửi khi còn vòng chưa diễn ra), từ chối (lý do nội bộ + thư mẫu gửi ứng viên, tùy chọn). Phiếu đánh giá phỏng vấn (4 tiêu chí 1–5 + đề xuất) chỉ chấm được sau giờ phỏng vấn, là đánh giá của người — không trộn vào điểm phù hợp do thuật toán tính. "Việc cần làm" xếp ưu tiên: ứng viên xin đổi lịch > lời mời quá hạn > chờ chấm phiếu > lời mời sắp hết hạn > hồ sơ chờ quá 3 ngày.
+**Quy trình tuyển dụng có hướng dẫn** (`services/pipeline.py`, `routers/interviews.py`, `components/pipeline.tsx`): NTD không chọn trạng thái tùy ý mà bấm "bước tiếp theo" theo trạng thái hiện tại (`FLOW`); bước cần thông tin thì mở hộp thoại tương ứng — hẹn phỏng vấn (kiểm tra giờ tương lai, trùng lịch ±thời lượng với buổi khác của công ty, có thể vẫn hẹn), gửi thư mời (lương, ngày bắt đầu, hạn ≥ hôm nay; không gửi khi còn vòng chưa diễn ra), từ chối (lý do nội bộ + thư mẫu gửi ứng viên, tùy chọn). Phiếu đánh giá phỏng vấn (4 tiêu chí 1–5 + đề xuất) chỉ chấm được sau giờ phỏng vấn, là đánh giá của người — không trộn vào điểm phù hợp do thuật toán tính. "Việc cần làm" xếp ưu tiên: ứng viên xin đổi lịch > lời mời quá hạn > chờ chấm phiếu > chờ kết luận vòng > lời mời sắp hết hạn > hồ sơ chờ quá 3 ngày.
+
+**Phòng phỏng vấn** (`pages/interview.tsx`, `/recruiter/applications/{id}/interviews/{iid}`): mỗi buổi đi theo 4 bước của người phỏng vấn,
+trang tự mở bước nên làm theo tình trạng buổi. (1) Chuẩn bị: thông tin buổi, phản hồi ứng viên, nhắc ứng viên (`POST /api/interviews/{id}/remind`,
+tối đa 1 lần/giờ), đổi lịch / hủy, bộ câu hỏi gợi ý sinh **theo mẫu** từ kết quả so khớp (kỹ năng khớp → kiểm chứng, kỹ năng thiếu → khả năng bù đắp,
+chênh lệch kinh nghiệm/học vấn, câu hỏi thái độ) — không dùng LLM, kèm nhắc không hỏi thông tin phân biệt; (2) Phỏng vấn: vào phòng họp, đánh dấu câu
+đã hỏi, điểm danh sau giờ hẹn (`POST /api/interviews/{id}/attendance`: đã phỏng vấn / ứng viên vắng mặt — ứng viên được báo); (3) Đánh giá: phiếu;
+(4) Kết luận vòng (`PUT /api/interviews/{id}/result`: Đạt / Không đạt, nội bộ) rồi NTD tự chọn bước tiếp (hẹn vòng sau, gửi thư mời, từ chối kèm thư —
+vắng mặt thì lý do "Vắng mặt"). Ghi chú người phỏng vấn (`PUT /api/interviews/{id}/notes`) luôn ở cột phải. Ghi chú, phiếu, kết luận không trả cho ứng viên.
 
 **Phương pháp so sánh** (chương 4.3, `scripts/eval/eval_matching.py`, `reports/matching.json`):
 - lọc từ khóa;

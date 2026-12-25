@@ -123,6 +123,18 @@ test("luồng tuyển dụng đầy đủ", async ({ page }) => {
     await expect(page.getByText(`uv_${run}@example.com`)).toBeVisible()
     await expect(page.getByText("Phòng họp E2E tầng 3").first()).toBeVisible()
     await expect(page.getByText(/Hẹn phỏng vấn vòng 1/)).toBeVisible()        // lịch sử hồ sơ
+    // phòng phỏng vấn: các bước của người phỏng vấn (chuẩn bị: câu hỏi gợi ý, ghi chú nội bộ, nhắc ứng viên)
+    await page.getByRole("link", { name: "Phòng phỏng vấn" }).first().click()
+    await expect(page.getByText("Bộ câu hỏi gợi ý")).toBeVisible()
+    await page.getByRole("checkbox", { name: "Đã hỏi" }).first().click()
+    await expect(page.getByText(/1\/\d+ đã hỏi/)).toBeVisible()
+    await page.getByPlaceholder(/Điểm cần hỏi thêm/).fill("Hỏi thêm về Spring Boot")
+    await page.getByRole("button", { name: "Lưu ghi chú" }).click()
+    await expect(page.getByText(/Đã lưu lúc/)).toBeVisible()
+    await page.getByRole("button", { name: "Nhắc ứng viên" }).click()
+    await expect(page.getByRole("button", { name: /Đã nhắc lúc/ })).toBeDisabled()
+    await page.getByRole("button", { name: /Kết luận vòng/ }).click()
+    await expect(page.getByText("Kết luận sau khi phỏng vấn xong.")).toBeVisible()  // chưa đến giờ thì chưa kết luận
     await logout(page)
   })
 
@@ -137,6 +149,7 @@ test("luồng tuyển dụng đầy đủ", async ({ page }) => {
     await expect(page.getByText("Người phỏng vấn: Trưởng nhóm E2E")).toBeVisible()
     await page.getByRole("button", { name: "Xác nhận tham gia" }).click()
     await expect(page.getByText("Đã xác nhận", { exact: true })).toBeVisible()
+    await expect(page.getByText("Hỏi thêm về Spring Boot")).toHaveCount(0)      // ghi chú người phỏng vấn là nội bộ
   })
 })
 

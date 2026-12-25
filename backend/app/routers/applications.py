@@ -111,7 +111,7 @@ def recruiter_summary(user: User = Depends(require(Role.recruiter)), db: Session
             "recent": [ApplicationOut.model_validate(x).model_dump(mode="json") for x in apps[:8]]}
 
 
-TODO_RANK = {"reschedule": 0, "offer_expired": 1, "need_scorecard": 2, "offer_due": 3, "stale": 4}
+TODO_RANK = {"reschedule": 0, "offer_expired": 1, "need_scorecard": 2, "need_result": 3, "offer_due": 4, "stale": 5}
 
 
 def _todo(apps: list[Application], db: Session) -> list[dict]:
@@ -126,12 +126,15 @@ def _todo(apps: list[Application], db: Session) -> list[dict]:
         if a.status == AppStatus.submitted and a.created_at < now - timedelta(days=3):
             out.append({**base, "kind": "stale", "at": a.created_at.isoformat()})
         for iv in a.interviews:
-            if iv.status != "scheduled":
+            item = {**base, "at": iv.at.isoformat(), "round": iv.round, "interview_id": iv.id}
+            if iv.status == "scheduled" and iv.candidate_response == "reschedule" and iv.at > now:
+                out.append({**item, "kind": "reschedule", "note": iv.response_note})
+            elif a.status != AppStatus.interview:  # hồ sơ đã sang bước khác thì không nhắc chấm phiếu / kết luận nữa
                 continue
-            if iv.candidate_response == "reschedule":
-                out.append({**base, "kind": "reschedule", "at": iv.at.isoformat(), "round": iv.round, "note": iv.response_note})
-            elif iv.at + timedelta(minutes=iv.duration_min) < now:
-                out.append({**base, "kind": "need_scorecard", "at": iv.at.isoformat(), "round": iv.round, "interview_id": iv.id})
+            elif iv.status in ("scheduled", "done") and not iv.scorecard and iv.at + timedelta(minutes=iv.duration_min) < now:
+                out.append({**item, "kind": "need_scorecard"})
+            elif iv.status == "done" and iv.scorecard and not iv.result:
+                out.append({**item, "kind": "need_result"})
         if a.status == AppStatus.offered and a.offer_deadline and a.offer_response is None:
             if a.offer_deadline < today:
                 out.append({**base, "kind": "offer_expired", "at": a.offer_deadline.isoformat()})
