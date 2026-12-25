@@ -156,7 +156,8 @@ def usecase_roles():
         ("Xem ứng viên đã xếp hạng", [(inc, "Xem giải thích điểm"), (ext, "So sánh 2–3 ứng viên"), (ext, "Xuất danh sách CSV")], None),
         ("Xem hồ sơ chi tiết<br>(ẩn danh)", [(ext, "Ghi chú hồ sơ")], None),
         ("Cập nhật trạng thái hồ sơ", [(ext, "Chuyển trạng thái hàng loạt"), (ext, "Hẹn lịch phỏng vấn")], None),
-        ("Xem tổng quan tuyển dụng", [], None),
+        ("Tiến hành phỏng vấn", [(ext, "Chấm phiếu đánh giá"), (ext, "Kết luận vòng<br>Đạt / Không đạt")], None),
+        ("Xem tổng quan tuyển dụng", [(ext, "Xem báo cáo tuyển dụng")], None),
         ("Quản lý thông tin công ty", [], None),
         ("Tự động sàng lọc sơ bộ,<br>nhắc lịch, đóng tin quá hạn", [], "ext"),
     ], extra_actor="Bộ hẹn giờ", note="Tiền điều kiện: đã đăng nhập với vai trò nhà tuyển dụng")

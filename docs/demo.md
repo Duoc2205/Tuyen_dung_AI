@@ -55,10 +55,11 @@ Trên máy dev có thể chạy seed thẳng từ máy: `.venv/Scripts/python.ex
 4. Mở **Chi tiết** hồ sơ vừa nộp → thanh các bước + nút **bước tiếp theo** (chỉ hiện thao tác hợp lệ) → **Mời phỏng vấn**: chọn hình thức (trực tiếp / trực tuyến / điện thoại), giờ, thời lượng, người phỏng vấn, lời nhắn. Hẹn trùng giờ buổi khác của công ty → cảnh báo. Cửa sổ ứng viên nhận thông báo ngay; từ vòng phỏng vấn NTD mới thấy họ tên, email, SĐT.
 5. **Lịch phỏng vấn** (thanh bên): sắp tới / cần xử lý / đã xong. Mở **Phòng phỏng vấn** của `uv1` (bước Chuẩn bị: câu hỏi gợi ý sinh từ kỹ năng khớp/thiếu, ghi chú nội bộ, **Nhắc ứng viên**). Sang **Cần xử lý** → phòng của `uv2`: **Đã phỏng vấn xong** → **Chấm phiếu** (4 tiêu chí 1–5 sao + đề xuất) → tự sang **Kết luận vòng** → Đạt / Không đạt → bước tiếp theo. *Nói:* phiếu và kết luận là của **người**, tách khỏi điểm phù hợp do thuật toán tính; câu hỏi sinh theo mẫu, không dùng LLM; ứng viên không thấy ghi chú, phiếu, kết luận.
 6. Hồ sơ `uv3` (đã mời nhận việc): xem thư mời (lương, ngày bắt đầu, hạn trả lời). Hồ sơ bị từ chối: lý do nội bộ + thư đã gửi; **Mở lại hồ sơ** được. Kanban: kéo thả chỉ nhận bước hợp lệ (cột cần thông tin như phỏng vấn / mời nhận việc thì mở hộp thoại). *Nói:* hệ thống **không tự quyết định tuyển hay loại**.
-7. **Đăng tin mới → Kiểm tra tin**: dán thử "Tuyển nữ, dưới 30 tuổi, ngoại hình ưa nhìn" → cảnh báo kèm trích dẫn và căn cứ BLLĐ 2019 Điều 3 khoản 8; gợi ý kỹ năng/lương từ 50 tin tương tự. (Không cần đăng.)
+7. **Báo cáo tuyển dụng** (thanh bên): phễu chuyển đổi (hồ sơ bị từ chối vẫn tính các bước đã qua), thời gian từ lúc nộp tới phỏng vấn / thư mời / tuyển được, tỷ lệ đạt phỏng vấn, nhận lời mời, lý do từ chối; lọc theo tin. *Nói:* thẻ "Điểm thuật toán so với lựa chọn của bạn" cho thấy hồ sơ được mời phỏng vấn có điểm phù hợp cao hơn nhóm bị loại — dùng để NTD tự kiểm tra gợi ý, **không** đưa ngược vào chấm điểm.
+8. **Đăng tin mới → Kiểm tra tin**: dán thử "Tuyển nữ, dưới 30 tuổi, ngoại hình ưa nhìn" → cảnh báo kèm trích dẫn và căn cứ BLLĐ 2019 Điều 3 khoản 8; gợi ý kỹ năng/lương từ 50 tin tương tự. (Không cần đăng.)
 
 ### 2.4 Quản trị (1–2 phút) — cửa sổ quản trị
-1. **Thống kê** tổng quan hệ thống (người dùng, tin, CV, hồ sơ).
+1. **Thống kê** tổng quan hệ thống (người dùng, tin, CV, hồ sơ) + phễu, thời gian tuyển, thư mời của toàn hệ thống.
 2. **Người dùng**: khóa/mở một tài khoản (ví dụ `uv6`), đổi lại sau.
 3. **Danh mục ngành**, **Tin tuyển dụng** (ẩn tin vi phạm).
 

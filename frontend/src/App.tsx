@@ -29,6 +29,7 @@ const MyJobsPage = lazy(() => recruiter().then((m) => ({ default: m.MyJobsPage }
 const ApplicantsPage = lazy(() => recruiter().then((m) => ({ default: m.ApplicantsPage })))
 const ApplicantDetailPage = lazy(() => recruiter().then((m) => ({ default: m.ApplicantDetailPage })))
 const InterviewsPage = lazy(() => recruiter().then((m) => ({ default: m.InterviewsPage })))
+const RecruiterReportPage = lazy(() => import("@/pages/reports").then((m) => ({ default: m.RecruiterReportPage })))
 const InterviewRoomPage = lazy(() => import("@/pages/interview").then((m) => ({ default: m.InterviewRoomPage })))
 const AdminDashboard = lazy(() => admin().then((m) => ({ default: m.AdminDashboard })))
 const AdminUsers = lazy(() => admin().then((m) => ({ default: m.AdminUsers })))
@@ -78,6 +79,7 @@ export default function App() {
               <Route path="recruiter/applications/:id/interviews/:iid" element={<Guard roles={["recruiter"]}><InterviewRoomPage /></Guard>} />
               <Route path="recruiter/jobs" element={<Guard roles={["recruiter"]}><MyJobsPage /></Guard>} />
               <Route path="recruiter/interviews" element={<Guard roles={["recruiter"]}><InterviewsPage /></Guard>} />
+              <Route path="recruiter/reports" element={<Guard roles={["recruiter"]}><RecruiterReportPage /></Guard>} />
               <Route path="recruiter/jobs/:id" element={<Guard roles={["recruiter"]}><ApplicantsPage /></Guard>} />
               <Route path="admin" element={<Guard roles={["admin"]}><AdminDashboard /></Guard>} />
               <Route path="admin/users" element={<Guard roles={["admin"]}><AdminUsers /></Guard>} />

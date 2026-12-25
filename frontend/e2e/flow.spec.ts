@@ -135,6 +135,9 @@ test("luồng tuyển dụng đầy đủ", async ({ page }) => {
     await expect(page.getByRole("button", { name: /Đã nhắc lúc/ })).toBeDisabled()
     await page.getByRole("button", { name: /Kết luận vòng/ }).click()
     await expect(page.getByText("Kết luận sau khi phỏng vấn xong.")).toBeVisible()  // chưa đến giờ thì chưa kết luận
+    await page.getByRole("link", { name: "Báo cáo tuyển dụng" }).click()         // báo cáo: phễu dựng từ nhật ký hồ sơ
+    await expect(page.getByText("Phễu chuyển đổi")).toBeVisible()
+    await expect(page.getByText("1 được mời phỏng vấn")).toBeVisible()
     await logout(page)
   })
 

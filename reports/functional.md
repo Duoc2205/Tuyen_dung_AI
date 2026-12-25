@@ -1,6 +1,6 @@
 # Kết quả kịch bản kiểm thử chức năng
 
-Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-25T21:11:19. Tổng 47 kịch bản: 47 đạt, 0 không đạt, 0 bỏ qua.
+Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-25T21:36:58. Tổng 48 kịch bản: 48 đạt, 0 không đạt, 0 bỏ qua.
 
 | Mã | Phân hệ | Kịch bản | Công cụ | Kết quả |
 |---|---|---|---|---|
@@ -46,6 +46,7 @@ Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-25T21:11:19. Tổng 47
 | TC38 | Nhà tuyển dụng | Phỏng vấn nhiều vòng — không hẹn vòng mới khi vòng trước chưa diễn ra; cảnh báo trùng lịch trong công ty (vẫn hẹn được khi xác nhận); ứng viên xác nhận / xin đổi lịch (phải nêu lý do), NTD được báo và thấy trong việc cần làm; đổi giờ thì xác nhận lại; tải lịch .ics; phiếu đánh giá chỉ sau khi diễn ra, ứng viên không thấy; lịch phỏng vấn công ty. | pytest | Đạt |
 | TC40 | Nhà tuyển dụng | Các bước của người phỏng vấn trên một buổi — ghi chú nội bộ (ứng viên không thấy), nhắc ứng viên (tối đa 1 lần/giờ), chưa đến giờ thì không điểm danh / kết luận; sau giờ: đánh dấu đã phỏng vấn -> nhắc chấm phiếu -> phiếu -> nhắc kết luận -> kết luận Đạt (trạng thái hồ sơ giữ nguyên, NTD tự làm bước sau); vòng khác: ứng viên vắng mặt -> ứng viên được báo, không chấm phiếu được; kết luận / phiếu là nội bộ. | pytest | Đạt |
 | TC39 | Nhà tuyển dụng | Lời mời nhận việc có nội dung (lương, ngày bắt đầu, hạn trả lời) — hạn quá khứ bị chặn, không gửi khi còn vòng phỏng vấn chưa diễn ra; ứng viên thấy nội dung; quá hạn -> tự động báo cả hai bên (trạng thái giữ nguyên), ứng viên không nhận lời được nữa; NTD gia hạn -> ứng viên nhận lời -> Đã tuyển; NTD có thể xác nhận đã nhận việc thay ứng viên. | pytest | Đạt |
+| TC41 | Nhà tuyển dụng | Báo cáo tuyển dụng của NTD — phễu dựng lại từ nhật ký (hồ sơ bị từ chối vẫn tính bước đã tới), thời gian tới khi tuyển, phỏng vấn / thư mời / lý do từ chối, điểm thuật toán so với lựa chọn của NTD; chỉ dữ liệu công ty mình, chỉ đọc (không đổi hồ sơ). Quản trị thấy cùng số liệu cho toàn hệ thống. | pytest | Đạt |
 | E2E01 | Giao diện (e2e) | Luồng tuyển dụng đầy đủ | playwright | Đạt |
 | E2E02 | Giao diện (e2e) | Phân quyền: ứng viên không vào được trang quản trị | playwright | Đạt |
 | E2E03 | Giao diện (e2e) | Quản trị: xem thống kê, khóa và mở khóa tài khoản | playwright | Đạt |

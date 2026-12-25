@@ -166,6 +166,16 @@ chênh lệch kinh nghiệm/học vấn, câu hỏi thái độ) — không dùn
 (4) Kết luận vòng (`PUT /api/interviews/{id}/result`: Đạt / Không đạt, nội bộ) rồi NTD tự chọn bước tiếp (hẹn vòng sau, gửi thư mời, từ chối kèm thư —
 vắng mặt thì lý do "Vắng mặt"). Ghi chú người phỏng vấn (`PUT /api/interviews/{id}/notes`) luôn ở cột phải. Ghi chú, phiếu, kết luận không trả cho ứng viên.
 
+**Báo cáo tuyển dụng** (`services/report.py`, `GET /api/applications/recruiter/report?job_id=&days=`, `pages/reports.tsx`):
+thống kê lại các thao tác đã ghi, lọc theo tin và theo ngày nộp. Phễu chuyển đổi dựng lại **bước xa nhất** mỗi hồ sơ đã tới từ
+nhật ký `application_events` + các vòng `interviews` + `offered_at` (hồ sơ bị từ chối ở vòng phỏng vấn vẫn được tính đã tới
+"Phỏng vấn"), kèm tỷ lệ so với tổng và so với bước trước; thời gian (trung vị số ngày) từ lúc nộp tới lần phản hồi đầu của NTD,
+lịch phỏng vấn, thư mời, nhận lời; phỏng vấn (số buổi theo tình trạng, tỷ lệ xác nhận, vắng mặt, kết luận Đạt, điểm phiếu trung bình,
+đề xuất); thư mời (tỷ lệ nhận lời, chờ, quá hạn, lương trung vị); hồ sơ kết thúc theo lý do nội bộ và bước dừng; **điểm thuật toán
+so với lựa chọn của NTD** (điểm trung bình của nhóm được mời phỏng vấn / bị từ chối trước phỏng vấn / đang chờ, tỷ lệ hồ sơ được mời
+nằm trong top 3 xếp hạng của tin). Báo cáo chỉ đọc: không đổi trạng thái, không đưa ngược vào chấm điểm. Quản trị xem cùng số liệu
+cho toàn hệ thống trong `GET /api/admin/stats` (khóa `pipeline`).
+
 **Phương pháp so sánh** (chương 4.3, `scripts/eval/eval_matching.py`, `reports/matching.json`):
 - lọc từ khóa;
 - TF-IDF;
@@ -186,7 +196,7 @@ vắng mặt thì lý do "Vắng mặt"). Ghi chú người phỏng vấn (`PUT 
 |---|---|---|
 | Chung | Trang chủ (tìm nhanh, nhóm ngành, bức tranh thị trường, câu hỏi thường gặp), đăng nhập, đăng ký (chọn vai trò), tìm việc có bộ lọc, chi tiết tin + việc tương tự, thị trường việc làm, chính sách dữ liệu, hồ sơ cá nhân | `pages/home.tsx`, `pages/Auth.tsx`, `pages/candidate.tsx`, `pages/market.tsx`, `pages/privacy.tsx`, `pages/profile.tsx` |
 | Ứng viên | Tổng quan; CV của tôi (tải lên, trạng thái phân tích thời gian thực, kỹ năng + trích dẫn, nhóm ngành, gợi ý việc làm, ứng tuyển); Việc đã lưu; Việc đã ứng tuyển (tiến trình, lịch phỏng vấn: xác nhận / xin đổi lịch / .ics, thư mời nhận việc, thư từ chối, lịch sử hồ sơ); Thử thêm kỹ năng; Trợ lý AI (trang riêng + nút nổi) | `pages/candidate.tsx`, `pages/skills.tsx`, `pages/chat.tsx`, `components/ChatWidget.tsx` |
-| Nhà tuyển dụng | Tổng quan (việc cần làm, xu hướng hồ sơ, phễu, lịch phỏng vấn); Tin tuyển dụng (đăng/sửa/đóng, kiểm tra tin); Ứng viên của tin (danh sách hoặc Kanban, nút bước tiếp theo, xem xét / từ chối kèm thư hàng loạt, so sánh 2–3 người, xuất CSV); Hồ sơ chi tiết (thanh các bước, CV ẩn danh, giải thích điểm, các vòng phỏng vấn + phiếu đánh giá, thư mời nhận việc, lịch sử hồ sơ, ghi chú); Lịch phỏng vấn | `pages/recruiter.tsx`, `components/pipeline.tsx`, `components/JobCheck.tsx` |
+| Nhà tuyển dụng | Tổng quan (việc cần làm, xu hướng hồ sơ, phễu, lịch phỏng vấn); Báo cáo tuyển dụng (phễu, thời gian, phỏng vấn, thư mời, lý do từ chối, điểm thuật toán so với lựa chọn); Tin tuyển dụng (đăng/sửa/đóng, kiểm tra tin); Ứng viên của tin (danh sách hoặc Kanban, nút bước tiếp theo, xem xét / từ chối kèm thư hàng loạt, so sánh 2–3 người, xuất CSV); Hồ sơ chi tiết (thanh các bước, CV ẩn danh, giải thích điểm, các vòng phỏng vấn + phiếu đánh giá, thư mời nhận việc, lịch sử hồ sơ, ghi chú); Lịch phỏng vấn | `pages/recruiter.tsx`, `components/pipeline.tsx`, `components/JobCheck.tsx` |
 | Quản trị | Thống kê (Recharts), người dùng, tin tuyển dụng, nhóm ngành | `pages/admin.tsx` |
 
 Bộ nhận diện (`frontend/src/index.css`): thanh bên và biểu ngữ màu "mực" (chàm thẫm, quầng sáng, lưới mờ), màu chủ đạo chàm,

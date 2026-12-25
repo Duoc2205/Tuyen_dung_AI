@@ -9,6 +9,7 @@ import { toast } from "sonner"
 import { EmptyState, Loading, PageHeader, StatCard, categoryIcon } from "@/components/common"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { FunnelCard, OffersCard, TimingCard } from "@/components/report"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -202,6 +203,14 @@ export function AdminDashboard() {
           </CardContent>
         </Card>
       </div>
+
+      {d && d.pipeline.applications > 0 && (  // quy trình tuyển dụng toàn hệ thống — cùng cách tính với báo cáo của NTD
+        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+          <FunnelCard r={d.pipeline} />
+          <TimingCard r={d.pipeline} />
+          <OffersCard r={d.pipeline} className="md:col-span-2 xl:col-span-1" />
+        </div>
+      )}
 
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
         <Card>

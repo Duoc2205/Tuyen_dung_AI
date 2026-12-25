@@ -4,7 +4,7 @@ from collections import Counter
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -16,6 +16,7 @@ from ..realtime import notify
 from ..schemas import ApplicationOut, ApplicationUpdate, ApplyIn, InterviewIn, JobOut, RecruiterApplicationOut
 from ..security import require
 from ..services import pipeline as pl
+from ..services import report as rp
 from ..services.automation import auto_review, send, today_vn
 from ..services.scoring import score_application
 from .interviews import CONTACT_STAGES, cancel_round, company_app, reschedule, schedule_round
@@ -109,6 +110,22 @@ def recruiter_summary(user: User = Depends(require(Role.recruiter)), db: Session
                                     sorted((x for x in apps if x.interview_at and x.interview_at >= datetime.now(timezone.utc)
                                             and x.status == AppStatus.interview), key=lambda x: x.interview_at)[:8]],
             "recent": [ApplicationOut.model_validate(x).model_dump(mode="json") for x in apps[:8]]}
+
+
+@router.get("/recruiter/report")
+def recruiter_report(job_id: int | None = None, days: int | None = Query(None, ge=7, le=365),
+                     user: User = Depends(require(Role.recruiter)), db: Session = Depends(get_db)):
+    """Báo cáo tuyển dụng của công ty (lọc theo tin và theo ngày nộp hồ sơ): phễu, thời gian, phỏng vấn, thư mời,
+    lý do từ chối, điểm thuật toán so với lựa chọn của NTD. Chỉ thống kê, không thay đổi hồ sơ nào."""
+    q = select(Application).join(Job).where(Job.company_id == user.company_id)
+    if job_id is not None:
+        job = db.get(Job, job_id)
+        if not job or job.company_id != user.company_id:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Không tìm thấy tin tuyển dụng")
+        q = q.where(Application.job_id == job_id)
+    if days:
+        q = q.where(Application.created_at >= datetime.now(timezone.utc) - timedelta(days=days))
+    return {"job_id": job_id, "days": days, **rp.build(db, db.scalars(q.order_by(Application.created_at)).all())}
 
 
 TODO_RANK = {"reschedule": 0, "offer_expired": 1, "need_scorecard": 2, "need_result": 3, "offer_due": 4, "stale": 5}

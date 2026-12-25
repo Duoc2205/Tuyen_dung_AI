@@ -133,6 +133,7 @@ await capture(s.page, "ntd-chi-tiet-ho-so", { path: `/recruiter/applications/${r
 await capture(s.page, "ntd-lich-phong-van", { path: "/recruiter/interviews", full: true })
 if (soonRound) await capture(s.page, "ntd-phong-phong-van", { path: `/recruiter/applications/${soonApp.id}/interviews/${soonRound.id}`, full: true })
 if (scoredRound) await capture(s.page, "ntd-ket-luan-vong", { path: `/recruiter/applications/${roundsApp.id}/interviews/${scoredRound.id}` })
+await capture(s.page, "ntd-bao-cao", { path: "/recruiter/reports", full: true })
 await capture(s.page, "ntd-hen-phong-van", {
   path: `/recruiter/applications/${freshApp.id}`, target: "[role=dialog]",
   before: async (p) => {

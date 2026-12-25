@@ -24,13 +24,14 @@ Mọi họ tên, email, SĐT trong ảnh là hư cấu; hồ sơ phía nhà tuy�
 | 17-ntd-lich-phong-van | Nhà tuyển dụng | Lịch phỏng vấn của công ty (sắp tới / cần xử lý / đã xong) | 4.2 |
 | 18-ntd-phong-phong-van | Nhà tuyển dụng | Phòng phỏng vấn, bước Chuẩn bị: thông tin buổi, nhắc ứng viên, bộ câu hỏi gợi ý từ kỹ năng khớp/thiếu, ghi chú nội bộ | 4.2 |
 | 19-ntd-ket-luan-vong | Nhà tuyển dụng | Phòng phỏng vấn, bước Kết luận vòng: Đạt / Không đạt và bước tiếp theo | 4.2 |
-| 20-ntd-hen-phong-van | Nhà tuyển dụng | Hộp thoại hẹn phỏng vấn (hình thức, thời lượng, người phỏng vấn, lời nhắn) | 4.2 |
-| 21-ntd-phieu-danh-gia | Nhà tuyển dụng | Phiếu đánh giá phỏng vấn 4 tiêu chí (người chấm, tách khỏi điểm thuật toán) | 4.2 |
-| 22-ntd-kiem-tra-tin | Nhà tuyển dụng | Kiểm tra tin trước khi đăng: cảnh báo câu chữ phân biệt, so với tin tương tự | 4.2 |
-| 23-admin-thong-ke | Quản trị | Thống kê hệ thống | 4.2 Phân hệ quản trị |
-| 24-admin-nguoi-dung | Quản trị | Quản lý người dùng | 4.2 |
-| 25-admin-tin-tuyen-dung | Quản trị | Quản lý tin | 4.2 |
-| 26-admin-danh-muc | Quản trị | Danh mục nhóm ngành | 4.2 |
+| 20-ntd-bao-cao | Nhà tuyển dụng | Báo cáo tuyển dụng: phễu dựng từ nhật ký hồ sơ, thời gian tới từng mốc, phỏng vấn, thư mời, lý do từ chối, điểm thuật toán so với lựa chọn của NTD | 4.2 |
+| 21-ntd-hen-phong-van | Nhà tuyển dụng | Hộp thoại hẹn phỏng vấn (hình thức, thời lượng, người phỏng vấn, lời nhắn) | 4.2 |
+| 22-ntd-phieu-danh-gia | Nhà tuyển dụng | Phiếu đánh giá phỏng vấn 4 tiêu chí (người chấm, tách khỏi điểm thuật toán) | 4.2 |
+| 23-ntd-kiem-tra-tin | Nhà tuyển dụng | Kiểm tra tin trước khi đăng: cảnh báo câu chữ phân biệt, so với tin tương tự | 4.2 |
+| 24-admin-thong-ke | Quản trị | Thống kê hệ thống (kèm phễu, thời gian tuyển, thư mời toàn hệ thống) | 4.2 Phân hệ quản trị |
+| 25-admin-nguoi-dung | Quản trị | Quản lý người dùng | 4.2 |
+| 26-admin-tin-tuyen-dung | Quản trị | Quản lý tin | 4.2 |
+| 27-admin-danh-muc | Quản trị | Danh mục nhóm ngành | 4.2 |
 
 Chụp lại (cần hệ thống đang chạy + dữ liệu demo):
 
@@ -39,4 +40,4 @@ Chụp lại (cần hệ thống đang chạy + dữ liệu demo):
 cd frontend && DEMO_PASSWORD=<mật khẩu> node scripts/screenshots.mjs                   # quản trị: ADMIN_EMAIL/ADMIN_PASSWORD trong .env
 ```
 
-Ảnh 12 gửi một câu hỏi cho trợ lý nếu hội thoại đang trống; ảnh 21 chọn sẵn vài sao (không lưu); ảnh 22 thêm tạm câu "Ưu tiên nam, tuổi từ 22 đến 30." vào hộp thoại sửa tin để thấy cảnh báo rồi đóng, không lưu.
+Ảnh 12 gửi một câu hỏi cho trợ lý nếu hội thoại đang trống; ảnh 22 chọn sẵn vài sao (không lưu); ảnh 23 thêm tạm câu "Ưu tiên nam, tuổi từ 22 đến 30." vào hộp thoại sửa tin để thấy cảnh báo rồi đóng, không lưu.

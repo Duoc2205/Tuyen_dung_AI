@@ -274,8 +274,11 @@ export function RecruiterDashboard() {
           </CardContent>
         </Card>
         <Card className="lg:col-span-2">
-          <CardHeader><CardTitle className="flex items-center gap-2"><Filter className="size-5 text-primary" />Phễu tuyển dụng</CardTitle>
-            <CardDescription>Số hồ sơ đã đi tới từng bước · {d?.by_status.rejected ?? 0} hồ sơ bị từ chối</CardDescription></CardHeader>
+          <CardHeader className="flex items-start justify-between gap-2">
+            <div><CardTitle className="flex items-center gap-2"><Filter className="size-5 text-primary" />Phễu tuyển dụng</CardTitle>
+              <CardDescription>Hồ sơ đang ở từng bước trở lên · {d?.by_status.rejected ?? 0} hồ sơ bị từ chối</CardDescription></div>
+            <Link to="/recruiter/reports" className={buttonVariants({ variant: "outline", size: "sm" })}>Báo cáo</Link>
+          </CardHeader>
           <CardContent className="grid gap-2.5">
             {FUNNEL.map((k, i) => {
               const n = reached(i), base = reached(0)

@@ -296,6 +296,31 @@ export interface AdminStats {
   recent_users: { id: number; full_name: string; email: string; role: Role; created_at: string }[]
   top_companies: { name: string; jobs: number; applications: number }[]
   skills_gap: { skill: string; jobs: number; cv_share: number | null }[]  // cung - cầu kỹ năng
+  pipeline: RecruitReport  // quy trình tuyển dụng toàn hệ thống (không có per_job)
+}
+
+// Báo cáo tuyển dụng (GET /api/applications/recruiter/report) — chỉ thống kê lại thao tác đã ghi, không đổi hồ sơ
+type Timing = { median_days: number | null; n: number }
+export interface RecruitReport {
+  job_id?: number | null
+  days?: number | null
+  applications: number
+  funnel: { stage: AppStatus; count: number; rate: number | null; step_rate: number | null }[]
+  timing: { first_response: Timing; to_interview: Timing; to_offer: Timing; to_hire: Timing }
+  interviews: {
+    total: number; by_status: Record<"scheduled" | "done" | "no_show" | "cancelled", number>; candidates: number; multi_round: number
+    pass: number; fail: number; pass_rate: number | null; no_show_rate: number | null
+    answered: number; confirmed: number; confirm_rate: number | null
+    scorecards: number; avg_rating: number | null; recommendations: Record<"strong_yes" | "yes" | "maybe" | "no", number>
+  }
+  offers: { sent: number; accepted: number; declined: number; pending: number; expired: number; acceptance_rate: number | null; median_salary: number | null }
+  rejections: { total: number; reasons: { reason: string; count: number }[]; by_stage: Record<string, number> }
+  algorithm: {
+    groups: Record<"advanced" | "screened_out" | "pending", { n: number; avg_score: number | null }>
+    top_k: number; advanced: number; advanced_in_top_k: number; advanced_in_top_k_rate: number | null
+  }
+  per_job?: { job_id: number; title: string; is_open: boolean; applicants: number; interview: number; offered: number; hired: number;
+    rejected: number; time_to_hire: number | null }[]
 }
 
 export interface JobQuery {
@@ -448,6 +473,10 @@ export const api = {
   timeline: (appId: number) => request<Timeline>(`/api/applications/${appId}/timeline`),
   applicantDetail: (id: number) => request<ApplicantDetail>(`/api/applications/${id}/detail`),
   recruiterSummary: () => request<RecruiterSummary>("/api/applications/recruiter/summary"),
+  recruitReport: (p: { job_id?: number; days?: number }) => {
+    const q = new URLSearchParams(Object.entries(p).filter(([, v]) => v != null).map(([k, v]) => [k, String(v)]))
+    return request<RecruitReport>(`/api/applications/recruiter/report${q.size ? `?${q}` : ""}`)
+  },
 
   notifications: () => request<{ unread: number; items: Notification[] }>("/api/notifications"),
   readAllNotifications: () => request<void>("/api/notifications/read-all", { method: "POST" }),

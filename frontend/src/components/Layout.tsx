@@ -34,6 +34,7 @@ const NAV: Record<Role, { to: string; label: string; icon: LucideIcon }[]> = {
     { to: "/recruiter", label: "Tổng quan", icon: LayoutDashboard },
     { to: "/recruiter/jobs", label: "Tin tuyển dụng", icon: BriefcaseBusiness },
     { to: "/recruiter/interviews", label: "Lịch phỏng vấn", icon: CalendarDays },
+    { to: "/recruiter/reports", label: "Báo cáo tuyển dụng", icon: ChartColumn },
     { to: "/jobs", label: "Tin công khai", icon: Search },
     { to: "/market", label: "Thị trường việc làm", icon: ChartNoAxesCombined },
   ],

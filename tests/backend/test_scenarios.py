@@ -788,3 +788,55 @@ def test_tc39_offer_letter_and_expiry(w):
     c.put(f"/api/applications/{a2}/offer-letter", json=offer, headers=h)
     r = c.patch(f"/api/applications/{a2}", json={"status": "hired"}, headers=h).json()
     assert r["status"] == "hired" and r["offer_response"] == "accepted"
+
+
+def test_tc41_recruitment_report(w):
+    """TC41: báo cáo tuyển dụng của NTD — phễu dựng lại từ nhật ký (hồ sơ bị từ chối vẫn tính bước đã tới), thời gian tới
+    khi tuyển, phỏng vấn / thư mời / lý do từ chối, điểm thuật toán so với lựa chọn của NTD; chỉ dữ liệu công ty mình,
+    chỉ đọc (không đổi hồ sơ). Quản trị thấy cùng số liệu cho toàn hệ thống."""
+    from datetime import date, timedelta
+    c = w["c"]
+    rec = _register(c, "tc_rec41@example.com", "recruiter", company_name="Công ty TC41")
+    cand3 = _register(c, "tc_cand41@example.com", "candidate")
+    jid = c.post("/api/jobs", json={**JOB, "title": "Tin TC41"}, headers=rec).json()["id"]
+    ids = [c.post("/api/applications", json={"job_id": jid, "cv_id": cv}, headers=h).json()["id"]
+           for h, cv in ((w["cand"], w["cv"]), (w["cand2"], _upload_cv(c, w["cand2"])), (cand3, _upload_cv(c, cand3)))]
+    a1, a2, _ = ids
+    for a in (a1, a2):
+        c.patch(f"/api/applications/{a}", json={"status": "reviewing"}, headers=rec)
+    iv = c.post(f"/api/applications/{a1}/interviews", json=interview_body(days=3), headers=rec).json()["id"]
+    _past(iv)
+    c.post(f"/api/interviews/{iv}/attendance", json={"attended": True}, headers=rec)
+    c.put(f"/api/interviews/{iv}/scorecard", json={"ratings": {"expertise": 4, "problem_solving": 5, "communication": 4, "attitude": 5},
+                                                   "recommendation": "strong_yes"}, headers=rec)
+    c.put(f"/api/interviews/{iv}/result", json={"result": "pass"}, headers=rec)
+    offer = {"salary": 25, "start_date": (date.today() + timedelta(days=20)).isoformat(),
+             "deadline": (date.today() + timedelta(days=5)).isoformat()}
+    assert c.put(f"/api/applications/{a1}/offer-letter", json=offer, headers=rec).status_code == 200
+    assert c.post(f"/api/applications/{a1}/offer", json={"accept": True}, headers=w["cand"]).json()["status"] == "hired"
+    c.patch(f"/api/applications/{a2}", json={"status": "rejected", "reason": "skills"}, headers=rec)
+
+    r = c.get("/api/applications/recruiter/report", headers=rec)
+    assert r.status_code == 200
+    d = r.json()
+    assert d["applications"] == 3
+    assert [f["count"] for f in d["funnel"]] == [3, 2, 1, 1, 1]          # hồ sơ bị từ chối vẫn tính đã tới "Đang xem xét"
+    assert d["funnel"][4]["rate"] == round(1 / 3, 4) and d["funnel"][1]["step_rate"] == round(2 / 3, 4)
+    assert d["timing"]["to_hire"]["n"] == 1 and d["timing"]["first_response"]["n"] == 2
+    i = d["interviews"]
+    assert (i["total"], i["by_status"]["done"], i["pass"], i["pass_rate"], i["avg_rating"]) == (1, 1, 1, 1.0, 4.5)
+    assert i["recommendations"]["strong_yes"] == 1
+    assert (d["offers"]["sent"], d["offers"]["accepted"], d["offers"]["acceptance_rate"], d["offers"]["median_salary"]) == (1, 1, 1.0, 25.0)
+    assert d["rejections"]["reasons"] == [{"reason": "skills", "count": 1}] and d["rejections"]["by_stage"]["reviewing"] == 1
+    g = d["algorithm"]["groups"]
+    assert (g["advanced"]["n"], g["screened_out"]["n"], g["pending"]["n"]) == (1, 1, 1)
+    assert d["algorithm"]["advanced"] == 1 and d["algorithm"]["advanced_in_top_k"] == 1
+    assert d["per_job"] == [{**d["per_job"][0], "job_id": jid, "applicants": 3, "interview": 1, "offered": 1, "hired": 1, "rejected": 1}]
+    # lọc theo tin / thời gian; tin công ty khác -> 404; ứng viên không xem được
+    assert c.get(f"/api/applications/recruiter/report?job_id={jid}&days=30", headers=rec).json()["applications"] == 3
+    assert c.get(f"/api/applications/recruiter/report?job_id={jid}", headers=w["rec2"]).status_code == 404
+    assert c.get("/api/applications/recruiter/report", headers=w["cand"]).status_code == 403
+    # chỉ đọc: trạng thái hồ sơ không đổi
+    assert c.get(f"/api/applications/{a2}/detail", headers=rec).json()["application"]["status"] == "rejected"
+    p = c.get("/api/admin/stats", headers=w["admin"]).json()["pipeline"]
+    assert p["applications"] >= 3 and p["funnel"][4]["count"] >= 1 and "per_job" not in p

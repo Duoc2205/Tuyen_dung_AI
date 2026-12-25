@@ -11,6 +11,7 @@ from ..db import get_db
 from ..models import CV, Application, Category, ChatMessage, Company, Job, ParseStatus, Role, User
 from ..schemas import JobOut, Page, UserOut
 from ..security import require
+from ..services import report as rp
 from .jobs import overview
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -83,6 +84,8 @@ def stats(days: int = Query(30, ge=7, le=180), _: User = Depends(admin_only), db
             .group_by(Company.id).order_by(func.count(Application.id).desc(), func.count(func.distinct(Job.id)).desc())
             .limit(5)).all()],
         "skills_gap": skills_gap(db),
+        # quy trình tuyển dụng toàn hệ thống (phễu, thời gian, phỏng vấn, thư mời) — cùng cách tính với báo cáo của NTD
+        "pipeline": rp.build(db, db.scalars(select(Application)).all(), per_job=False),
     }
 
 
