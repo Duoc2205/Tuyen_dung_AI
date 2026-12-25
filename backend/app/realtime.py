@@ -2,11 +2,9 @@
 
 Client kết nối kèm token: io(URL, {auth: {token}}) -> được đưa vào phòng "user:<id>".
 """
-import jwt
 import socketio
 
 from .config import settings
-from .security import ALGO
 
 def allowed_origin(origin, environ=None) -> bool:
     """Cho kết nối từ các origin cấu hình (CORS_ORIGINS) hoặc cùng origin với trang (frontend và Socket.IO cùng sau nginx).
@@ -24,10 +22,19 @@ sio = socketio.AsyncServer(async_mode="asgi", cors_allowed_origins=allowed_origi
 
 @sio.event
 async def connect(sid, environ, auth):
-    try:
-        uid = int(jwt.decode((auth or {}).get("token", ""), settings.jwt_secret, algorithms=[ALGO])["sub"])
-    except (jwt.PyJWTError, KeyError, ValueError):
-        return False  # từ chối kết nối không có token hợp lệ
+    """Từ chối kết nối khi token sai/hết hạn, tài khoản bị khóa hoặc token cấp trước lần đổi mật khẩu (như API)."""
+    from starlette.concurrency import run_in_threadpool
+
+    from .db import SessionLocal
+    from .security import user_from_token
+
+    def check() -> int | None:
+        with SessionLocal() as db:
+            u = user_from_token(str((auth or {}).get("token") or ""), db)
+            return u.id if u else None
+    uid = await run_in_threadpool(check)
+    if uid is None:
+        return False
     await sio.enter_room(sid, f"user:{uid}")
 
 

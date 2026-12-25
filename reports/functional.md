@@ -1,6 +1,6 @@
 # Kết quả kịch bản kiểm thử chức năng
 
-Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-25T21:54:06. Tổng 48 kịch bản: 48 đạt, 0 không đạt, 0 bỏ qua.
+Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-25T22:57:38. Tổng 49 kịch bản: 49 đạt, 0 không đạt, 0 bỏ qua.
 
 | Mã | Phân hệ | Kịch bản | Công cụ | Kết quả |
 |---|---|---|---|---|
@@ -25,7 +25,7 @@ Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-25T21:54:06. Tổng 48
 | TC17 | Ứng viên | Lọc tin theo địa điểm/lương/kinh nghiệm, sắp xếp theo lương; chi tiết tin có tên công ty; tin tương tự; số liệu trang chủ; mức phù hợp CV với một tin. | pytest | Đạt |
 | TC18 | Nhà tuyển dụng | NTD xem hồ sơ chi tiết (CV ẩn danh, thứ hạng); họ tên/email/SĐT chỉ hiện từ khi mời phỏng vấn; công ty khác -> 404; trang tổng quan NTD đếm đúng. SĐT do ứng viên tự thêm ở hồ sơ, sai định dạng -> 422. | pytest | Đạt |
 | TC19 | Thông báo | Thông báo được lưu (ứng viên nhận khi đổi trạng thái, NTD nhận khi có ứng viên mới); đánh dấu đã đọc. | pytest | Đạt |
-| TC20 | Hồ sơ cá nhân | Sửa họ tên, thông tin công ty (NTD); đổi mật khẩu: sai mật khẩu cũ -> 400, đúng -> đăng nhập bằng mật khẩu mới. | pytest | Đạt |
+| TC20 | Hồ sơ cá nhân | Sửa họ tên, thông tin công ty (NTD); đổi mật khẩu: sai mật khẩu cũ -> 400, đúng -> token mới cho phiên hiện tại, phiên cũ hết hiệu lực, đăng nhập bằng mật khẩu mới. | pytest | Đạt |
 | TC21 | Quản trị | Admin xem mọi tin (kể cả đã đóng), ẩn/mở lại tin; không xóa được nhóm ngành đang có tin; thống kê theo ngày. | pytest | Đạt |
 | TC22 | Nhà tuyển dụng | NTD xuất danh sách ứng viên đã xếp hạng ra CSV (UTF-8 BOM); vẫn ẩn danh trước vòng phỏng vấn; công ty khác -> 404. | pytest | Đạt |
 | TC23 | Ứng viên | Đăng ký phải đồng ý xử lý dữ liệu (thiếu -> 422); ứng viên rút hồ sơ (NTD nhận thông báo); không xóa được CV đang gắn hồ sơ (409), rút xong thì xóa được, file gốc bị xóa khỏi đĩa; người khác -> 404. | pytest | Đạt |
@@ -47,6 +47,7 @@ Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-25T21:54:06. Tổng 48
 | TC40 | Nhà tuyển dụng | Các bước của người phỏng vấn trên một buổi — ghi chú nội bộ (ứng viên không thấy), nhắc ứng viên (tối đa 1 lần/giờ), chưa đến giờ thì không điểm danh / kết luận; sau giờ: đánh dấu đã phỏng vấn -> nhắc chấm phiếu -> phiếu -> nhắc kết luận -> kết luận Đạt (trạng thái hồ sơ giữ nguyên, NTD tự làm bước sau); vòng khác: ứng viên vắng mặt -> ứng viên được báo, không chấm phiếu được; kết luận / phiếu là nội bộ. | pytest | Đạt |
 | TC39 | Nhà tuyển dụng | Lời mời nhận việc có nội dung (lương, ngày bắt đầu, hạn trả lời) — hạn quá khứ bị chặn, không gửi khi còn vòng phỏng vấn chưa diễn ra; ứng viên thấy nội dung; quá hạn -> tự động báo cả hai bên (trạng thái giữ nguyên), ứng viên không nhận lời được nữa; NTD gia hạn -> ứng viên nhận lời -> Đã tuyển; NTD có thể xác nhận đã nhận việc thay ứng viên. | pytest | Đạt |
 | TC41 | Nhà tuyển dụng | Báo cáo tuyển dụng của NTD — phễu dựng lại từ nhật ký (hồ sơ bị từ chối vẫn tính bước đã tới), thời gian tới khi tuyển, phỏng vấn / thư mời / lý do từ chối, điểm thuật toán so với lựa chọn của NTD; chỉ dữ liệu công ty mình, chỉ đọc (không đổi hồ sơ). Quản trị thấy cùng số liệu cho toàn hệ thống. | pytest | Đạt |
+| TC42 | Bảo mật | Ma trận phân quyền — mọi API gắn với một tài nguyên cụ thể được gọi bằng tài khoản không sở hữu (ứng viên khác, NTD công ty khác, sai vai trò, khách) đều bị chặn (401/403/404) và dữ liệu không đổi; NTD không gắn công ty bị chặn ở mọi API NTD (không khớp nhầm tin VietJobs không có công ty); đổi mật khẩu -> token cũ bị từ chối ở cả API và Socket.IO; tài khoản bị khóa không kết nối Socket.IO được. | pytest | Đạt |
 | E2E01 | Giao diện (e2e) | Luồng tuyển dụng đầy đủ | playwright | Đạt |
 | E2E02 | Giao diện (e2e) | Phân quyền: ứng viên không vào được trang quản trị | playwright | Đạt |
 | E2E03 | Giao diện (e2e) | Quản trị: xem thống kê, khóa và mở khóa tài khoản | playwright | Đạt |

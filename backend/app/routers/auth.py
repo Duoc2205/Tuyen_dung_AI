@@ -89,12 +89,15 @@ def my_company(user: User = Depends(current_user)):
     return CompanyOut(id=c.id, name=c.name, description=c.description) if c else None
 
 
-@router.post("/password", status_code=204)
+@router.post("/password", response_model=TokenOut)
 def change_password(body: PasswordIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Đổi mật khẩu: mọi phiên đăng nhập cũ (trên thiết bị khác) hết hiệu lực; trả token mới cho phiên hiện tại."""
     if not verify_password(body.old_password, user.password_hash):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Mật khẩu hiện tại không đúng")
     user.password_hash = hash_password(body.new_password)
+    user.password_changed_at = datetime.now(timezone.utc)
     db.commit()
+    return TokenOut(access_token=create_token(user))
 
 
 def _iso(d):

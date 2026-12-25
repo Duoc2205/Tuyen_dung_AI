@@ -15,6 +15,11 @@ Tài liệu mô tả thiết kế **đúng như mã nguồn hiện tại**; khi 
 
 Phân quyền theo vai trò bằng JWT (`security.require(*roles)`); mỗi vai trò chỉ thấy dữ liệu của mình
 (ứng viên chỉ thấy CV/đơn của mình; nhà tuyển dụng chỉ thấy ứng viên nộp vào tin của công ty mình). Không cho tự đăng ký admin.
+Quyền của NTD đi theo công ty: tài khoản NTD không gắn công ty bị chặn ở mọi API NTD (tin VietJobs nhập về không có công ty,
+tránh khớp nhầm khi so `company_id`). Token mang `iat`; `security.user_from_token` (dùng chung cho API và Socket.IO) từ chối
+token sai/hết hạn, tài khoản bị khóa, token cấp trước lần đổi mật khẩu gần nhất (`users.password_changed_at`) — đổi mật khẩu
+là đăng xuất mọi phiên cũ, phiên hiện tại nhận token mới. Kiểm thử tự động: TC42 gọi 37 API gắn tài nguyên bằng tài khoản
+không sở hữu (86 lần) và kiểm tra dữ liệu không đổi.
 
 Yêu cầu phi chức năng:
 - **Bảo vệ dữ liệu cá nhân** (NĐ 13/2023/NĐ-CP): chỉ lưu và xử lý bản CV đã ẩn danh; không gửi PII cho LLM.

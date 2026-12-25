@@ -239,7 +239,8 @@ def test_tc19_notifications_persisted(w):
 
 
 def test_tc20_profile_and_password(w):
-    """TC20: sửa họ tên, thông tin công ty (NTD); đổi mật khẩu: sai mật khẩu cũ -> 400, đúng -> đăng nhập bằng mật khẩu mới."""
+    """TC20: sửa họ tên, thông tin công ty (NTD); đổi mật khẩu: sai mật khẩu cũ -> 400, đúng -> token mới cho phiên hiện tại,
+    phiên cũ hết hiệu lực, đăng nhập bằng mật khẩu mới."""
     c = w["c"]
     r = c.patch("/api/auth/me", json={"full_name": "Nhà tuyển dụng TC", "company_name": "Công ty TC1",
                                        "company_description": "Công ty phần mềm"}, headers=w["rec"])
@@ -247,7 +248,11 @@ def test_tc20_profile_and_password(w):
     assert c.get("/api/auth/company", headers=w["rec"]).json()["description"] == "Công ty phần mềm"
     pw = {"old_password": "sai-mat-khau", "new_password": "MatKhauMoi1!"}
     assert c.post("/api/auth/password", json=pw, headers=w["cand2"]).status_code == 400
-    assert c.post("/api/auth/password", json={**pw, "old_password": "Passw0rd!"}, headers=w["cand2"]).status_code == 204
+    r = c.post("/api/auth/password", json={**pw, "old_password": "Passw0rd!"}, headers=w["cand2"])
+    assert r.status_code == 200
+    assert c.get("/api/auth/me", headers=w["cand2"]).status_code == 401                   # phiên cũ bị đăng xuất
+    w["cand2"] = {"Authorization": f"Bearer {r.json()['access_token']}"}                   # phiên hiện tại dùng token mới
+    assert c.get("/api/auth/me", headers=w["cand2"]).status_code == 200
     _login(c, "tc_cand2@example.com", "MatKhauMoi1!")
 
 
@@ -847,3 +852,114 @@ def test_tc41_recruitment_report(w):
     assert c.get(f"/api/applications/{a2}/detail", headers=rec).json()["application"]["status"] == "rejected"
     p = c.get("/api/admin/stats", headers=w["admin"]).json()["pipeline"]
     assert p["applications"] >= 3 and p["funnel"][4]["count"] >= 1 and "per_job" not in p
+
+
+def test_tc42_authorization_matrix(w, monkeypatch):
+    """TC42: ma trận phân quyền — mọi API gắn với một tài nguyên cụ thể được gọi bằng tài khoản không sở hữu (ứng viên
+    khác, NTD công ty khác, sai vai trò, khách) đều bị chặn (401/403/404) và dữ liệu không đổi; NTD không gắn công ty bị
+    chặn ở mọi API NTD (không khớp nhầm tin VietJobs không có công ty); đổi mật khẩu -> token cũ bị từ chối ở cả API và
+    Socket.IO; tài khoản bị khóa không kết nối Socket.IO được."""
+    import asyncio
+    from datetime import date, timedelta
+
+    from app import realtime
+    from app.db import SessionLocal
+    from app.models import Job, User
+    from app.security import hash_password
+    c = w["c"]
+    owner, rec = w["cand"], w["rec"]
+    other = _register(c, "tc_cand42@example.com", "candidate")
+    rec2 = w["rec2"]
+    jid = c.post("/api/jobs", json={**JOB, "title": "Tin TC42"}, headers=rec).json()["id"]
+    cv = w["cv"]
+    aid = c.post("/api/applications", json={"job_id": jid, "cv_id": cv}, headers=owner).json()["id"]
+    iv = c.post(f"/api/applications/{aid}/interviews", json=interview_body(days=5), headers=rec).json()["id"]
+    nid = c.get("/api/notifications", headers=owner).json()["items"][0]["id"]
+    uid = next(u["id"] for u in c.get("/api/admin/users", headers=w["admin"]).json() if u["email"] == "tc_cand1@example.com")
+    card = {"ratings": {"expertise": 4, "problem_solving": 4, "communication": 4, "attitude": 4}, "recommendation": "yes"}
+    offer = {"salary": 20, "start_date": (date.today() + timedelta(days=20)).isoformat(),
+             "deadline": (date.today() + timedelta(days=5)).isoformat()}
+    cases = [  # (phương thức, đường dẫn, thân, danh sách người KHÔNG được phép; None = khách)
+        ("GET", f"/api/cvs/{cv}", None, [other, rec, None]),
+        ("POST", f"/api/cvs/{cv}/reparse", None, [other, rec]),
+        ("DELETE", f"/api/cvs/{cv}", None, [other, rec, None]),
+        ("GET", f"/api/chat/{cv}", None, [other, rec, None]),
+        ("POST", f"/api/chat/{cv}", {"message": "Tôi hợp việc nào?"}, [other, rec]),
+        ("DELETE", f"/api/chat/{cv}", None, [other, rec]),
+        ("GET", f"/api/match/jobs?cv_id={cv}", None, [other, rec, None]),
+        ("GET", f"/api/match/job/{jid}?cv_id={cv}", None, [other, rec]),
+        ("POST", "/api/match/what-if", {"cv_id": cv, "add_skills": ["go"]}, [other, rec]),
+        ("GET", f"/api/match/skill-gains?cv_id={cv}", None, [other, rec]),
+        ("POST", "/api/applications", {"job_id": jid, "cv_id": cv}, [other, rec]),        # nộp bằng CV người khác
+        ("DELETE", f"/api/applications/{aid}", None, [other, rec, None]),
+        ("POST", f"/api/applications/{aid}/offer", {"accept": True}, [other, rec]),
+        ("GET", f"/api/applications/{aid}/timeline", None, [other, rec2, None]),
+        ("GET", f"/api/applications/{aid}/detail", None, [rec2, owner, None]),
+        ("PATCH", f"/api/applications/{aid}", {"note": "chen ngang"}, [rec2, owner]),
+        ("POST", f"/api/applications/{aid}/interviews", interview_body(days=9), [rec2, owner]),
+        ("PUT", f"/api/applications/{aid}/offer-letter", offer, [rec2, owner]),
+        ("GET", f"/api/applications/job/{jid}", None, [rec2, owner, None]),
+        ("GET", f"/api/applications/job/{jid}/export", None, [rec2, owner]),
+        ("GET", f"/api/applications/recruiter/report?job_id={jid}", None, [rec2, owner]),
+        ("PUT", f"/api/jobs/{jid}", {**JOB, "title": "Sửa trộm"}, [rec2, owner]),
+        ("DELETE", f"/api/jobs/{jid}", None, [rec2, owner, None]),
+        ("PATCH", f"/api/interviews/{iv}", interview_body(days=6), [rec2, owner]),
+        ("DELETE", f"/api/interviews/{iv}", None, [rec2, owner]),
+        ("PUT", f"/api/interviews/{iv}/scorecard", card, [rec2, owner]),
+        ("PUT", f"/api/interviews/{iv}/notes", {"notes": "x"}, [rec2, owner]),
+        ("POST", f"/api/interviews/{iv}/remind", None, [rec2, owner]),
+        ("POST", f"/api/interviews/{iv}/attendance", {"attended": True}, [rec2, owner]),
+        ("PUT", f"/api/interviews/{iv}/result", {"result": "pass"}, [rec2, owner]),
+        ("POST", f"/api/interviews/{iv}/respond", {"response": "confirmed"}, [other, rec]),
+        ("GET", f"/api/interviews/{iv}/ics", None, [other, rec2, None]),
+        ("POST", f"/api/notifications/{nid}/read", None, [other, rec]),
+        ("GET", "/api/admin/stats", None, [owner, rec, None]),
+        ("GET", "/api/admin/users", None, [owner, rec, None]),
+        ("PATCH", f"/api/admin/users/{uid}", {"is_active": False}, [owner, rec]),
+        ("PATCH", f"/api/admin/jobs/{jid}", {"is_open": False}, [owner, rec]),
+    ]
+    tried = 0
+    for m, path, body, denied in cases:
+        for h in denied:
+            r = c.request(m, path, json=body, headers=h or {})
+            assert r.status_code in (401, 403, 404), (m, path, r.status_code, r.text[:200])
+            tried += 1
+    assert tried == sum(len(d) for *_, d in cases) >= 80
+    # dữ liệu không bị thay đổi bởi các lần gọi trái phép
+    d = c.get(f"/api/applications/{aid}/detail", headers=rec).json()
+    assert d["application"]["status"] == "interview" and d["application"]["note"] is None and d["job"]["title"] == "Tin TC42"
+    assert c.get(f"/api/applications/{aid}/timeline", headers=rec).json()["interviews"][0]["status"] == "scheduled"
+    assert c.get(f"/api/cvs/{cv}", headers=owner).status_code == 200
+    assert c.get("/api/auth/me", headers=owner).status_code == 200                        # tài khoản không bị khóa
+    assert not next(n for n in c.get("/api/notifications", headers=owner).json()["items"] if n["id"] == nid)["read"]
+
+    # NTD không gắn công ty + tin không có công ty (như tin VietJobs nhập về): không được thấy hồ sơ nào
+    j_nc = c.post("/api/jobs", json={**JOB, "title": "Tin không công ty"}, headers=rec).json()["id"]
+    a_nc = c.post("/api/applications", json={"job_id": j_nc, "cv_id": _upload_cv(c, other)}, headers=other).json()["id"]
+    with SessionLocal() as db:
+        db.get(Job, j_nc).company_id = None
+        db.add(User(email="tc_rec_nc@example.com", password_hash=hash_password("Passw0rd!"), full_name="NTD không công ty",
+                    role="recruiter", consent_at=date.today()))
+        db.commit()
+    nc = _login(c, "tc_rec_nc@example.com", "Passw0rd!")
+    for path in (f"/api/applications/job/{j_nc}", f"/api/applications/{a_nc}/detail", "/api/applications/recruiter/summary",
+                 "/api/applications/recruiter/report", "/api/interviews/calendar", "/api/jobs/mine"):
+        assert c.get(path, headers=nc).status_code == 403, path
+
+    # đổi mật khẩu: token cũ bị từ chối ở API và Socket.IO; token mới dùng được; tài khoản khóa không kết nối được
+    rooms = []
+
+    async def fake_enter(sid, room, namespace=None):
+        rooms.append(room)
+    monkeypatch.setattr(realtime.sio, "enter_room", fake_enter)
+    old = other["Authorization"].split()[1]
+    assert asyncio.run(realtime.connect("s1", {}, {"token": old})) is None and rooms
+    new = c.post("/api/auth/password", json={"old_password": "Passw0rd!", "new_password": "MatKhauMoi42!"}, headers=other).json()["access_token"]
+    assert c.get("/api/auth/me", headers=other).status_code == 401
+    assert asyncio.run(realtime.connect("s2", {}, {"token": old})) is False
+    assert asyncio.run(realtime.connect("s3", {}, {"token": "khong-hop-le"})) is False
+    assert asyncio.run(realtime.connect("s4", {}, None)) is False
+    assert asyncio.run(realtime.connect("s5", {}, {"token": new})) is None
+    oid = next(u["id"] for u in c.get("/api/admin/users", headers=w["admin"]).json() if u["email"] == "tc_cand42@example.com")
+    c.patch(f"/api/admin/users/{oid}", json={"is_active": False}, headers=w["admin"])
+    assert asyncio.run(realtime.connect("s6", {}, {"token": new})) is False

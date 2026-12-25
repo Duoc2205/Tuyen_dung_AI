@@ -26,7 +26,7 @@ export function ProfilePage() {
   })
   const pw = useMutation({
     mutationFn: ({ o, n }: { o: string; n: string }) => api.changePassword(o, n),
-    onSuccess: () => toast.success("Đã đổi mật khẩu"),
+    onSuccess: () => toast.success("Đã đổi mật khẩu · các phiên đăng nhập trên thiết bị khác đã bị đăng xuất"),
     onError: (e) => toast.error(e.message),
   })
   const submitProfile = (e: FormEvent<HTMLFormElement>) => {

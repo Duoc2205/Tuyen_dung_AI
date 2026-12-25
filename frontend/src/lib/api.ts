@@ -400,8 +400,11 @@ export const api = {
   company: () => request<{ id: number; name: string; description: string | null } | null>("/api/auth/company"),
   exportMyData: () => download("/api/auth/me/data", "du-lieu-cua-toi.json"),
   deleteAccount: (password: string) => request<void>("/api/auth/me", { method: "DELETE", body: json({ password }) }),
-  changePassword: (old_password: string, new_password: string) =>
-    request<void>("/api/auth/password", { method: "POST", body: json({ old_password, new_password }) }),
+  // đổi mật khẩu: phiên cũ ở thiết bị khác hết hiệu lực, phiên này nhận token mới
+  changePassword: async (old_password: string, new_password: string) => {
+    const r = await request<{ access_token: string }>("/api/auth/password", { method: "POST", body: json({ old_password, new_password }) })
+    setToken(r.access_token)
+  },
 
   jobs: (p: JobQuery) => request<{ total: number; items: Job[] }>(`/api/jobs?${qs(p)}`),
   overview: () => request<Overview>("/api/jobs/overview"),

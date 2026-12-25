@@ -49,6 +49,7 @@ class User(TimestampMixin, Base):
     consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # thời điểm đồng ý xử lý dữ liệu (NĐ 13/2023)
     job_alerts: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")  # ứng viên nhận báo việc mới phù hợp
     phone: Mapped[str | None] = mapped_column(String(20))  # SĐT liên hệ (tùy chọn); NTD chỉ thấy từ vòng phỏng vấn, như email
+    password_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # token cấp trước mốc này hết hiệu lực
     company: Mapped["Company | None"] = relationship(back_populates="members")
 
 
