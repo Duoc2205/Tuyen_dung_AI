@@ -1,0 +1,33 @@
+{
+  "_meta": {
+    "description": "Ánh xạ 24 nhãn ngành LiveCareer (Kaggle snehaanbhawal/resume-dataset) sang 16 slug ngành VietJobs. Một nhãn nguồn -> đúng một slug. 'confidence' phản ánh mức đồng nhất của tiêu đề CV trong nhãn nguồn (đã kiểm tra tiêu đề CV thực tế, không chỉ tên nhãn).",
+    "target_labels": "docs/data_schema.md#ngành-category_vj",
+    "used_by": "scripts/data/process_livecareer.py"
+  },
+  "mapping": {
+    "ACCOUNTANT": {"category_vj": "tài_chính_kế_toán_ngân_hàng_bảo_hiểm", "confidence": "high", "justification": "Kế toán viên thuộc trực tiếp nhóm tài chính - kế toán."},
+    "ADVOCATE": {"category_vj": "nhóm_nghề_khác", "confidence": "low", "justification": "Tiêu đề CV chủ yếu là customer/patient/family/community advocate (chỉ ~3% có yếu tố pháp lý), trộn CSKH - y tế - công tác xã hội nên không khớp pháp chế; xếp nhóm khác."},
+    "AGRICULTURE": {"category_vj": "nông_nghiệp_năng_lượng_môi_trường", "confidence": "medium", "justification": "Nông nghiệp; tiêu đề đa dạng (khuyến nông, trợ lý nghiên cứu, bảo tồn) nhưng bối cảnh chung là nông nghiệp - môi trường."},
+    "APPAREL": {"category_vj": "kinh_doanh_bán_hàng_chăm_sóc_khách_hàng", "confidence": "medium", "justification": "Đa số là quản lý cửa hàng, nhân viên bán lẻ/thu ngân ngành thời trang; thiết kế/sản xuất may chỉ chiếm phần nhỏ."},
+    "ARTS": {"category_vj": "thiết_kế_nghệ_thuật_giải_trí_truyền_hình_báo_chí", "confidence": "low", "justification": "Nghệ thuật theo tên nhãn; lưu ý khoảng 1/4 CV là giáo viên (language) arts nên nhãn nhiễu với giáo dục."},
+    "AUTOMOBILE": {"category_vj": "sản_xuất_lao_động_phổ_thông_cơ_khí", "confidence": "low", "justification": "Ô tô - cơ khí (VietJobs xếp đa số tin 'ô tô' vào sản xuất/cơ khí); nhãn nguồn rất nhiễu, nhiều CV là bồi thường bảo hiểm xe, CSKH, IT."},
+    "AVIATION": {"category_vj": "logistics_vận_tải_chuỗi_cung_ứng", "confidence": "medium", "justification": "Hàng không - vận tải (VietJobs xếp đa số tin 'hàng không' vào logistics); gồm cung ứng/vận hành hàng không, cả thợ máy bảo dưỡng."},
+    "BANKING": {"category_vj": "tài_chính_kế_toán_ngân_hàng_bảo_hiểm", "confidence": "high", "justification": "Ngân hàng thuộc trực tiếp nhóm tài chính - ngân hàng."},
+    "BPO": {"category_vj": "kinh_doanh_bán_hàng_chăm_sóc_khách_hàng", "confidence": "medium", "justification": "Thuê ngoài quy trình (call center, vận hành dịch vụ khách hàng) gần nhất với CSKH; nhãn nhỏ (22 CV) và nhiễu."},
+    "BUSINESS-DEVELOPMENT": {"category_vj": "kinh_doanh_bán_hàng_chăm_sóc_khách_hàng", "confidence": "high", "justification": "Phát triển kinh doanh là vị trí kinh doanh/bán hàng B2B."},
+    "CHEF": {"category_vj": "du_lịch_nhà_hàng_khách_sạn_dịch_vụ", "confidence": "high", "justification": "Đầu bếp thuộc nhà hàng - khách sạn."},
+    "CONSTRUCTION": {"category_vj": "xây_dựng_kiến_trúc_bất_động_sản", "confidence": "high", "justification": "Xây dựng thuộc trực tiếp nhóm xây dựng - kiến trúc."},
+    "CONSULTANT": {"category_vj": "nhân_sự_hành_chính_pháp_chế_tư_vấn", "confidence": "low", "justification": "Tư vấn theo tên nhãn (slug có 'tư_vấn'); tiêu đề phần lớn chỉ là 'Consultant', lĩnh vực thực tế đa dạng (IT, quản lý, bán hàng)."},
+    "DESIGNER": {"category_vj": "thiết_kế_nghệ_thuật_giải_trí_truyền_hình_báo_chí", "confidence": "medium", "justification": "Chủ yếu thiết kế đồ hoạ/nội thất/hoa; một phần nhỏ là CAD/cơ khí và instructional designer."},
+    "DIGITAL-MEDIA": {"category_vj": "marketing_truyền_thông_quảng_cáo_nội_dung", "confidence": "high", "justification": "Truyền thông số, nội dung, mạng xã hội thuộc marketing - truyền thông."},
+    "ENGINEERING": {"category_vj": "sản_xuất_lao_động_phổ_thông_cơ_khí", "confidence": "low", "justification": "Kỹ thuật tổng hợp, thiên về cơ khí/sản xuất/công nghiệp (nhiều hơn điện - điện tử); có cả kỹ sư phần mềm nên nhãn nhiễu."},
+    "FINANCE": {"category_vj": "tài_chính_kế_toán_ngân_hàng_bảo_hiểm", "confidence": "high", "justification": "Tài chính thuộc trực tiếp nhóm tài chính."},
+    "FITNESS": {"category_vj": "du_lịch_nhà_hàng_khách_sạn_dịch_vụ", "confidence": "medium", "justification": "Huấn luyện viên thể hình/yoga, quản lý phòng tập: VietJobs xếp tin gym/huấn luyện viên chủ yếu vào dịch vụ."},
+    "HEALTHCARE": {"category_vj": "y_tế_dược_chăm_sóc_sức_khỏe_công_nghệ_sinh_học", "confidence": "high", "justification": "Y tế - chăm sóc sức khoẻ."},
+    "HR": {"category_vj": "nhân_sự_hành_chính_pháp_chế_tư_vấn", "confidence": "high", "justification": "Nhân sự thuộc trực tiếp nhóm nhân sự - hành chính."},
+    "INFORMATION-TECHNOLOGY": {"category_vj": "công_nghệ_thông_tin_kỹ_thuật_số", "confidence": "high", "justification": "Công nghệ thông tin."},
+    "PUBLIC-RELATIONS": {"category_vj": "marketing_truyền_thông_quảng_cáo_nội_dung", "confidence": "high", "justification": "Quan hệ công chúng là truyền thông."},
+    "SALES": {"category_vj": "kinh_doanh_bán_hàng_chăm_sóc_khách_hàng", "confidence": "high", "justification": "Bán hàng thuộc trực tiếp nhóm kinh doanh - bán hàng."},
+    "TEACHER": {"category_vj": "giáo_dục_đào_tạo_nghiên_cứu", "confidence": "high", "justification": "Giáo viên thuộc giáo dục - đào tạo."}
+  }
+}
