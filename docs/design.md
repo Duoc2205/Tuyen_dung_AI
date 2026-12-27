@@ -10,7 +10,7 @@ Tài liệu mô tả thiết kế **đúng như mã nguồn hiện tại**; khi 
 |---|---|---|
 | Ứng viên | Đăng ký/đăng nhập; tải CV (PDF, DOCX, ảnh scan ≤ 10 MB); xem thông tin trích xuất kèm trích dẫn; gợi ý việc làm và nhóm ngành; thử thêm kỹ năng (điểm thay đổi thế nào, kỹ năng nên bổ sung); lưu tin; ứng tuyển, rút hồ sơ; theo dõi tiến trình + lịch sử hồ sơ; xác nhận / xin đổi lịch phỏng vấn, tải .ics; xem thư mời (lương, ngày bắt đầu, hạn) và nhận lời / từ chối; hỏi đáp chatbot; SĐT liên hệ tùy chọn; tải về / xóa dữ liệu của mình | `/api/cvs`, `/api/match/jobs`, `/api/match/what-if`, `/api/match/skill-gains`, `/api/applications`, `POST /api/applications/{id}/offer`, `POST /api/interviews/{id}/respond`, `GET /api/interviews/{id}/ics`, `GET /api/applications/{id}/timeline`, `/api/chat/{cv_id}`, `/api/auth/me/data` |
 | Nhà tuyển dụng | Đăng/sửa/đóng tin (hạn nộp, ngưỡng sàng lọc sơ bộ tùy chọn); kiểm tra tin trước khi đăng; xem ứng viên đã xếp hạng kèm giải thích (danh sách / Kanban); so sánh 2–3 ứng viên; quy trình có hướng dẫn (chỉ bước chuyển hợp lệ): phỏng vấn nhiều vòng (hình thức, thời lượng, người phỏng vấn, cảnh báo trùng lịch), phiếu đánh giá phỏng vấn, thư mời nhận việc có hạn, từ chối kèm lý do + thư, mở lại; lịch phỏng vấn công ty; việc cần làm; lịch sử hồ sơ; xem xét / từ chối hàng loạt; ghi chú; xuất CSV | `/api/jobs`, `POST /api/jobs/check`, `/api/applications/job/{id}`, `PATCH /api/applications/{id}`, `POST /api/applications/bulk-status`, `POST /api/applications/{id}/interviews`, `PATCH/DELETE /api/interviews/{id}`, `PUT /api/interviews/{id}/scorecard`, `GET /api/interviews/calendar`, `PUT /api/applications/{id}/offer-letter`, `/api/applications/job/{id}/export` |
-| Quản trị viên | Quản lý người dùng (khóa/mở), tin tuyển dụng (ẩn tin vi phạm), danh mục nhóm ngành, thống kê | `/api/admin/*` |
+| Quản trị viên | Quản lý người dùng (khóa/mở, cấp mật khẩu tạm khi quên mật khẩu, xóa tài khoản theo yêu cầu), tin tuyển dụng (ẩn tin vi phạm), danh mục nhóm ngành, thống kê | `/api/admin/*` |
 | Khách (không đăng nhập) | Trang chủ, tìm việc, xem tin + việc tương tự, thị trường việc làm (lương theo kinh nghiệm/nhóm ngành, kỹ năng tuyển nhiều) | `/api/jobs`, `/api/jobs/overview`, `/api/jobs/market` |
 
 Phân quyền theo vai trò bằng JWT (`security.require(*roles)`); mỗi vai trò chỉ thấy dữ liệu của mình
@@ -18,8 +18,21 @@ Phân quyền theo vai trò bằng JWT (`security.require(*roles)`); mỗi vai t
 Quyền của NTD đi theo công ty: tài khoản NTD không gắn công ty bị chặn ở mọi API NTD (tin VietJobs nhập về không có công ty,
 tránh khớp nhầm khi so `company_id`). Token mang `iat`; `security.user_from_token` (dùng chung cho API và Socket.IO) từ chối
 token sai/hết hạn, tài khoản bị khóa, token cấp trước lần đổi mật khẩu gần nhất (`users.password_changed_at`) — đổi mật khẩu
-là đăng xuất mọi phiên cũ, phiên hiện tại nhận token mới. Kiểm thử tự động: TC42 gọi 39 API gắn tài nguyên bằng tài khoản
-không sở hữu (91 lần) và kiểm tra dữ liệu không đổi.
+là đăng xuất mọi phiên cũ, phiên hiện tại nhận token mới. Kiểm thử tự động: TC42 gọi 41 API gắn tài nguyên bằng tài khoản
+không sở hữu (97 lần) và kiểm tra dữ liệu không đổi.
+
+**Hỗ trợ tài khoản** (`routers/admin.py`, TC44). Hệ thống không gửi email nên quên mật khẩu đi qua quản trị: quản trị cấp
+mật khẩu tạm (sinh ngẫu nhiên, chỉ hiện một lần, mọi phiên cũ mất hiệu lực, gỡ khóa tạm do nhập sai), người dùng đổi lại ở
+trang Hồ sơ. Xóa tài khoản theo yêu cầu (NĐ 13/2023): ứng viên tự xóa được, hoặc quản trị xóa hộ (xóa hẳn cùng CV, hồ sơ,
+lời mời, hội thoại); tài khoản NTD do quản trị xóa — họ tên, email, SĐT bị xóa và tài khoản bị khóa, còn tin và lịch sử
+tuyển dụng thuộc công ty được giữ. Ràng buộc dữ liệu: nhóm ngành phải có thật, lương tối thiểu không lớn hơn tối đa, tin
+đang mở không có hạn nộp đã qua (mở lại tin quá hạn phải chọn hạn mới — cả NTD lẫn quản trị); mỗi ứng viên lưu tối đa
+10 CV (`MAX_CVS_PER_USER`); CV còn "đang phân tích" khi backend khởi động lại được chuyển sang lỗi để phân tích lại.
+
+**Không chặn vòng sự kiện.** Các API ghi dữ liệu rồi báo thời gian thực (ứng tuyển, phỏng vấn, thư mời, xử lý hàng loạt, mời
+ứng viên, tải CV) là hàm đồng bộ (FastAPI chạy trong threadpool); thông báo gửi qua `BackgroundTasks` sau khi trả kết quả.
+Trước đây chúng là `async def` nên truy vấn CSDL chạy ngay trên vòng sự kiện và chặn mọi yêu cầu khác lẫn Socket.IO;
+đổi xong, kiểm thử tải cùng kịch bản: trung vị 93 -> 26 ms, p95 960 -> 300 ms (`reports/load/`).
 
 Yêu cầu phi chức năng:
 - **Bảo vệ dữ liệu cá nhân** (NĐ 13/2023/NĐ-CP): chỉ lưu và xử lý bản CV đã ẩn danh; không gửi PII cho LLM.

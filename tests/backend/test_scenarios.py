@@ -578,6 +578,8 @@ def test_tc36_automation(w):
     import asyncio
     from datetime import date, datetime, timedelta, timezone
 
+    from app.db import SessionLocal
+    from app.models import Job
     from app.services.automation import tick
     c = w["c"]
     # sàng lọc sơ bộ: ngưỡng 0.3 -> hồ sơ vừa nộp chuyển ngay "Đang xem xét"; ngưỡng 1.0 -> giữ "Đã nộp"
@@ -598,7 +600,10 @@ def test_tc36_automation(w):
     assert not [e for e in asyncio.run(tick()) if e[1] == "interview_reminder" and e[2]["application_id"] == app_id]
     # hết hạn nộp: tin tự đóng, NTD được báo; tin hết hạn không nhận hồ sơ
     yesterday = (date.today() - timedelta(days=2)).isoformat()
-    j_old = c.post("/api/jobs", json={**JOB, "title": "Tin TC36 hết hạn", "deadline": yesterday}, headers=w["rec"]).json()["id"]
+    j_old = c.post("/api/jobs", json={**JOB, "title": "Tin TC36 hết hạn"}, headers=w["rec"]).json()["id"]
+    with SessionLocal() as db:  # tin đã quá hạn (API không cho đăng tin có hạn nộp đã qua)
+        db.get(Job, j_old).deadline = date.fromisoformat(yesterday)
+        db.commit()
     assert c.post("/api/applications", json={"job_id": j_old, "cv_id": w["cv"]}, headers=w["cand"]).status_code == 409
     ev = asyncio.run(tick())
     assert any(e[1] == "job_closed" and e[2]["job_id"] == j_old for e in ev)
@@ -918,6 +923,8 @@ def test_tc42_authorization_matrix(w, monkeypatch):
         ("GET", "/api/admin/stats", None, [owner, rec, None]),
         ("GET", "/api/admin/users", None, [owner, rec, None]),
         ("PATCH", f"/api/admin/users/{uid}", {"is_active": False}, [owner, rec]),
+        ("POST", f"/api/admin/users/{uid}/password", None, [owner, rec, None]),
+        ("DELETE", f"/api/admin/users/{uid}", None, [owner, rec, None]),
         ("PATCH", f"/api/admin/jobs/{jid}", {"is_open": False}, [owner, rec]),
     ]
     tried = 0
@@ -1038,3 +1045,78 @@ def test_tc43_talent_sourcing(w):
     c.patch("/api/auth/me", json={"full_name": "Ứng viên ẩn", "discoverable": True}, headers=hidden)
     c.put(f"/api/jobs/{jid}", json={**JOB, "title": "Tin TC43", "is_open": False}, headers=rec)
     assert c.post(inv, json={"cv_id": cvh}, headers=rec).status_code == 409
+
+
+def test_tc44_support_and_input_rules(w, monkeypatch):
+    """TC44: quy trình hỗ trợ tài khoản và ràng buộc dữ liệu — quản trị cấp mật khẩu tạm (phiên cũ mất hiệu lực) và xóa
+    tài khoản theo yêu cầu (ứng viên: xóa hẳn; NTD: ẩn danh, giữ tin của công ty); NTD mở lại tin đã đóng phải chọn hạn
+    nộp mới; dữ liệu tin sai -> 422 (không phải 500); giới hạn số CV; không phân tích lại CV đang phân tích; CV kẹt
+    "đang phân tích" sau khi khởi động lại được trả về trạng thái lỗi."""
+    from datetime import date, timedelta
+
+    from app import main
+    from app.config import settings
+    from app.db import SessionLocal
+    from app.models import CV, Job, ParseStatus
+    c, rec, admin = w["c"], w["rec"], w["admin"]
+    users = lambda: {u["email"]: u for u in c.get("/api/admin/users", headers=admin).json()}  # noqa: E731
+
+    # dữ liệu tin sai -> 422; thị trường với nhóm ngành lạ -> 404 (không thêm vào bộ nhớ đệm)
+    past = (date.today() - timedelta(days=1)).isoformat()
+    assert c.post("/api/jobs", json={**JOB, "category": "khong-co"}, headers=rec).status_code == 422
+    assert c.post("/api/jobs", json={**JOB, "salary_min": 30, "salary_max": 10}, headers=rec).status_code == 422
+    assert c.post("/api/jobs", json={**JOB, "deadline": past}, headers=rec).status_code == 422
+    assert c.get("/api/jobs/market", params={"category": "chuoi-la-bat-ky"}).status_code == 404
+
+    # NTD mở lại tin đã đóng (tự đóng do quá hạn): phải chọn hạn mới; quản trị cũng không mở lại được tin quá hạn
+    jid = c.post("/api/jobs", json={**JOB, "title": "Tin TC44"}, headers=rec).json()["id"]
+    with SessionLocal() as db:
+        j = db.get(Job, jid)
+        j.is_open, j.deadline = False, date.today() - timedelta(days=1)
+        db.commit()
+    assert c.put(f"/api/jobs/{jid}", json={**JOB, "title": "Tin TC44", "is_open": True, "deadline": past}, headers=rec).status_code == 422
+    assert c.patch(f"/api/admin/jobs/{jid}", json={"is_open": True}, headers=admin).status_code == 422
+    new = (date.today() + timedelta(days=10)).isoformat()
+    r = c.put(f"/api/jobs/{jid}", json={**JOB, "title": "Tin TC44", "is_open": True, "deadline": new}, headers=rec)
+    assert r.status_code == 200 and r.json()["is_open"] is True and c.get(f"/api/jobs/{jid}").json()["is_open"] is True
+
+    # giới hạn số CV mỗi tài khoản; không phân tích lại khi đang phân tích; CV kẹt sau khởi động lại -> lỗi, phân tích lại được
+    h = _register(c, "tc_cand44@example.com", "candidate")
+    monkeypatch.setattr(settings, "max_cvs_per_user", 1)
+    cv = _upload_cv(c, h)
+    with open(CV_FILE, "rb") as f:
+        r = c.post("/api/cvs", files={"file": ("cv.pdf", f, "application/pdf")}, headers=h)
+    assert r.status_code == 409 and "tối đa 1 CV" in r.json()["detail"]
+    with SessionLocal() as db:
+        db.get(CV, cv).parse_status = ParseStatus.processing
+        db.commit()
+    assert c.post(f"/api/cvs/{cv}/reparse", headers=h).status_code == 409
+    main.seed()                                                    # như lúc backend khởi động lại
+    got = c.get(f"/api/cvs/{cv}", headers=h).json()
+    assert got["parse_status"] == "failed" and "khởi động lại" in got["parse_error"]
+    assert c.post(f"/api/cvs/{cv}/reparse", headers=h).status_code == 200
+    assert c.get(f"/api/cvs/{cv}", headers=h).json()["parse_status"] == "done"
+
+    # quên mật khẩu: quản trị cấp mật khẩu tạm -> token cũ hết hiệu lực, đăng nhập bằng mật khẩu tạm được
+    uid = users()["tc_cand44@example.com"]["id"]
+    me = c.get("/api/auth/me", headers=admin).json()["id"]
+    assert c.post(f"/api/admin/users/{me}/password", headers=admin).status_code == 400   # không tự cấp cho chính mình
+    temp = c.post(f"/api/admin/users/{uid}/password", headers=admin).json()["temp_password"]
+    assert len(temp) >= 10 and c.get("/api/auth/me", headers=h).status_code == 401
+    h = _login(c, "tc_cand44@example.com", temp)
+
+    # xóa tài khoản theo yêu cầu: ứng viên -> xóa hẳn (cả CV); NTD -> ẩn danh, khóa, tin của công ty vẫn còn
+    assert c.delete(f"/api/admin/users/{uid}", headers=admin).status_code == 204
+    assert "tc_cand44@example.com" not in users() and c.get("/api/auth/me", headers=h).status_code == 401
+    with SessionLocal() as db:
+        assert db.get(CV, cv) is None
+    rec44 = _register(c, "tc_rec44@example.com", "recruiter", company_name="Công ty TC44")
+    j44 = c.post("/api/jobs", json={**JOB, "title": "Tin TC44 của NTD đã xóa"}, headers=rec44).json()["id"]
+    rid = users()["tc_rec44@example.com"]["id"]
+    assert c.delete(f"/api/admin/users/{rid}", headers=admin).status_code == 204
+    gone = next(u for u in users().values() if u["id"] == rid)
+    assert gone["full_name"] == "Tài khoản đã xóa" and not gone["is_active"] and "tc_rec44" not in gone["email"]
+    assert c.get("/api/auth/me", headers=rec44).status_code == 401
+    assert c.post("/api/auth/login", data={"username": "tc_rec44@example.com", "password": "Passw0rd!"}).status_code == 401
+    assert c.get(f"/api/jobs/{j44}").status_code == 200
+    assert c.delete(f"/api/admin/users/{me}", headers=admin).status_code == 400

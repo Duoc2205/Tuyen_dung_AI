@@ -20,12 +20,15 @@ MAGIC = {".pdf": (b"%PDF-",), ".docx": (b"PK\x03\x04",), ".png": (b"\x89PNG\r\n\
 
 
 @router.post("", response_model=CVOut, status_code=201)
-async def upload_cv(bg: BackgroundTasks, file: UploadFile = File(...),
-                    user: User = Depends(require(Role.candidate)), db: Session = Depends(get_db)):
+def upload_cv(bg: BackgroundTasks, file: UploadFile = File(...),
+              user: User = Depends(require(Role.candidate)), db: Session = Depends(get_db)):
     ext = Path(file.filename or "").suffix.lower()
     if ext not in ALLOWED:
         raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "Chỉ nhận PDF, DOCX, PNG, JPG")
-    data = await file.read(settings.max_upload_mb * 1024 * 1024 + 1)
+    if db.scalar(select(func.count(CV.id)).where(CV.owner_id == user.id)) >= settings.max_cvs_per_user:
+        raise HTTPException(status.HTTP_409_CONFLICT,
+                            f"Mỗi tài khoản lưu tối đa {settings.max_cvs_per_user} CV — hãy xóa bớt CV cũ trước khi tải lên")
+    data = file.file.read(settings.max_upload_mb * 1024 * 1024 + 1)
     if len(data) > settings.max_upload_mb * 1024 * 1024:
         raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, f"File vượt quá {settings.max_upload_mb} MB")
     if not data:
@@ -79,5 +82,9 @@ def delete_cv(cv_id: int, user: User = Depends(require(Role.candidate)), db: Ses
 @router.post("/{cv_id}/reparse", response_model=CVOut)
 def reparse(cv_id: int, bg: BackgroundTasks, user: User = Depends(require(Role.candidate)), db: Session = Depends(get_db)):
     cv = get_cv(cv_id, user, db)
+    if cv.parse_status in (ParseStatus.pending, ParseStatus.processing):
+        raise HTTPException(status.HTTP_409_CONFLICT, "CV đang được phân tích, hãy chờ kết quả")
+    cv.parse_status = ParseStatus.pending
+    db.commit()
     bg.add_task(process_cv, cv.id, user.full_name)
     return cv

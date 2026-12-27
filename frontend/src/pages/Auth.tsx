@@ -109,6 +109,9 @@ export function LoginPage() {
           <Field id="email" label="Email" type="email" autoComplete="email" icon={Mail} placeholder="ban@vidu.com" />
           <Field id="password" label="Mật khẩu" type="password" autoComplete="current-password" icon={Lock} />
           <Button type="submit" size="lg" className="h-10" disabled={busy}>{busy ? "Đang đăng nhập…" : "Đăng nhập"}</Button>
+          <p className="text-center text-xs text-muted-foreground">
+            Quên mật khẩu? Liên hệ quản trị viên để được cấp mật khẩu tạm, rồi đổi lại ở trang Hồ sơ cá nhân.
+          </p>
           <p className="text-center text-sm text-muted-foreground">
             Chưa có tài khoản? <Link className="font-medium text-primary hover:underline" to="/register">Đăng ký</Link>
           </p>

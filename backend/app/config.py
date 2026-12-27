@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     jwt_expire_minutes: int = 60 * 24
     upload_dir: Path = ROOT / "uploads"
     max_upload_mb: int = 10
+    max_cvs_per_user: int = 10      # số CV tối đa mỗi ứng viên lưu (mỗi file tới max_upload_mb)
     login_max_failures: int = 5     # sai mật khẩu bấy nhiêu lần trong login_lock_minutes -> khóa tạm email đó
     login_lock_minutes: int = 15
     # origin của giao diện (dev: vite :5173; docker: nginx :80). Triển khai VPS: CORS_ORIGINS='["https://ten-mien"]'

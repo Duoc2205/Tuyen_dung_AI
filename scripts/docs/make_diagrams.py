@@ -82,7 +82,7 @@ def usecase_overview():
     right = [("Nhà tuyển dụng", ["Quản lý tin tuyển dụng", "Kiểm tra tin trước khi đăng", "Xem ứng viên đã xếp hạng kèm giải thích",
                                  "Tìm ứng viên tiềm năng, mời ứng tuyển", "Quản lý quy trình tuyển dụng<br>(trạng thái, phỏng vấn)",
                                  "Xem tổng quan tuyển dụng"]),
-             ("Quản trị viên", ["Quản lý người dùng", "Quản lý tin tuyển dụng (ẩn tin vi phạm)", "Quản lý nhóm ngành",
+             ("Quản trị viên", ["Quản lý người dùng, hỗ trợ tài khoản", "Quản lý tin tuyển dụng (ẩn tin vi phạm)", "Quản lý nhóm ngành",
                                 "Xem thống kê hệ thống"])]
     uc = {}
     for groups, ucx, ax in ((left, 200, 60), (right, 570, 930)):
@@ -155,7 +155,8 @@ def usecase_roles():
         ("Hỏi đáp trợ lý AI", [(inc, "Ẩn danh câu hỏi")], "both"),
     ], extra_actor="Claude API", note="Tiền điều kiện: đã đăng nhập với vai trò ứng viên")
     usecase_detail("03_usecase_nha_tuyen_dung", "Phân rã ca sử dụng — Nhà tuyển dụng", "Nhà tuyển dụng", [
-        ("Đăng, sửa, đóng tin", [(ext, "Kiểm tra tin trước khi đăng"), (ext, "Đặt hạn nộp, ngưỡng<br>sàng lọc sơ bộ")], None),
+        ("Đăng, sửa, đóng tin", [(ext, "Kiểm tra tin trước khi đăng"), (ext, "Đặt hạn nộp, ngưỡng<br>sàng lọc sơ bộ"),
+                                 (ext, "Mở lại tin đã đóng<br>(chọn hạn mới)")], None),
         ("Xem ứng viên đã xếp hạng", [(inc, "Xem giải thích điểm"), (ext, "So sánh 2–3 ứng viên"), (ext, "Xuất danh sách CSV")], None),
         ("Tìm ứng viên tiềm năng<br>(ẩn danh, đã cho phép)", [(inc, "Xem giải thích điểm"), (ext, "Mời ứng tuyển")], None),
         ("Xem hồ sơ chi tiết<br>(ẩn danh)", [(ext, "Ghi chú hồ sơ")], None),
@@ -167,6 +168,7 @@ def usecase_roles():
     ], extra_actor="Bộ hẹn giờ", note="Tiền điều kiện: đã đăng nhập với vai trò nhà tuyển dụng")
     usecase_detail("04_usecase_quan_tri", "Phân rã ca sử dụng — Quản trị viên", "Quản trị viên", [
         ("Quản lý người dùng", [(ext, "Tìm, lọc người dùng"), (ext, "Khóa / mở tài khoản")], None),
+        ("Hỗ trợ tài khoản", [(ext, "Cấp mật khẩu tạm<br>(quên mật khẩu)"), (ext, "Xóa tài khoản<br>theo yêu cầu")], None),
         ("Quản lý tin tuyển dụng", [(ext, "Ẩn / hiện tin vi phạm")], None),
         ("Quản lý nhóm ngành", [(ext, "Thêm, sửa nhóm ngành")], None),
         ("Xem thống kê hệ thống", [], None),

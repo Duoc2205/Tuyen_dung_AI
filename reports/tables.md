@@ -1,6 +1,6 @@
 # Bảng số liệu chương 4 (sinh tự động)
 
-Sinh bởi `scripts/eval/make_tables.py` lúc 2026-12-28 04:58 từ `reports/*.json`. Không sửa tay — chạy lại script sau khi cập nhật thực nghiệm. Dấu phẩy là dấu thập phân.
+Sinh bởi `scripts/eval/make_tables.py` lúc 2026-12-28 05:36 từ `reports/*.json`. Không sửa tay — chạy lại script sau khi cập nhật thực nghiệm. Dấu phẩy là dấu thập phân.
 
 ## Nguồn nhãn
 
@@ -301,40 +301,40 @@ Locust: 50 người dùng đồng thời, 2 phút, 35.440 tin trong CSDL. Thời
 
 | Loại | Yêu cầu | Số lần | Lỗi | Trung vị | p95 | p99 | Yêu cầu/s |
 |---|---|---|---|---|---|---|---|
-| GET | /api/admin/categories | 153 | 0 | 15 | 250 | 870 | 1,3 |
-| POST | /api/applications (ứng tuyển) | 47 | 0 | 75 | 880 | 1000 | 0,4 |
-| GET | /api/applications/job/{id} | 71 | 0 | 32 | 680 | 1000 | 0,6 |
-| GET | /api/applications/mine | 109 | 0 | 25 | 200 | 760 | 0,9 |
-| GET | /api/applications/recruiter/report | 21 | 0 | 31 | 490 | 630 | 0,2 |
-| GET | /api/applications/recruiter/summary | 48 | 0 | 36 | 330 | 1300 | 0,4 |
-| PATCH | /api/applications/{id} (xem xét) | 18 | 0 | 86 | 446 | 446 | 0,2 |
-| GET | /api/applications/{id}/detail | 54 | 0 | 29 | 1200 | 1200 | 0,5 |
-| POST | /api/applications/{id}/interviews (hẹn phỏng vấn) | 12 | 0 | 85 | 179 | 179 | 0,1 |
-| GET | /api/applications/{id}/timeline | 54 | 0 | 23 | 330 | 380 | 0,5 |
-| POST | /api/cvs (tải lên) | 14 | 0 | 100 | 416 | 416 | 0,1 |
-| GET | /api/cvs/{id} (chờ phân tích) | 48 | 0 | 120 | 1700 | 1876 | 0,4 |
-| GET | /api/interviews/calendar | 21 | 0 | 29 | 170 | 646 | 0,2 |
-| POST | /api/jobs (đăng tin) | 7 | 0 | 99 | 470 | 470 | 0,1 |
-| POST | /api/jobs/check | 25 | 0 | 710 | 7700 | 7700 | 0,2 |
-| GET | /api/jobs/market | 140 | 0 | 12 | 870 | 4900 | 1,2 |
-| GET | /api/jobs/mine | 48 | 0 | 22 | 780 | 1193 | 0,4 |
-| GET | /api/jobs/overview | 153 | 0 | 12 | 590 | 4200 | 1,3 |
-| GET | /api/jobs/{id} | 422 | 0 | 16 | 410 | 930 | 3,5 |
-| GET | /api/jobs/{id}/similar | 420 | 0 | 510 | 940 | 1600 | 3,5 |
-| GET | /api/jobs?q | 711 | 0 | 150 | 850 | 1300 | 6,0 |
-| GET | /api/match/jobs | 199 | 0 | 310 | 1600 | 2300 | 1,7 |
-| GET | /api/match/skill-gains | 38 | 0 | 1100 | 3600 | 4585 | 0,3 |
-| GET | /api/notifications | 109 | 0 | 21 | 260 | 400 | 0,9 |
-| POST | login | 21 | 0 | 640 | 900 | 900 | 0,2 |
-| CV | phân tích (tải lên -> xong) | 14 | 0 | 3000 | 8300 | 8300 | 0,1 |
-| POST | register | 21 | 0 | 810 | 1400 | 1400 | 0,2 |
-|  | Aggregated | 2.998 | 0 | 93 | 960 | 2100 | 25,2 |
+| GET | /api/admin/categories | 163 | 0 | 5 | 28 | 160 | 1,4 |
+| POST | /api/applications (ứng tuyển) | 66 | 0 | 21 | 67 | 346 | 0,6 |
+| GET | /api/applications/job/{id} | 74 | 0 | 12 | 52 | 568 | 0,6 |
+| GET | /api/applications/mine | 107 | 0 | 10 | 25 | 110 | 0,9 |
+| GET | /api/applications/recruiter/report | 18 | 0 | 12 | 57 | 57 | 0,2 |
+| GET | /api/applications/recruiter/summary | 46 | 0 | 10 | 24 | 31 | 0,4 |
+| PATCH | /api/applications/{id} (xem xét) | 20 | 0 | 58 | 76 | 76 | 0,2 |
+| GET | /api/applications/{id}/detail | 50 | 0 | 11 | 34 | 50 | 0,4 |
+| POST | /api/applications/{id}/interviews (hẹn phỏng vấn) | 12 | 0 | 58 | 61 | 61 | 0,1 |
+| GET | /api/applications/{id}/timeline | 50 | 0 | 9 | 19 | 22 | 0,4 |
+| POST | /api/cvs (tải lên) | 14 | 0 | 21 | 559 | 559 | 0,1 |
+| GET | /api/cvs/{id} (chờ phân tích) | 28 | 0 | 21 | 580 | 597 | 0,2 |
+| GET | /api/interviews/calendar | 18 | 0 | 12 | 32 | 32 | 0,2 |
+| POST | /api/jobs (đăng tin) | 7 | 0 | 22 | 260 | 260 | 0,1 |
+| POST | /api/jobs/check | 37 | 0 | 300 | 750 | 805 | 0,3 |
+| GET | /api/jobs/market | 156 | 0 | 7 | 180 | 630 | 1,3 |
+| GET | /api/jobs/mine | 46 | 0 | 8 | 20 | 74 | 0,4 |
+| GET | /api/jobs/overview | 163 | 0 | 5 | 53 | 850 | 1,4 |
+| GET | /api/jobs/{id} | 483 | 0 | 7 | 19 | 50 | 4,1 |
+| GET | /api/jobs/{id}/similar | 483 | 0 | 190 | 300 | 380 | 4,1 |
+| GET | /api/jobs?q | 774 | 0 | 57 | 130 | 340 | 6,5 |
+| GET | /api/match/jobs | 212 | 0 | 110 | 240 | 500 | 1,8 |
+| GET | /api/match/skill-gains | 55 | 0 | 420 | 840 | 1493 | 0,5 |
+| GET | /api/notifications | 107 | 0 | 8 | 20 | 110 | 0,9 |
+| POST | login | 21 | 0 | 260 | 580 | 699 | 0,2 |
+| CV | phân tích (tải lên -> xong) | 14 | 0 | 1100 | 2200 | 2200 | 0,1 |
+| POST | register | 21 | 0 | 300 | 660 | 759 | 0,2 |
+|  | Aggregated | 3.245 | 0 | 26 | 300 | 630 | 27,3 |
 
 ## 14. Kiểm thử chức năng 3 phân hệ (tiêu chí 1)
 
 Nguồn: `reports/functional.json`
 
-Chạy lúc 2026-12-27T23:16:26: 50/50 đạt, 0 trượt, 0 bỏ qua (chi tiết từng kịch bản: `reports/functional.md`).
+Chạy lúc 2026-12-28T05:31:46: 51/51 đạt, 0 trượt, 0 bỏ qua (chi tiết từng kịch bản: `reports/functional.md`).
 
 | Nhóm | Số kịch bản | Đạt |
 |---|---|---|
@@ -343,7 +343,7 @@ Chạy lúc 2026-12-27T23:16:26: 50/50 đạt, 0 trượt, 0 bỏ qua (chi tiế
 | Ứng viên | 12 | 12 |
 | Phân quyền | 1 | 1 |
 | Nhà tuyển dụng | 16 | 16 |
-| Quản trị | 4 | 4 |
+| Quản trị | 5 | 5 |
 | Thông báo | 1 | 1 |
 | Hồ sơ cá nhân | 1 | 1 |
 | Bảo mật | 2 | 2 |

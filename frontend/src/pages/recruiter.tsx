@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   ArrowLeft, BriefcaseBusiness, CalendarClock, CalendarDays, ChartColumn, Check, CircleCheck, CircleX, Clock, Columns3, Download, Eye, EyeOff,
   DoorOpen, FileSignature, Filter, Flag, Gauge, History, Hourglass, Inbox, Info, KanbanSquare, Lightbulb, List, ListTodo, LoaderCircle, Mail, MapPin, Pencil,
-  Phone, Plus, Search, ShieldCheck, Star, TrendingUp, TriangleAlert, Trophy, UserRound, UserSearch, Users, Wallet, Zap,
+  Phone, Plus, RotateCcw, Search, ShieldCheck, Star, TrendingUp, TriangleAlert, Trophy, UserRound, UserSearch, Users, Wallet, Zap,
 } from "lucide-react"
 import { useEffect, useState, type FormEvent } from "react"
 import { Link, useParams, useSearchParams } from "react-router-dom"
@@ -390,6 +390,12 @@ export function MyJobsPage() {
   const jobs = useQuery({ queryKey: ["my-jobs"], queryFn: api.myJobs })
   const summary = useQuery({ queryKey: ["recruiter-summary"], queryFn: api.recruiterSummary })
   const [editing, setEditing] = useState<Job | "new" | null>(new URLSearchParams(location.search).has("new") ? "new" : null)
+  const [reopen, setReopen] = useState(false)
+  // mở lại tin đã đóng (kể cả tin tự đóng khi quá hạn): hạn đã qua bị bỏ để NTD chọn hạn mới
+  const reopenJob = (j: Job) => {
+    setReopen(true)
+    setEditing({ ...j, is_open: true, deadline: j.deadline && j.deadline < new Date().toISOString().slice(0, 10) ? null : j.deadline })
+  }
   const [tab, setTab] = useState<"open" | "closed" | "all">("open")
   const [q, setQ] = useState("")
   const close = useMutation({
@@ -456,7 +462,9 @@ export function MyJobsPage() {
                     </div>
                     <StatusMix by={st?.by_status ?? {}} total={st?.applicants ?? 0} />
                     <div className="flex flex-wrap justify-end gap-1">
-                      {j.is_open && <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => close.mutate(j.id)}>Đóng tin</Button>}
+                      {j.is_open
+                        ? <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => close.mutate(j.id)}>Đóng tin</Button>
+                        : <Button size="sm" variant="outline" onClick={() => reopenJob(j)}><RotateCcw />Mở lại tin</Button>}
                       <Button size="sm" variant="outline" onClick={() => setEditing(j)}><Pencil />Sửa</Button>
                       {j.is_open && <Link to={`/recruiter/jobs/${j.id}?view=talent`} className={buttonVariants({ size: "sm", variant: "outline" })}
                         title="Ứng viên đã cho phép tìm thấy hồ sơ, chưa nộp vào tin này"><UserSearch />Tìm ứng viên</Link>}
@@ -469,12 +477,12 @@ export function MyJobsPage() {
           </div>
         </>
       )}
-      <JobForm job={editing} onClose={() => setEditing(null)} />
+      <JobForm job={editing} reopen={reopen} onClose={() => { setEditing(null); setReopen(false) }} />
     </>
   )
 }
 
-function JobForm({ job, onClose }: { job: Job | "new" | null; onClose: () => void }) {
+function JobForm({ job, onClose, reopen = false }: { job: Job | "new" | null; onClose: () => void; reopen?: boolean }) {
   const qc = useQueryClient()
   const cats = useQuery({ queryKey: ["categories"], queryFn: api.categories })
   const [v, setV] = useState<JobInput>(EMPTY)
@@ -486,7 +494,7 @@ function JobForm({ job, onClose }: { job: Job | "new" | null; onClose: () => voi
   const save = useMutation({
     mutationFn: () => (job && job !== "new" ? api.updateJob(job.id, v) : api.createJob(v)),
     onSuccess: () => {
-      toast.success(job === "new" ? "Đã đăng tin" : "Đã lưu tin · điểm các hồ sơ đã nộp được chấm lại theo yêu cầu mới")
+      toast.success(job === "new" ? "Đã đăng tin" : reopen ? "Đã mở lại tin" : "Đã lưu tin · điểm các hồ sơ đã nộp được chấm lại theo yêu cầu mới")
       qc.invalidateQueries({ queryKey: ["my-jobs"] })
       qc.invalidateQueries({ queryKey: ["recruiter-summary"] })
       onClose()
@@ -499,7 +507,8 @@ function JobForm({ job, onClose }: { job: Job | "new" | null; onClose: () => voi
   return (
     <Dialog open={!!job} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
-        <DialogHeader><DialogTitle>{job === "new" ? "Đăng tin mới" : "Sửa tin"}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{job === "new" ? "Đăng tin mới" : reopen ? "Mở lại tin" : "Sửa tin"}</DialogTitle></DialogHeader>
+        {reopen && <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">Tin đang đóng. Kiểm tra nội dung, chọn hạn nộp hồ sơ mới (nếu cần) rồi bấm lưu để mở lại — ứng viên đã nộp trước đó được giữ nguyên.</p>}
         <form onSubmit={submit} className="grid gap-3">
           <div className="grid gap-1.5"><Label>Chức danh</Label><Input required value={v.title} onChange={(e) => set("title", e.target.value)} /></div>
           <div className="grid grid-cols-2 gap-3">
@@ -542,7 +551,7 @@ function JobForm({ job, onClose }: { job: Job | "new" | null; onClose: () => voi
             <Button variant="outline" disabled={check.isPending || v.title.trim().length < 2} onClick={() => check.mutate()}>
               {check.isPending ? <LoaderCircle className="animate-spin" /> : <ShieldCheck />}{check.data ? "Kiểm tra lại" : "Kiểm tra tin"}
             </Button>
-            <Button type="submit" disabled={save.isPending}>Lưu</Button>
+            <Button type="submit" disabled={save.isPending}>{reopen ? "Lưu và mở lại tin" : "Lưu"}</Button>
             {!check.data && <span className="text-xs text-muted-foreground">Kiểm tra câu chữ phân biệt đối xử, so với tin tương tự trước khi đăng</span>}
           </div>
         </form>

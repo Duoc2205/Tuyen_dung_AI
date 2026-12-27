@@ -7,11 +7,11 @@ from contextlib import asynccontextmanager
 import socketio
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from .config import settings
 from .db import SessionLocal, init_db
-from .models import Category, Role, User
+from .models import CV, Category, ParseStatus, Role, User
 from .realtime import sio
 from .routers import admin, applications, auth, chat, cvs, interviews, jobs, match, notifications, talent
 from .security import hash_password
@@ -34,6 +34,11 @@ def seed():
         email, pw = settings.admin_email, settings.admin_password  # đọc cả từ .env (os.getenv thì không)
         if email and pw and not db.scalar(select(User).where(User.role == Role.admin)):
             db.add(User(email=email.lower(), password_hash=hash_password(pw), full_name="Quản trị viên", role=Role.admin))
+        # backend chạy một tiến trình: lúc khởi động không còn tác vụ phân tích nào đang chạy -> CV còn "đang phân tích"
+        # là do lần chạy trước bị dừng giữa chừng; để nguyên thì CV kẹt mãi (không xóa, không ứng tuyển được)
+        db.execute(update(CV).where(CV.parse_status.in_([ParseStatus.pending, ParseStatus.processing]))
+                   .values(parse_status=ParseStatus.failed,
+                           parse_error="Máy chủ khởi động lại khi đang phân tích — hãy bấm Phân tích lại"))
         db.commit()
 
 

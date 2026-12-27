@@ -1,4 +1,5 @@
-from datetime import datetime, time, timedelta
+import secrets
+from datetime import datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -10,9 +11,12 @@ from sqlalchemy.orm import Session
 from ..db import get_db
 from ..models import CV, Application, Category, ChatMessage, Company, Job, ParseStatus, Role, User
 from ..schemas import JobOwnerOut, Page, UserOut
-from ..security import require
+from .. import login_guard
+from ..security import hash_password, require
+from ..services.automation import today_vn
 from ..services import report as rp
-from .jobs import overview
+from .auth import anonymize_member, purge_candidate
+from .jobs import _MARKET, _OVERVIEW, overview
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 admin_only = require(Role.admin)
@@ -40,6 +44,43 @@ def set_active(user_id: int, body: ActiveIn, me: User = Depends(admin_only), db:
     u.is_active = body.is_active
     db.commit()
     return u
+
+
+def _other_user(db: Session, user_id: int, me: User) -> User:
+    u = db.get(User, user_id)
+    if not u:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Không tìm thấy người dùng")
+    if u.id == me.id:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Dùng trang Hồ sơ cá nhân cho tài khoản của chính bạn")
+    return u
+
+
+@router.post("/users/{user_id}/password")
+def reset_password(user_id: int, me: User = Depends(admin_only), db: Session = Depends(get_db)):
+    """Người dùng quên mật khẩu (hệ thống không gửi email): cấp mật khẩu tạm, mọi phiên cũ mất hiệu lực, gỡ khóa đăng nhập
+    do nhập sai. Mật khẩu tạm chỉ trả về một lần để quản trị chuyển cho người dùng; người dùng nên đổi ngay."""
+    u = _other_user(db, user_id, me)
+    if not u.is_active:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Tài khoản đang bị khóa — mở khóa trước khi cấp mật khẩu tạm")
+    temp = secrets.token_urlsafe(9)
+    u.password_hash, u.password_changed_at = hash_password(temp), datetime.now(timezone.utc)
+    db.commit()
+    login_guard.reset(u.email)
+    return {"temp_password": temp}
+
+
+@router.delete("/users/{user_id}", status_code=204)
+def delete_user(user_id: int, me: User = Depends(admin_only), db: Session = Depends(get_db)):
+    """Xóa tài khoản theo yêu cầu của người dùng (NĐ 13/2023): ứng viên -> xóa hẳn cùng mọi dữ liệu như khi tự xóa;
+    nhà tuyển dụng -> xóa thông tin cá nhân, khóa đăng nhập, giữ tin và lịch sử tuyển dụng của công ty."""
+    u = _other_user(db, user_id, me)
+    if u.role == Role.admin:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Không xóa tài khoản quản trị")
+    if u.role == Role.candidate:
+        purge_candidate(db, u)
+    else:
+        anonymize_member(db, u)
+    db.commit()
 
 
 @router.get("/stats")
@@ -125,8 +166,12 @@ def set_job_state(job_id: int, body: JobState, _: User = Depends(admin_only), db
     job = db.get(Job, job_id)
     if not job:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Không tìm thấy tin tuyển dụng")
+    if body.is_open and job.deadline and job.deadline < today_vn():
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Tin đã quá hạn nộp hồ sơ — nhà tuyển dụng cần gia hạn trước khi mở lại")
     job.is_open = body.is_open
     db.commit()
+    _OVERVIEW["data"] = None  # số liệu trang chủ đổi
+    _MARKET.clear()
     return job
 
 

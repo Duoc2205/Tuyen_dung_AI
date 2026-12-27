@@ -91,6 +91,8 @@ def _quant(xs: list[float]) -> dict:
 def market(category: str | None = None, db: Session = Depends(get_db)):
     """Thị trường việc làm (công khai, cache 5 phút theo nhóm ngành): lương (triệu/tháng, điểm giữa khoảng lương)
     theo kinh nghiệm và nhóm ngành, kỹ năng/địa điểm tuyển nhiều, yêu cầu học vấn và kinh nghiệm. Thống kê mô tả trên tin đang mở."""
+    if category and not db.get(Category, category):  # khóa bộ nhớ đệm chỉ là nhóm ngành có thật (không phình theo chuỗi lạ)
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Không tìm thấy nhóm ngành")
     now = time.monotonic()
     hit = _MARKET.get(category)
     if hit and now - hit[0] < OVERVIEW_TTL:
@@ -182,8 +184,20 @@ def similar_jobs(job_id: int, k: int = Query(6, ge=1, le=20), db: Session = Depe
     return [j for j, _ in nearest_jobs(db, job.embedding, n=k + 1) if j.id != job.id][:k]
 
 
+def check_input(db: Session, body: JobIn) -> None:
+    """Lỗi dữ liệu tin trả 422 rõ ràng (không để CSDL từ chối thành lỗi 500)."""
+    from ..services.automation import today_vn
+    if body.category and not db.get(Category, body.category):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Nhóm ngành không hợp lệ")
+    if body.salary_min is not None and body.salary_max is not None and body.salary_min > body.salary_max:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Lương tối thiểu lớn hơn lương tối đa")
+    if body.is_open and body.deadline and body.deadline < today_vn():
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Hạn nộp hồ sơ đã qua — chọn hạn mới để mở tin")
+
+
 @router.post("", response_model=JobOwnerOut, status_code=201)
 def create_job(body: JobIn, bg: BackgroundTasks, user: User = Depends(require(Role.recruiter)), db: Session = Depends(get_db)):
+    check_input(db, body)
     job = Job(**body.model_dump(), company_id=user.company_id, created_by=user.id, source="user")
     db.add(job)
     db.commit()
@@ -264,6 +278,7 @@ def _own_job(job_id: int, user: User, db: Session) -> Job:
 def update_job(job_id: int, body: JobIn, bg: BackgroundTasks, user: User = Depends(require(Role.recruiter)),
                db: Session = Depends(get_db)):
     job = _own_job(job_id, user, db)
+    check_input(db, body)
     for k, v in body.model_dump().items():
         setattr(job, k, v)
     job.embedding = None  # nội dung đổi -> tính lại vector

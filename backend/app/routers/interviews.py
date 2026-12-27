@@ -5,7 +5,7 @@ Phiếu đánh giá là nhận xét của người phỏng vấn (1–5), tách 
 """
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from fastapi.responses import Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -107,12 +107,12 @@ def cancel_round(db: Session, iv: Interview) -> Interview:
 
 
 @router.post("/applications/{app_id}/interviews", response_model=InterviewOut, status_code=201)
-async def add_interview(app_id: int, body: InterviewIn, user: User = Depends(require(Role.recruiter)), db: Session = Depends(get_db)):
+def add_interview(bg: BackgroundTasks, app_id: int, body: InterviewIn, user: User = Depends(require(Role.recruiter)), db: Session = Depends(get_db)):
     """Hẹn vòng phỏng vấn (vòng 1 hoặc vòng tiếp theo); báo ngay cho ứng viên."""
     app = company_app(app_id, user, db)
     iv = schedule_round(db, app, body)
     db.commit()
-    await notify(app.candidate_id, "interview_scheduled", _notice(app, iv, False))
+    bg.add_task(notify, app.candidate_id, "interview_scheduled", _notice(app, iv, False))
     return iv
 
 
@@ -134,20 +134,20 @@ def calendar(days_back: int = Query(30, ge=0, le=365), days_ahead: int = Query(9
 
 
 @router.patch("/interviews/{iid}", response_model=InterviewOut)
-async def update_interview(iid: int, body: InterviewIn, user: User = Depends(require(Role.recruiter)), db: Session = Depends(get_db)):
+def update_interview(bg: BackgroundTasks, iid: int, body: InterviewIn, user: User = Depends(require(Role.recruiter)), db: Session = Depends(get_db)):
     """Đổi lịch / sửa thông tin buổi phỏng vấn; đổi giờ thì ứng viên cần xác nhận lại."""
     iv = reschedule(db, _company_interview(iid, user, db), body)
     db.commit()
-    await notify(iv.application.candidate_id, "interview_scheduled", _notice(iv.application, iv, True))
+    bg.add_task(notify, iv.application.candidate_id, "interview_scheduled", _notice(iv.application, iv, True))
     return iv
 
 
 @router.delete("/interviews/{iid}", response_model=InterviewOut)
-async def delete_interview(iid: int, user: User = Depends(require(Role.recruiter)), db: Session = Depends(get_db)):
+def delete_interview(bg: BackgroundTasks, iid: int, user: User = Depends(require(Role.recruiter)), db: Session = Depends(get_db)):
     iv = cancel_round(db, _company_interview(iid, user, db))
     db.commit()
     app = iv.application
-    await notify(app.candidate_id, "interview_cancelled",
+    bg.add_task(notify, app.candidate_id, "interview_cancelled",
                  {"application_id": app.id, "job_id": app.job_id, "job_title": app.job.title, "round": iv.round})
     return iv
 
@@ -184,7 +184,7 @@ def save_notes(iid: int, body: InterviewNotesIn, user: User = Depends(require(Ro
 
 
 @router.post("/interviews/{iid}/remind", response_model=InterviewOut)
-async def remind_candidate(iid: int, user: User = Depends(require(Role.recruiter)), db: Session = Depends(get_db)):
+def remind_candidate(bg: BackgroundTasks, iid: int, user: User = Depends(require(Role.recruiter)), db: Session = Depends(get_db)):
     """NTD nhắc ứng viên về buổi sắp tới (ngoài lần nhắc tự động trước 24 giờ); tối đa 1 lần mỗi giờ."""
     iv = _company_interview(iid, user, db)
     if iv.status != "scheduled" or iv.at <= _now():
@@ -195,12 +195,12 @@ async def remind_candidate(iid: int, user: User = Depends(require(Role.recruiter
     app = iv.application
     pl.log(db, app.id, "recruiter", "interview_reminded", {"round": iv.round, "at": iv.at.isoformat()})
     db.commit()
-    await notify(app.candidate_id, "interview_reminder", {**_notice(app, iv, False), "manual": True})
+    bg.add_task(notify, app.candidate_id, "interview_reminder", {**_notice(app, iv, False), "manual": True})
     return iv
 
 
 @router.post("/interviews/{iid}/attendance", response_model=InterviewOut)
-async def mark_attendance(iid: int, body: AttendanceIn, user: User = Depends(require(Role.recruiter)), db: Session = Depends(get_db)):
+def mark_attendance(bg: BackgroundTasks, iid: int, body: AttendanceIn, user: User = Depends(require(Role.recruiter)), db: Session = Depends(get_db)):
     """Sau giờ hẹn: đánh dấu đã phỏng vấn, hoặc ứng viên vắng mặt (ứng viên được báo; NTD tự quyết hẹn lại hay từ chối)."""
     iv = _company_interview(iid, user, db)
     if iv.status == "cancelled":
@@ -217,7 +217,7 @@ async def mark_attendance(iid: int, body: AttendanceIn, user: User = Depends(req
     pl.log(db, app.id, "recruiter", "interview_done" if body.attended else "interview_no_show", {"round": iv.round})
     db.commit()
     if not body.attended:
-        await notify(app.candidate_id, "interview_no_show",
+        bg.add_task(notify, app.candidate_id, "interview_no_show",
                      {"application_id": app.id, "job_id": app.job_id, "job_title": app.job.title, "round": iv.round})
     return iv
 
@@ -237,7 +237,7 @@ def round_result(iid: int, body: RoundResultIn, user: User = Depends(require(Rol
 
 
 @router.post("/interviews/{iid}/respond", response_model=InterviewOut, response_model_exclude=INTERNAL_INTERVIEW)
-async def respond_interview(iid: int, body: InterviewReply, user: User = Depends(require(Role.candidate)), db: Session = Depends(get_db)):
+def respond_interview(bg: BackgroundTasks, iid: int, body: InterviewReply, user: User = Depends(require(Role.candidate)), db: Session = Depends(get_db)):
     """Ứng viên xác nhận tham gia hoặc xin đổi lịch (kèm lý do/khung giờ mong muốn); NTD được báo ngay."""
     iv = db.get(Interview, iid)
     if not iv or iv.application.candidate_id != user.id:
@@ -251,7 +251,7 @@ async def respond_interview(iid: int, body: InterviewReply, user: User = Depends
     pl.log(db, app.id, "candidate", "interview_response", {"round": iv.round, "response": body.response, "note": iv.response_note})
     db.commit()
     if app.job.created_by:
-        await notify(app.job.created_by, "interview_response",
+        bg.add_task(notify, app.job.created_by, "interview_response",
                      {"application_id": app.id, "job_id": app.job_id, "job_title": app.job.title, "round": iv.round,
                       "at": iv.at.isoformat(), "response": body.response, "note": iv.response_note})
     return iv
@@ -269,7 +269,7 @@ def interview_ics(iid: int, user: User = Depends(current_user), db: Session = De
 
 
 @router.put("/applications/{app_id}/offer-letter", response_model=ApplicationOut)
-async def send_offer(app_id: int, body: OfferLetterIn, user: User = Depends(require(Role.recruiter)), db: Session = Depends(get_db)):
+def send_offer(bg: BackgroundTasks, app_id: int, body: OfferLetterIn, user: User = Depends(require(Role.recruiter)), db: Session = Depends(get_db)):
     """Gửi (hoặc sửa) lời mời nhận việc: lương, ngày bắt đầu, hạn trả lời. Ứng viên tự nhận lời hay từ chối."""
     app = company_app(app_id, user, db)
     if app.status not in (AppStatus.reviewing, AppStatus.interview, AppStatus.offered):
@@ -293,7 +293,7 @@ async def send_offer(app_id: int, body: OfferLetterIn, user: User = Depends(requ
            {"salary": body.salary, "start_date": body.start_date and body.start_date.isoformat(),
             "deadline": body.deadline.isoformat(), "updated": updated})
     db.commit()
-    await notify(app.candidate_id, "offer_sent", {"application_id": app.id, "job_id": app.job_id, "job_title": app.job.title,
+    bg.add_task(notify, app.candidate_id, "offer_sent", {"application_id": app.id, "job_id": app.job_id, "job_title": app.job.title,
                                                   "deadline": body.deadline.isoformat(), "updated": updated})
     return app
 

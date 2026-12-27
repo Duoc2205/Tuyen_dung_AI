@@ -523,4 +523,6 @@ export const api = {
   users: () => request<User[]>("/api/admin/users"),
   setUserActive: (id: number, is_active: boolean) =>
     request<User>(`/api/admin/users/${id}`, { method: "PATCH", body: json({ is_active }) }),
+  resetUserPassword: (id: number) => request<{ temp_password: string }>(`/api/admin/users/${id}/password`, { method: "POST" }),
+  deleteUser: (id: number) => request<void>(`/api/admin/users/${id}`, { method: "DELETE" }),
 }

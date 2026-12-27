@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
-  Bot, BriefcaseBusiness, Building2, ChartColumn, Cpu, Database, FileText, Layers, Lightbulb, Pencil, Plus, Search, Send,
+  Bot, BriefcaseBusiness, Building2, ChartColumn, Copy, Cpu, Database, FileText, KeyRound, Layers, Lightbulb, Pencil, Plus, Search, Send,
   ShieldCheck, Trash2, TrendingUp, UserPlus, Users, Tags} from "lucide-react"
 import { useState, type FormEvent, type ReactNode } from "react"
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import { toast } from "sonner"
 
-import { EmptyState, Loading, PageHeader, StatCard, categoryIcon } from "@/components/common"
+import { ConfirmButton, EmptyState, Loading, PageHeader, StatCard, categoryIcon } from "@/components/common"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { FunnelCard, OffersCard, TimingCard } from "@/components/report"
@@ -15,7 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { api, type Category, type Role } from "@/lib/api"
+import { api, type Category, type Role, type User } from "@/lib/api"
 import { useAuth } from "@/lib/auth"
 import { PARSE_LABEL, ROLE_LABEL, STATUS_BAR, STATUS_LABEL, STATUS_ORDER, categoryName, pct, salary, timeAgo, titleCase } from "@/lib/labels"
 import { cn } from "@/lib/utils"
@@ -267,6 +267,9 @@ export function AdminDashboard() {
   )
 }
 
+// tài khoản NTD đã xóa theo yêu cầu: giữ dòng để tin cũ còn người đăng, không thao tác gì thêm
+const deleted = (u: User) => u.email.endsWith("@deleted.example.com")
+
 export function AdminUsers() {
   const qc = useQueryClient()
   const { user: me } = useAuth()
@@ -279,6 +282,18 @@ export function AdminUsers() {
     onSuccess: (u) => { toast(u.is_active ? "Đã mở khóa tài khoản" : "Đã khóa tài khoản"); qc.invalidateQueries({ queryKey: ["users"] }) },
     onError: (e) => toast.error(e.message),
   })
+  // quên mật khẩu (hệ thống không gửi email): quản trị cấp mật khẩu tạm, chỉ hiện một lần
+  const [temp, setTemp] = useState<{ name: string; email: string; pw: string } | null>(null)
+  const reset = useMutation({
+    mutationFn: (u: User) => api.resetUserPassword(u.id).then((r) => ({ name: u.full_name, email: u.email, pw: r.temp_password })),
+    onSuccess: setTemp,
+    onError: (e) => toast.error(e.message),
+  })
+  const remove = useMutation({
+    mutationFn: api.deleteUser,
+    onSuccess: () => { toast("Đã xóa tài khoản theo yêu cầu"); qc.invalidateQueries({ queryKey: ["users"] }) },
+    onError: (e) => toast.error(e.message),
+  })
   const all = users.data ?? []
   const list = all.filter((u) => (role === "all" || (role === "locked" ? !u.is_active : u.role === role))
     && (!q || `${u.full_name} ${u.email}`.toLowerCase().includes(q.toLowerCase())))
@@ -288,7 +303,7 @@ export function AdminUsers() {
   const pick = (v: typeof role) => { setRole(v); setPage(1) }
   return (
     <>
-      <PageHeader icon={Users} title="Người dùng" description="Khóa tài khoản vi phạm; tài khoản bị khóa không đăng nhập được và phiên cũ mất hiệu lực." />
+      <PageHeader icon={Users} title="Người dùng" description="Khóa tài khoản vi phạm, cấp mật khẩu tạm khi người dùng quên mật khẩu, xóa tài khoản theo yêu cầu (NĐ 13/2023)." />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Chips value={role} onChange={pick} items={[
           { key: "all", label: "Tất cả", count: all.length },
@@ -325,12 +340,26 @@ export function AdminUsers() {
                   </span>
                 </TableCell>
                 <TableCell className="pr-4 text-right">
-                  {u.id !== me?.id && (
-                    <Button size="sm" variant={u.is_active ? "outline" : "default"} disabled={toggle.isPending}
-                      className={cn(u.is_active && "text-rose-700 hover:bg-rose-50 hover:text-rose-800")}
-                      onClick={() => toggle.mutate({ id: u.id, active: !u.is_active })}>
-                      {u.is_active ? "Khóa" : "Mở khóa"}
-                    </Button>
+                  {u.id !== me?.id && !deleted(u) && (
+                    <div className="flex justify-end gap-1">
+                      {u.is_active && (
+                        <Button size="sm" variant="ghost" title="Cấp mật khẩu tạm khi người dùng quên mật khẩu" disabled={reset.isPending}
+                          onClick={() => reset.mutate(u)}><KeyRound />Mật khẩu tạm</Button>
+                      )}
+                      <Button size="sm" variant={u.is_active ? "outline" : "default"} disabled={toggle.isPending}
+                        className={cn(u.is_active && "text-rose-700 hover:bg-rose-50 hover:text-rose-800")}
+                        onClick={() => toggle.mutate({ id: u.id, active: !u.is_active })}>
+                        {u.is_active ? "Khóa" : "Mở khóa"}
+                      </Button>
+                      {u.role !== "admin" && (
+                        <ConfirmButton title={`Xóa tài khoản ${u.full_name}?`} confirmLabel="Xóa tài khoản" busy={remove.isPending}
+                          onConfirm={() => remove.mutate(u.id)}
+                          trigger={<Button size="icon-sm" variant="ghost" aria-label="Xóa tài khoản" className="text-muted-foreground hover:text-rose-700"><Trash2 /></Button>}
+                          description={u.role === "candidate"
+                            ? "Chỉ làm khi người dùng yêu cầu. Xóa hẳn tài khoản cùng CV (cả file gốc), hồ sơ ứng tuyển, lời mời, hội thoại trợ lý và thông báo. Không hoàn tác được."
+                            : "Chỉ làm khi người dùng yêu cầu. Xóa họ tên, email, số điện thoại và khóa đăng nhập; tin tuyển dụng và lịch sử tuyển dụng của công ty được giữ lại. Không hoàn tác được."} />
+                      )}
+                    </div>
                   )}
                 </TableCell>
               </TableRow>
@@ -338,6 +367,17 @@ export function AdminUsers() {
           </TableBody>
         </Table>
         {users.isLoading && <Loading />}
+        <Dialog open={!!temp} onOpenChange={(o) => !o && setTemp(null)}>
+          <DialogContent>
+            <DialogHeader><DialogTitle>Mật khẩu tạm cho {temp?.name}</DialogTitle></DialogHeader>
+            <p className="text-sm text-muted-foreground">Gửi mật khẩu này cho <b className="text-foreground">{temp?.email}</b> qua kênh riêng.
+              Mọi phiên đăng nhập cũ đã mất hiệu lực; người dùng nên đổi mật khẩu ngay ở trang Hồ sơ cá nhân. Mật khẩu chỉ hiện một lần.</p>
+            <div className="flex items-center gap-2">
+              <code data-testid="temp-password" className="flex-1 rounded-md border bg-muted/50 px-3 py-2 font-mono text-base">{temp?.pw}</code>
+              <Button variant="outline" onClick={() => navigator.clipboard?.writeText(temp?.pw ?? "").then(() => toast("Đã sao chép"))}><Copy />Sao chép</Button>
+            </div>
+          </DialogContent>
+        </Dialog>
         {users.isSuccess && list.length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">Không có tài khoản phù hợp.</p>}
         {list.length > 0 && (
           <div className="flex items-center justify-between gap-2 border-t px-4 py-3 text-sm text-muted-foreground">

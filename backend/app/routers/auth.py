@@ -1,3 +1,4 @@
+import secrets
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -140,11 +141,18 @@ def export_my_data(user: User = Depends(current_user), db: Session = Depends(get
 def delete_account(body: DeleteAccountIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     """Quyền xóa dữ liệu (NĐ 13/2023): ứng viên tự xóa tài khoản cùng CV (cả file gốc), hồ sơ ứng tuyển,
     hội thoại trợ lý, thông báo. Tài khoản NTD/quản trị gắn với tin tuyển dụng của công ty -> liên hệ quản trị."""
-    from .cvs import remove_cv
     if not verify_password(body.password, user.password_hash):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Mật khẩu không đúng")
     if user.role != Role.candidate:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Tài khoản nhà tuyển dụng/quản trị cần liên hệ quản trị viên để xóa")
+    purge_candidate(db, user)
+    db.commit()
+
+
+def purge_candidate(db: Session, user: User) -> None:
+    """Xóa hẳn ứng viên cùng CV (cả file gốc), hồ sơ ứng tuyển, lời mời, hội thoại, thông báo, tin đã lưu (chưa commit).
+    Dùng cho ứng viên tự xóa và quản trị xóa theo yêu cầu."""
+    from .cvs import remove_cv
     db.execute(delete(Application).where(Application.candidate_id == user.id))
     db.execute(delete(ChatMessage).where(ChatMessage.user_id == user.id))
     db.execute(delete(Invitation).where(Invitation.candidate_id == user.id))
@@ -153,4 +161,13 @@ def delete_account(body: DeleteAccountIn, user: User = Depends(current_user), db
     db.execute(delete(Notification).where(Notification.user_id == user.id))
     db.execute(delete(SavedJob).where(SavedJob.user_id == user.id))
     db.delete(user)
-    db.commit()
+
+
+def anonymize_member(db: Session, user: User) -> None:
+    """Xóa tài khoản NTD theo yêu cầu: tin và lịch sử tuyển dụng thuộc công ty nên được giữ, còn thông tin cá nhân của
+    người dùng bị xóa và tài khoản không đăng nhập được nữa (chưa commit)."""
+    user.email = f"da-xoa-{user.id}@deleted.example.com"
+    user.full_name, user.phone, user.is_active = "Tài khoản đã xóa", None, False
+    user.password_hash = hash_password(secrets.token_urlsafe(24))
+    user.password_changed_at = datetime.now(timezone.utc)  # mọi phiên cũ mất hiệu lực
+    db.execute(delete(Notification).where(Notification.user_id == user.id))

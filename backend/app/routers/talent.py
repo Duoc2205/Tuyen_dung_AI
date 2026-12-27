@@ -8,9 +8,10 @@
 """
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..db import get_db
@@ -90,7 +91,7 @@ class InviteIn(BaseModel):
 
 
 @router.post("/job/{job_id}/invite", status_code=201)
-async def invite(job_id: int, body: InviteIn, user: User = Depends(require(Role.recruiter)), db: Session = Depends(get_db)):
+def invite(bg: BackgroundTasks, job_id: int, body: InviteIn, user: User = Depends(require(Role.recruiter)), db: Session = Depends(get_db)):
     """Gửi lời mời ứng tuyển tới một ứng viên tiềm năng (ứng viên nhận thông báo, tự quyết định nộp hay không)."""
     job = _own_job(db, user, job_id)
     if not job.is_open or (job.deadline and job.deadline < today_vn()):
@@ -109,8 +110,12 @@ async def invite(job_id: int, body: InviteIn, user: User = Depends(require(Role.
     inv = Invitation(job_id=job.id, candidate_id=cand.id, cv_id=cv.id, invited_by=user.id,
                      score=score_application(cv, job)["total"], message=(body.message or "").strip() or None)
     db.add(inv)
-    db.commit()
-    await notify(cand.id, "job_invite", {"job_id": job.id, "job_title": job.title, "company": job.company_name,
+    try:
+        db.commit()
+    except IntegrityError:  # hai lần bấm gần như cùng lúc
+        db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "Bạn đã mời ứng viên này")
+    bg.add_task(notify, cand.id, "job_invite", {"job_id": job.id, "job_title": job.title, "company": job.company_name,
                                          "invitation_id": inv.id, "score": inv.score})
     return _invite_out(inv)
 

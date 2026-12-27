@@ -12,7 +12,7 @@
   - quy trình tuyển dụng có hướng dẫn: phỏng vấn nhiều vòng, phòng phỏng vấn theo các bước, phiếu đánh giá, thư mời nhận việc,
     từ chối kèm thư;
   - báo cáo tuyển dụng.
-- **Quản trị**: người dùng, tin tuyển dụng, nhóm ngành, thống kê.
+- **Quản trị**: người dùng (khóa, cấp mật khẩu tạm, xóa tài khoản theo yêu cầu), tin tuyển dụng, nhóm ngành, thống kê.
 
 Nguyên tắc thiết kế:
 - LLM chỉ đọc CV và diễn giải. So khớp, xếp hạng là **thuật toán** trên đặc trưng đã trích xuất (BM25 + Sentence Transformers,
@@ -73,7 +73,7 @@ Không có `ANTHROPIC_API_KEY`: CV được phân tích bằng bộ quy tắc, t
 Kiểm thử: `pytest` (đơn vị + tích hợp API), `cd frontend && npx playwright test` (e2e),
 `locust -f tests/load/locustfile.py` (hiệu năng, cài bằng `pip install -r requirements-dev.txt`).
 Kịch bản kiểm thử chức năng 3 phân hệ, gồm bảo mật và ma trận phân quyền: `scripts/eval/eval_functional.py --e2e` ->
-[reports/functional.md](reports/functional.md) (hiện 50/50 đạt).
+[reports/functional.md](reports/functional.md) (hiện 51/51 đạt).
 Kiểm thử e2e/Locust tạo tài khoản `@example.com`; trước khi demo dọn bằng `backend/scripts/cleanup_test_data.py --apply`.
 Dữ liệu demo (tài khoản hư cấu cho 3 phân hệ): `backend/scripts/seed_demo.py` — kịch bản trình bày ở `docs/demo.md`.
 Bảng số liệu chương 4: `scripts/eval/make_tables.py` -> `reports/tables.md`; ảnh giao diện: `docs/screenshots/` (`frontend/scripts/screenshots.mjs`).
@@ -137,7 +137,7 @@ Khởi động một lần (nạp mô hình, từ điển): khoảng 16 giây. P
 ## Kiểm thử tải (`reports/load/locust_stats.csv`, `tests/load/locustfile.py`)
 
 Bản Docker Compose trên máy dev (CPU, 35.440 tin trong CSDL), 50 người dùng đồng thời (tăng 5 người/giây), 2 phút:
-2 998 yêu cầu, **0 lỗi**, trung vị 93 ms, p95 960 ms, khoảng 25,2 yêu cầu/giây.
+3 245 yêu cầu, **0 lỗi**, trung vị 26 ms, p95 300 ms, khoảng 27,3 yêu cầu/giây.
 Ba nhóm người dùng tự tạo dữ liệu:
 - khách duyệt tin (29 người);
 - ứng viên tự đăng ký, tải CV DOCX rồi dùng gợi ý và ứng tuyển (14 người);
@@ -148,16 +148,16 @@ Dọn dữ liệu sau khi đo: `backend/scripts/cleanup_test_data.py --apply`.
 
 | API | Số yêu cầu | Trung vị (ms) | p95 (ms) |
 |---|---|---|---|
-| Tìm tin tuyển dụng `/api/jobs?q` | 711 | 150 | 850 |
-| Chi tiết tin `/api/jobs/{id}` | 422 | 16 | 410 |
-| Việc tương tự `/api/jobs/{id}/similar` (pgvector) | 420 | 510 | 940 |
-| Gợi ý việc làm `/api/match/jobs` (pgvector + chấm điểm) | 199 | 310 | 1 600 |
-| Kỹ năng nên bổ sung `/api/match/skill-gains` (chấm lại 8 phương án) | 38 | 1 100 | 3 600 |
-| Kiểm tra tin trước khi đăng `/api/jobs/check` | 25 | 710 | 7 700 |
-| Quy trình NTD: xếp hạng, chi tiết, lịch sử, xem xét, hẹn phỏng vấn, lịch, báo cáo | 251 | 23–86 | 170–1 200 |
-| Ứng tuyển, đơn của tôi, thông báo, tổng quan NTD | 313 | 21–75 | 200–880 |
-| **CV DOCX: tải lên -> phân tích xong** (đọc, ẩn danh, trích xuất, embedding, nhóm ngành) | 14 | 3 000 | 8 300 |
-| Đăng nhập / đăng ký (bcrypt) | 42 | 640–810 | 900–1 400 |
+| Tìm tin tuyển dụng `/api/jobs?q` | 774 | 57 | 130 |
+| Chi tiết tin `/api/jobs/{id}` | 483 | 7 | 19 |
+| Việc tương tự `/api/jobs/{id}/similar` (pgvector) | 483 | 190 | 300 |
+| Gợi ý việc làm `/api/match/jobs` (pgvector + chấm điểm) | 212 | 110 | 240 |
+| Kỹ năng nên bổ sung `/api/match/skill-gains` (chấm lại 8 phương án) | 55 | 420 | 840 |
+| Kiểm tra tin trước khi đăng `/api/jobs/check` | 37 | 300 | 750 |
+| Quy trình NTD: xếp hạng, chi tiết, lịch sử, xem xét, hẹn phỏng vấn, lịch, báo cáo | 242 | 9–58 | 19–76 |
+| Ứng tuyển, đơn của tôi, thông báo, tổng quan NTD | 326 | 8–21 | 20–67 |
+| **CV DOCX: tải lên -> phân tích xong** (đọc, ẩn danh, trích xuất, embedding, nhóm ngành) | 14 | 1 100 | 2 200 |
+| Đăng nhập / đăng ký (bcrypt) | 42 | 260–300 | 580–660 |
 
 Lần đo này lộ ra lỗi: tác vụ nền (phân tích CV, tính vector cho tin mới, báo việc cho ứng viên) giữ kết nối CSDL trong lúc
 chạy mô hình. Khi 7 tin mới và 14 CV được xử lý cùng lúc, pool kết nối bị cạn và các yêu cầu khác lỗi sau 30 giây. Đã sửa:
@@ -165,7 +165,9 @@ chạy mô hình. Khi 7 tin mới và 14 CV được xử lý cùng lúc, pool k
 - giới hạn 2 lượt chạy mô hình cùng lúc (`EMBED_CONCURRENCY`);
 - pool 10 + 20 kết nối.
 
-Sau khi sửa, kết quả là 0 lỗi như bảng trên.
+Sau khi sửa: 0 lỗi, trung vị 93 ms, p95 960 ms. Lần đo thứ hai cho thấy các API ghi dữ liệu dạng `async def` (ứng tuyển,
+phỏng vấn, thư mời, xử lý hàng loạt, tải CV) chạy truy vấn CSDL ngay trên vòng sự kiện, chặn mọi yêu cầu khác. Chuyển chúng
+sang hàm đồng bộ (threadpool) và gửi thông báo bằng `BackgroundTasks` cho kết quả như bảng trên: trung vị 26 ms, p95 300 ms.
 
 ## Tách từ tiếng Việt cho BM25 (`reports/tokenizer.json`, `scripts/eval/eval_tokenizer.py`)
 

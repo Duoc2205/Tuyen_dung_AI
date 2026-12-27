@@ -9,7 +9,7 @@ Mọi họ tên, email, SĐT trong ảnh là hư cấu; hồ sơ phía nhà tuy�
 | 02-khach-tim-viec | Khách | Tìm việc có lọc | 4.2 |
 | 03-khach-chi-tiet-tin | Khách | Chi tiết tin + việc tương tự | 4.2 |
 | 04-khach-thi-truong | Khách | Thị trường việc làm (lương, kỹ năng, địa điểm) | 4.2 |
-| 05-khach-dang-nhap | Khách | Đăng nhập | 4.2 |
+| 05-khach-dang-nhap | Khách | Đăng nhập (quên mật khẩu: liên hệ quản trị) | 4.2 |
 | 06-ungvien-tong-quan | Ứng viên | Tổng quan: việc cần làm (xác nhận lịch phỏng vấn vòng 2, lời mời ứng tuyển của NTD), việc phù hợp, kỹ năng nên bổ sung, nhóm ngành | 4.2 Phân hệ ứng viên |
 | 07-ungvien-cv-da-phan-tich | Ứng viên | CV đã phân tích (thông tin trích xuất, đã ẩn danh) | 4.2 |
 | 08-ungvien-muc-phu-hop | Ứng viên | Mức phù hợp có giải thích trên trang tin; lời mời ứng tuyển của NTD (nộp hay không do ứng viên) | 4.2 |
@@ -30,7 +30,7 @@ Mọi họ tên, email, SĐT trong ảnh là hư cấu; hồ sơ phía nhà tuy�
 | 23-ntd-phieu-danh-gia | Nhà tuyển dụng | Phiếu đánh giá phỏng vấn 4 tiêu chí (người chấm, tách khỏi điểm thuật toán) | 4.2 |
 | 24-ntd-kiem-tra-tin | Nhà tuyển dụng | Kiểm tra tin trước khi đăng: cảnh báo câu chữ phân biệt, so với tin tương tự | 4.2 |
 | 25-admin-thong-ke | Quản trị | Thống kê hệ thống (kèm phễu, thời gian tuyển, thư mời toàn hệ thống) | 4.2 Phân hệ quản trị |
-| 26-admin-nguoi-dung | Quản trị | Quản lý người dùng | 4.2 |
+| 26-admin-nguoi-dung | Quản trị | Quản lý người dùng: khóa/mở, cấp mật khẩu tạm, xóa tài khoản theo yêu cầu | 4.2 |
 | 27-admin-tin-tuyen-dung | Quản trị | Quản lý tin | 4.2 |
 | 28-admin-danh-muc | Quản trị | Danh mục nhóm ngành | 4.2 |
 
