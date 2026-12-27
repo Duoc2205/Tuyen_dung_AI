@@ -77,10 +77,11 @@ def usecase_overview():
     sec = ACTOR.replace("#FFFFFF", "#F1F5F9")
     left = [("Khách", ["Tìm kiếm, xem việc làm", "Xem thị trường việc làm", "Đăng ký tài khoản", "Đăng nhập"]),
             ("Ứng viên", ["Nhận gợi ý việc làm và nhóm ngành", "Thử thêm kỹ năng", "Lưu việc làm", "Ứng tuyển, theo dõi hồ sơ",
-                          "Trả lời lời mời nhận việc", "Quản lý dữ liệu cá nhân", "Quản lý CV (tải lên, xem trích xuất)",
+                          "Trả lời lời mời ứng tuyển / nhận việc", "Quản lý dữ liệu cá nhân", "Quản lý CV (tải lên, xem trích xuất)",
                           "Hỏi đáp trợ lý AI"])]
     right = [("Nhà tuyển dụng", ["Quản lý tin tuyển dụng", "Kiểm tra tin trước khi đăng", "Xem ứng viên đã xếp hạng kèm giải thích",
-                                 "So sánh ứng viên", "Quản lý quy trình tuyển dụng<br>(trạng thái, phỏng vấn)", "Xem tổng quan tuyển dụng"]),
+                                 "Tìm ứng viên tiềm năng, mời ứng tuyển", "Quản lý quy trình tuyển dụng<br>(trạng thái, phỏng vấn)",
+                                 "Xem tổng quan tuyển dụng"]),
              ("Quản trị viên", ["Quản lý người dùng", "Quản lý tin tuyển dụng (ẩn tin vi phạm)", "Quản lý nhóm ngành",
                                 "Xem thống kê hệ thống"])]
     uc = {}
@@ -146,14 +147,17 @@ def usecase_roles():
         ("Xem gợi ý nhóm ngành", [], None),
         ("Tìm kiếm, lưu việc làm", [], None),
         ("Ứng tuyển", [(ext, "Rút hồ sơ")], None),
+        ("Nhận lời mời ứng tuyển<br>của nhà tuyển dụng", [(ext, "Ứng tuyển từ lời mời"), (ext, "Báo không quan tâm")], None),
         ("Theo dõi hồ sơ,<br>lịch phỏng vấn", [(ext, "Nhận lời / từ chối<br>lời mời nhận việc")], None),
-        ("Quản lý tài khoản, dữ liệu", [(ext, "Tải về dữ liệu của tôi"), (ext, "Xóa tài khoản")], None),
+        ("Quản lý tài khoản, dữ liệu", [(ext, "Cho phép NTD tìm thấy<br>hồ sơ ẩn danh"), (ext, "Tải về dữ liệu của tôi"),
+                                        (ext, "Xóa tài khoản")], None),
         ("Nhận thông báo thời gian thực", [], None),
         ("Hỏi đáp trợ lý AI", [(inc, "Ẩn danh câu hỏi")], "both"),
     ], extra_actor="Claude API", note="Tiền điều kiện: đã đăng nhập với vai trò ứng viên")
     usecase_detail("03_usecase_nha_tuyen_dung", "Phân rã ca sử dụng — Nhà tuyển dụng", "Nhà tuyển dụng", [
         ("Đăng, sửa, đóng tin", [(ext, "Kiểm tra tin trước khi đăng"), (ext, "Đặt hạn nộp, ngưỡng<br>sàng lọc sơ bộ")], None),
         ("Xem ứng viên đã xếp hạng", [(inc, "Xem giải thích điểm"), (ext, "So sánh 2–3 ứng viên"), (ext, "Xuất danh sách CSV")], None),
+        ("Tìm ứng viên tiềm năng<br>(ẩn danh, đã cho phép)", [(inc, "Xem giải thích điểm"), (ext, "Mời ứng tuyển")], None),
         ("Xem hồ sơ chi tiết<br>(ẩn danh)", [(ext, "Ghi chú hồ sơ")], None),
         ("Cập nhật trạng thái hồ sơ", [(ext, "Chuyển trạng thái hàng loạt"), (ext, "Hẹn lịch phỏng vấn")], None),
         ("Tiến hành phỏng vấn", [(ext, "Chấm phiếu đánh giá"), (ext, "Kết luận vòng<br>Đạt / Không đạt")], None),
@@ -362,7 +366,7 @@ def states():
 # ---------------------------------------------------------------- ERD
 def erd():
     """Bảng "applications" ở giữa: interviews + application_events phía trên, jobs bên trái, cvs bên phải, users bên dưới."""
-    d = Diagram("Lược đồ cơ sở dữ liệu", 1260, 1060)
+    d = Diagram("Lược đồ cơ sở dữ liệu", 1560, 1060)
     head = ("swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;"
             "resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#4F46E5;fontColor=#FFFFFF;"
             "strokeColor=#4F46E5;swimlaneFillColor=#FFFFFF;fontSize=12;")
@@ -386,11 +390,15 @@ def erd():
                                          "offered_at, offer_expired_at", "offer_response", "reject_reason", "created_at",
                                          "unique(job_id, candidate_id)"]),
         "users": (650, 760, 250, ["<b>PK</b> id", "email (unique)", "password_hash", "full_name", "role", "is_active",
-                                  "<i>FK</i> company_id", "phone", "job_alerts", "consent_at", "created_at"]),
+                                  "<i>FK</i> company_id", "phone", "job_alerts, discoverable", "consent_at",
+                                  "password_changed_at", "created_at"]),
         "cvs": (970, 340, 250, ["<b>PK</b> id", "<i>FK</i> owner_id", "filename, file_path", "text_anonymized", "parsed (json)",
                                 "parse_method, parse_status", "category_suggestions (json)", "embedding vector(384)", "created_at"]),
         "chat_messages": (970, 600, 230, ["<b>PK</b> id", "<i>FK</i> user_id", "<i>FK</i> cv_id", "role", "source", "content", "created_at"]),
         "notifications": (970, 820, 230, ["<b>PK</b> id", "<i>FK</i> user_id", "type", "data (json)", "read", "created_at"]),
+        "invitations": (1270, 340, 250, ["<b>PK</b> id", "<i>FK</i> job_id", "<i>FK</i> candidate_id", "<i>FK</i> cv_id",
+                                         "<i>FK</i> invited_by", "score", "message", "status", "created_at, responded_at",
+                                         "unique(job_id, candidate_id)"]),
     }
     ids, geo = {}, {}
     for name, (x, y, w, cols) in tables.items():
@@ -420,6 +428,9 @@ def erd():
         ("cvs", "chat_messages", 0.5, 1, 0.54, 0, ()),
         ("applications", "interviews", 0.5, 0, 0.5, 1, ()),
         ("applications", "application_events", 1, ry("applications", 360), 0, ry("application_events", 124), ((935, 360), (935, 124))),
+        ("cvs", "invitations", 1, ry("cvs", 400), 0, ry("invitations", 400), ()),
+        ("jobs", "invitations", 0.6, 0, 0.5, 0, ((480, 318), (1395, 318))),
+        ("users", "invitations", 1, ry("users", 1000), 0.5, 1, ((1395, 1000),)),
     ]:
         d.e(ids[a], ids[b], "", rel + f"exitX={ex};exitY={ey};entryX={nx};entryY={ny};", pts=pts)
     d.save("09_erd")

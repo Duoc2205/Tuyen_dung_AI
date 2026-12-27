@@ -228,7 +228,7 @@ function notificationLink(n: Notification) {
   if (n.type === "application_status" || n.type.startsWith("interview")) return mine
   if (n.type === "offer_response") return `/recruiter/applications/${n.data.application_id}`
   if (n.type === "job_closed") return "/recruiter/jobs"
-  if (n.type === "job_match") return `/jobs/${n.data.job_id}`
+  if (n.type === "job_match" || n.type === "job_invite") return `/jobs/${n.data.job_id}`
   if (n.type === "application_withdrawn") return `/recruiter/jobs/${n.data.job_id}`
   return "/"
 }

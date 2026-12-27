@@ -901,6 +901,8 @@ def test_tc42_authorization_matrix(w, monkeypatch):
         ("GET", f"/api/applications/job/{jid}", None, [rec2, owner, None]),
         ("GET", f"/api/applications/job/{jid}/export", None, [rec2, owner]),
         ("GET", f"/api/applications/recruiter/report?job_id={jid}", None, [rec2, owner]),
+        ("GET", f"/api/talent/job/{jid}", None, [rec2, owner, None]),
+        ("POST", f"/api/talent/job/{jid}/invite", {"cv_id": cv}, [rec2, owner]),
         ("PUT", f"/api/jobs/{jid}", {**JOB, "title": "Sửa trộm"}, [rec2, owner]),
         ("DELETE", f"/api/jobs/{jid}", None, [rec2, owner, None]),
         ("PATCH", f"/api/interviews/{iv}", interview_body(days=6), [rec2, owner]),
@@ -943,7 +945,7 @@ def test_tc42_authorization_matrix(w, monkeypatch):
         db.commit()
     nc = _login(c, "tc_rec_nc@example.com", "Passw0rd!")
     for path in (f"/api/applications/job/{j_nc}", f"/api/applications/{a_nc}/detail", "/api/applications/recruiter/summary",
-                 "/api/applications/recruiter/report", "/api/interviews/calendar", "/api/jobs/mine"):
+                 "/api/applications/recruiter/report", "/api/interviews/calendar", "/api/jobs/mine", f"/api/talent/job/{j_nc}"):
         assert c.get(path, headers=nc).status_code == 403, path
 
     # đổi mật khẩu: token cũ bị từ chối ở API và Socket.IO; token mới dùng được; tài khoản khóa không kết nối được
@@ -963,3 +965,76 @@ def test_tc42_authorization_matrix(w, monkeypatch):
     oid = next(u["id"] for u in c.get("/api/admin/users", headers=w["admin"]).json() if u["email"] == "tc_cand42@example.com")
     c.patch(f"/api/admin/users/{oid}", json={"is_active": False}, headers=w["admin"])
     assert asyncio.run(realtime.connect("s6", {}, {"token": new})) is False
+
+
+def test_tc43_talent_sourcing(w):
+    """TC43: tìm ứng viên tiềm năng + lời mời ứng tuyển — chỉ ứng viên tự bật cho phép tìm thấy hồ sơ mới hiện (mặc định
+    tắt), hồ sơ ẩn danh (không họ tên/email/văn bản CV), xếp theo điểm thuật toán, bỏ người đã nộp; NTD mời -> ứng viên
+    nhận thông báo, thấy lời mời, tự quyết định (không quan tâm / nộp hồ sơ -> lời mời "đã ứng tuyển", NTD được báo);
+    không mời trùng, không mời người chưa cho phép, NTD công ty khác không xem/mời được; báo cáo đếm lời mời."""
+    c, rec = w["c"], w["rec"]
+    jid = c.post("/api/jobs", json={**JOB, "title": "Tin TC43"}, headers=rec).json()["id"]
+    a, b, hidden = (_register(c, f"tc_seek{i}@example.com", "candidate") for i in (1, 2, 3))
+    cva, cvb, cvh = (_upload_cv(c, h) for h in (a, b, hidden))
+    assert c.get("/api/auth/me", headers=a).json()["discoverable"] is False          # mặc định không cho tìm thấy
+
+    def pool():
+        r = c.get(f"/api/talent/job/{jid}", headers=rec)
+        assert r.status_code == 200, r.text
+        return r.json()
+    assert not {cva, cvb, cvh} & {x["cv_id"] for x in pool()["candidates"]}
+    for h in (a, b):
+        r = c.patch("/api/auth/me", json={"full_name": "Ứng viên mở hồ sơ", "discoverable": True}, headers=h)
+        assert r.json()["discoverable"] is True
+    p = pool()
+    ids = [x["cv_id"] for x in p["candidates"]]
+    assert cva in ids and cvb in ids and cvh not in ids and p["ready"] and p["pool"] >= 2 and p["invite_left"] == 50
+    scores = [x["score"] for x in p["candidates"]]
+    assert scores == sorted(scores, reverse=True)
+    item = next(x for x in p["candidates"] if x["cv_id"] == cva)
+    assert set(item) == {"cv_id", "score", "breakdown", "profile", "categories", "invite"} and item["invite"] is None
+    assert {"matched_skills", "missing_skills", "parts"} <= set(item["breakdown"])
+    assert "@" not in str(p["candidates"]) and "Ứng viên mở hồ sơ" not in str(p) and "text_anonymized" not in str(p)
+
+    # mời: trùng / chưa cho phép / công ty khác / sai vai trò đều bị chặn
+    inv = f"/api/talent/job/{jid}/invite"
+    r = c.post(inv, json={"cv_id": cva, "message": "Mời bạn ứng tuyển"}, headers=rec)
+    assert r.status_code == 201 and r.json()["status"] == "sent" and 0 <= r.json()["score"] <= 1
+    assert c.post(inv, json={"cv_id": cva}, headers=rec).status_code == 409
+    assert c.post(inv, json={"cv_id": cvh}, headers=rec).status_code == 404
+    assert c.post(inv, json={"cv_id": cvb}, headers=w["rec2"]).status_code == 404
+    assert c.get(f"/api/talent/job/{jid}", headers=w["rec2"]).status_code == 404
+    assert c.get(f"/api/talent/job/{jid}", headers=a).status_code == 403
+    note = [n for n in c.get("/api/notifications", headers=a).json()["items"] if n["type"] == "job_invite"]
+    assert len(note) == 1 and note[0]["data"]["job_id"] == jid and note[0]["data"]["company"] == "Công ty TC1"
+    mine = c.get("/api/talent/invitations/mine", headers=a).json()
+    assert len(mine) == 1 and mine[0]["job_title"] == "Tin TC43" and mine[0]["message"] == "Mời bạn ứng tuyển" and mine[0]["job_open"]
+    assert c.get("/api/talent/invitations/mine", headers=b).json() == []
+    assert c.post(f"/api/talent/invitations/{mine[0]['id']}/decline", headers=b).status_code == 404   # lời mời người khác
+    assert next(x for x in pool()["candidates"] if x["cv_id"] == cva)["invite"]["status"] == "sent"
+
+    # ứng viên tự nộp hồ sơ -> lời mời "đã ứng tuyển", NTD được báo, hết hiện trong danh sách tiềm năng
+    aid = c.post("/api/applications", json={"job_id": jid, "cv_id": cva}, headers=a).json()["id"]
+    assert c.get("/api/talent/invitations/mine", headers=a).json()[0]["status"] == "applied"
+    assert cva not in [x["cv_id"] for x in pool()["candidates"]]
+    assert any(n["type"] == "new_application" and n["data"]["application_id"] == aid and n["data"].get("invited")
+               for n in c.get("/api/notifications", headers=rec).json()["items"])
+    ev = c.get(f"/api/applications/{aid}/timeline", headers=rec).json()["events"]
+    assert any(e["type"] == "applied" and e["data"].get("invited") for e in ev)
+    assert c.get("/api/applications/mine", headers=a).json()[0]["status"] == "submitted"   # quy trình thường, không tự chuyển bước
+
+    # b: không quan tâm (chỉ trả lời một lần); tắt cho phép -> không còn hiện, lời mời cũ vẫn giữ
+    ib = c.post(inv, json={"cv_id": cvb}, headers=rec).json()["id"]
+    assert c.post(f"/api/talent/invitations/{ib}/decline", headers=b).json()["status"] == "declined"
+    assert c.post(f"/api/talent/invitations/{ib}/decline", headers=b).status_code == 409
+    c.patch("/api/auth/me", json={"full_name": "Ứng viên b", "discoverable": False}, headers=b)
+    p = pool()
+    assert cvb not in [x["cv_id"] for x in p["candidates"]] and {x["status"] for x in p["invited"]} == {"applied", "declined"}
+    s = c.get(f"/api/applications/recruiter/report?job_id={jid}", headers=rec).json()["sourcing"]
+    assert (s["sent"], s["applied"], s["declined"], s["pending"], s["apply_rate"]) == (2, 1, 1, 0, 0.5)
+    assert c.get("/api/auth/me/data", headers=a).json()["invitations"][0]["status"] == "applied"
+
+    # tin đã đóng -> không mời thêm được
+    c.patch("/api/auth/me", json={"full_name": "Ứng viên ẩn", "discoverable": True}, headers=hidden)
+    c.put(f"/api/jobs/{jid}", json={**JOB, "title": "Tin TC43", "is_open": False}, headers=rec)
+    assert c.post(inv, json={"cv_id": cvh}, headers=rec).status_code == 409

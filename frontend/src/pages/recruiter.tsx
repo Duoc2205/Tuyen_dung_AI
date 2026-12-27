@@ -2,14 +2,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   ArrowLeft, BriefcaseBusiness, CalendarClock, CalendarDays, ChartColumn, Check, CircleCheck, CircleX, Clock, Columns3, Download, Eye, EyeOff,
   DoorOpen, FileSignature, Filter, Flag, Gauge, History, Hourglass, Inbox, Info, KanbanSquare, Lightbulb, List, ListTodo, LoaderCircle, Mail, MapPin, Pencil,
-  Phone, Plus, Search, ShieldCheck, Star, TrendingUp, TriangleAlert, Trophy, UserRound, Users, Wallet, Zap,
+  Phone, Plus, Search, ShieldCheck, Star, TrendingUp, TriangleAlert, Trophy, UserRound, UserSearch, Users, Wallet, Zap,
 } from "lucide-react"
 import { useEffect, useState, type FormEvent } from "react"
-import { Link, useParams } from "react-router-dom"
+import { Link, useParams, useSearchParams } from "react-router-dom"
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import { toast } from "sonner"
 
 import { JobCheckPanel } from "@/components/JobCheck"
+import { TalentPool } from "@/components/talent"
 import { EmptyState, Loading, PageHeader, ScoreRing, StatCard, StatusBadge, categoryIcon } from "@/components/common"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -457,6 +458,8 @@ export function MyJobsPage() {
                     <div className="flex flex-wrap justify-end gap-1">
                       {j.is_open && <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => close.mutate(j.id)}>Đóng tin</Button>}
                       <Button size="sm" variant="outline" onClick={() => setEditing(j)}><Pencil />Sửa</Button>
+                      {j.is_open && <Link to={`/recruiter/jobs/${j.id}?view=talent`} className={buttonVariants({ size: "sm", variant: "outline" })}
+                        title="Ứng viên đã cho phép tìm thấy hồ sơ, chưa nộp vào tin này"><UserSearch />Tìm ứng viên</Link>}
                       <Link to={`/recruiter/jobs/${j.id}`} className={buttonVariants({ size: "sm" })}><Users />Ứng viên</Link>
                     </div>
                   </CardContent>
@@ -553,7 +556,8 @@ export function ApplicantsPage() {
   const id = Number(useParams().id)
   const qc = useQueryClient()
   const { socket } = useAuth()
-  const [view, setView] = useState<"list" | "board">("list")
+  const [sp] = useSearchParams()
+  const [view, setView] = useState<"list" | "board" | "talent">(sp.get("view") === "talent" ? "talent" : "list")
   const [filter, setFilter] = useState<string>("all")
   const [picked, setPicked] = useState<number[]>([])
   const [comparing, setComparing] = useState(false)
@@ -587,15 +591,18 @@ export function ApplicantsPage() {
           <div className="flex rounded-lg border bg-background p-0.5">
             <Button size="sm" variant={view === "list" ? "secondary" : "ghost"} onClick={() => setView("list")}><List />Danh sách</Button>
             <Button size="sm" variant={view === "board" ? "secondary" : "ghost"} onClick={() => setView("board")}><KanbanSquare />Kanban</Button>
+            <Button size="sm" variant={view === "talent" ? "secondary" : "ghost"} onClick={() => setView("talent")}
+              title="Ứng viên đã cho phép tìm thấy hồ sơ, chưa nộp vào tin này"><UserSearch />Ứng viên tiềm năng</Button>
           </div>
         </>} />
       {job.data && <JobSummary job={job.data} apps={apps.data ?? []} />}
-      <div className="flex items-start gap-2 rounded-lg border border-blue-100 bg-blue-50/60 p-3 text-sm text-blue-900">
+      {view === "talent" && job.data && <TalentPool job={job.data} />}
+      {view !== "talent" && <div className="flex items-start gap-2 rounded-lg border border-blue-100 bg-blue-50/60 p-3 text-sm text-blue-900">
         <EyeOff className="mt-0.5 size-4 shrink-0" />
         Hồ sơ được ẩn danh khi sàng lọc để giảm thiên kiến. Họ tên và email ứng viên hiện khi bạn chuyển hồ sơ sang “Phỏng vấn”.
-      </div>
-      {apps.isLoading && <Loading />}
-      {apps.data?.length === 0 && <EmptyState icon={Users} title="Chưa có ứng viên" description="Ứng viên mới sẽ hiện ở đây ngay khi nộp hồ sơ." />}
+      </div>}
+      {view !== "talent" && apps.isLoading && <Loading />}
+      {view !== "talent" && apps.data?.length === 0 && <EmptyState icon={Users} title="Chưa có ứng viên" description="Ứng viên mới sẽ hiện ở đây ngay khi nộp hồ sơ." />}
       {!!apps.data?.length && view === "list" && (
         <>
           <div className="flex flex-wrap gap-2">

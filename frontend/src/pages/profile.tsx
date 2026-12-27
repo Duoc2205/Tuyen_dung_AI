@@ -35,7 +35,7 @@ export function ProfilePage() {
     save.mutate({
       full_name: f.full_name,
       ...(isRec ? { company_name: f.company_name, company_description: f.company_description } : {}),
-      ...(user?.role === "candidate" ? { job_alerts: f.job_alerts === "on", phone: f.phone ?? "" } : {}),
+      ...(user?.role === "candidate" ? { job_alerts: f.job_alerts === "on", discoverable: f.discoverable === "on", phone: f.phone ?? "" } : {}),
     })
   }
   const submitPw = (e: FormEvent<HTMLFormElement>) => {
@@ -93,6 +93,14 @@ export function ProfilePage() {
                   <input type="checkbox" name="job_alerts" defaultChecked={user.job_alerts ?? true} className="mt-0.5 size-4 shrink-0 accent-primary" />
                   <span>Báo cho tôi khi có tin tuyển dụng mới phù hợp với CV
                     <span className="block text-xs text-muted-foreground">Mức phù hợp do thuật toán so khớp tính trên CV đã ẩn danh.</span></span>
+                </label>
+              )}
+              {user.role === "candidate" && (
+                <label className="flex items-start gap-2 text-sm">
+                  <input type="checkbox" name="discoverable" defaultChecked={user.discoverable ?? false} className="mt-0.5 size-4 shrink-0 accent-primary" />
+                  <span>Cho phép nhà tuyển dụng tìm thấy hồ sơ của tôi và mời ứng tuyển
+                    <span className="block text-xs text-muted-foreground">Nhà tuyển dụng chỉ thấy bản ẩn danh (kỹ năng, kinh nghiệm, học vấn, mức phù hợp) —
+                      không thấy họ tên, email, SĐT hay nội dung CV. Bạn tự quyết định có nộp hồ sơ hay không; tắt lúc nào cũng được.</span></span>
                 </label>
               )}
               <Button type="submit" className="w-fit" disabled={save.isPending}>Lưu thay đổi</Button>

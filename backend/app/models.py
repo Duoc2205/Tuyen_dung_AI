@@ -50,6 +50,8 @@ class User(TimestampMixin, Base):
     job_alerts: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")  # ứng viên nhận báo việc mới phù hợp
     phone: Mapped[str | None] = mapped_column(String(20))  # SĐT liên hệ (tùy chọn); NTD chỉ thấy từ vòng phỏng vấn, như email
     password_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # token cấp trước mốc này hết hiệu lực
+    # ứng viên cho phép NTD tìm thấy hồ sơ ẩn danh (mặc định tắt — chỉ xử lý khi có đồng ý, NĐ 13/2023)
+    discoverable: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     company: Mapped["Company | None"] = relationship(back_populates="members")
 
 
@@ -224,6 +226,24 @@ class Notification(Base):
     data: Mapped[dict] = mapped_column(JSON, default=dict)
     read: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+
+
+class Invitation(Base):
+    """Lời mời ứng tuyển NTD gửi ứng viên tiềm năng (ứng viên đã bật cho phép tìm thấy hồ sơ).
+    Chỉ là lời mời: ứng viên tự quyết định nộp hồ sơ hay không; nộp thì đi theo quy trình thường."""
+    __tablename__ = "invitations"
+    __table_args__ = (UniqueConstraint("job_id", "candidate_id", name="uq_invite_job_candidate"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    job_id: Mapped[int] = mapped_column(ForeignKey("jobs.id", ondelete="CASCADE"), index=True)
+    candidate_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    cv_id: Mapped[int | None] = mapped_column(ForeignKey("cvs.id", ondelete="SET NULL"))
+    invited_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    score: Mapped[float | None] = mapped_column(Float)          # mức phù hợp lúc mời (thuật toán so khớp)
+    message: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(10), default="sent")  # sent | applied | declined
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+    responded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    job: Mapped[Job] = relationship(lazy="joined")
 
 
 class SavedJob(Base):

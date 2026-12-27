@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   ArrowLeft, ArrowRight, Bookmark, Bot, BriefcaseBusiness, CalendarClock, CalendarDays, Check, ChevronDown, Circle, CircleCheck, CircleX, Clock, Download,
-  FileImage, FileText, FileUp, FolderOpen, GraduationCap, History, Layers, Lightbulb, ListChecks, LoaderCircle, MapPin, ScanSearch, Search, Send, ShieldCheck,
+  FileImage, FileText, FileUp, FolderOpen, GraduationCap, History, Layers, Lightbulb, ListChecks, LoaderCircle, MailOpen, MapPin, ScanSearch, Search, Send, ShieldCheck,
   SlidersHorizontal, PartyPopper, Sparkles, Target, Trash2, TrendingUp, TriangleAlert, Undo2, UserRound, Wallet, X, type LucideIcon,
 } from "lucide-react"
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react"
@@ -21,7 +21,7 @@ import { Progress } from "@/components/ui/progress"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ResponseBadge, TimelineList, Where } from "@/components/pipeline"
 import { Textarea } from "@/components/ui/textarea"
-import { api, type Application, type CV, type Interview, type Job, type JobMatch, type JobQuery, type ParsedCV, type ScoreBreakdown } from "@/lib/api"
+import { api, type Application, type CV, type Interview, type Job, type JobMatch, type JobQuery, type MyInvitation, type ParsedCV, type ScoreBreakdown } from "@/lib/api"
 import { useAuth } from "@/lib/auth"
 import {
   EDU_LABEL, MODE_LABEL, PARSE_LABEL, STATUS_LABEL, STATUS_STYLE, categoryName, daysLeft, fmtDate, fmtDateTime, months, pct, salary as salaryText, timeAgo, titleCase,
@@ -30,6 +30,73 @@ import { cn } from "@/lib/utils"
 
 const latestDoneCV = (cvs?: CV[]) => cvs?.find((c) => c.parse_status === "done")
 
+// ---------------- Lời mời ứng tuyển (NTD tìm thấy hồ sơ ẩn danh) ----------------
+function useInvitations(enabled = true) {
+  return useQuery({ queryKey: ["invitations"], queryFn: api.myInvitations, enabled })
+}
+
+function useDeclineInvitation() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: api.declineInvitation,
+    onSuccess: () => { toast.success("Đã báo không quan tâm"); qc.invalidateQueries({ queryKey: ["invitations"] }) },
+    onError: (e) => toast.error(e.message),
+  })
+}
+
+function InvitationNote({ inv }: { inv: MyInvitation }) {
+  const decline = useDeclineInvitation()
+  return (
+    <div className="grid gap-2 rounded-lg border border-sky-200 bg-sky-50/70 p-3 text-sm text-sky-900" data-testid="invitation-note">
+      <span className="flex items-center gap-2 font-medium"><MailOpen className="size-4" />
+        {inv.company_name ?? "Nhà tuyển dụng"} đã mời bạn ứng tuyển vị trí này · {timeAgo(inv.created_at)}</span>
+      {inv.message && <p className="whitespace-pre-line">“{inv.message}”</p>}
+      <span className="text-xs text-sky-800/80">Nhà tuyển dụng chỉ thấy hồ sơ ẩn danh của bạn. Nộp hồ sơ hay không là do bạn quyết định.</span>
+      <Button size="sm" variant="outline" className="w-fit" disabled={decline.isPending} onClick={() => decline.mutate(inv.id)}>
+        <X />Không quan tâm</Button>
+    </div>
+  )
+}
+
+const INVITE_TEXT = { sent: "Chờ bạn quyết định", applied: "Bạn đã nộp hồ sơ", declined: "Bạn đã báo không quan tâm" }
+
+function InvitationsCard() {
+  const q = useInvitations()
+  const decline = useDeclineInvitation()
+  const [all, setAll] = useState(false)
+  const list = (q.data ?? []).filter((i) => all || (i.status === "sent" && i.job_open))
+  if (!q.data?.length) return null
+  return (
+    <Card data-testid="invitations">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2"><MailOpen className="size-5 text-primary" />Lời mời ứng tuyển</CardTitle>
+        <CardDescription>Nhà tuyển dụng tìm thấy hồ sơ ẩn danh của bạn (bạn đã cho phép trong Hồ sơ cá nhân) và mời bạn nộp hồ sơ.
+          {" "}<button type="button" className="text-primary hover:underline" onClick={() => setAll(!all)}>{all ? "Chỉ hiện lời mời đang chờ" : `Xem tất cả (${q.data.length})`}</button></CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-2">
+        {list.length === 0 && <p className="text-sm text-muted-foreground">Không có lời mời nào đang chờ.</p>}
+        {list.map((i) => (
+          <div key={i.id} className="flex flex-wrap items-center gap-3 rounded-lg border p-3 text-sm">
+            <ScoreRing value={i.score} size={44} stroke={5} />
+            <div className="grid min-w-0 flex-1 basis-60 gap-0.5">
+              <Link to={`/jobs/${i.job_id}`} className="font-medium hover:text-primary">{i.job_title}</Link>
+              <span className="text-xs text-muted-foreground">{i.company_name ?? "Nhà tuyển dụng"}{i.location ? ` · ${titleCase(i.location)}` : ""} · {salaryText(i.salary_min, i.salary_max)}
+                {" "}· mời {timeAgo(i.created_at)}{i.deadline ? ` · hạn nộp ${fmtDate(i.deadline)}` : ""}</span>
+              {i.message && <span className="text-muted-foreground">“{i.message}”</span>}
+            </div>
+            {i.status === "sent" && i.job_open ? (
+              <div className="flex gap-2">
+                <Link to={`/jobs/${i.job_id}`} className={buttonVariants({ size: "sm" })}><Send />Xem tin & ứng tuyển</Link>
+                <Button size="sm" variant="ghost" disabled={decline.isPending} onClick={() => decline.mutate(i.id)}>Không quan tâm</Button>
+              </div>
+            ) : <Badge variant="secondary">{i.status === "sent" ? "Tin đã đóng" : INVITE_TEXT[i.status]}</Badge>}
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  )
+}
+
 // ---------------- Tổng quan ứng viên ----------------
 const PIPELINE = ["submitted", "reviewing", "interview", "offered", "hired"] as const
 
@@ -37,9 +104,12 @@ const PIPELINE = ["submitted", "reviewing", "interview", "offered", "hired"] as 
 // Chỉ nhắc — mọi quyết định (nhận lời, xác nhận, xin đổi lịch) ứng viên tự làm ở trang "Việc đã ứng tuyển".
 type Todo = { key: string; rank: number; icon: LucideIcon; tone: string; text: ReactNode; cta: string; to: string }
 
-function candidateTodo(apps: Application[], cvs: CV[]): Todo[] {
+function candidateTodo(apps: Application[], cvs: CV[], invites: MyInvitation[]): Todo[] {
   const now = Date.now()
   const out: Todo[] = []
+  for (const i of invites) if (i.status === "sent" && i.job_open) out.push({ key: `v${i.id}`, rank: 2, icon: MailOpen,
+    tone: "bg-sky-100 text-sky-700", cta: "Xem tin", to: `/jobs/${i.job_id}`,
+    text: <>{i.company_name ?? "Nhà tuyển dụng"} mời bạn ứng tuyển <b>{i.job_title}</b> (phù hợp {pct(i.score)}) — bạn tự quyết định có nộp hay không</> })
   for (const a of apps) {
     const to = `/applications?focus=${a.id}`, job = <b>{a.job_title}</b>
     if (a.status === "offered" && !a.offer_response) {
@@ -65,8 +135,8 @@ function candidateTodo(apps: Application[], cvs: CV[]): Todo[] {
   return out.sort((x, y) => x.rank - y.rank)
 }
 
-function CandidateTodo({ apps, cvs }: { apps: Application[]; cvs: CV[] }) {
-  const items = candidateTodo(apps, cvs)
+function CandidateTodo({ apps, cvs, invites }: { apps: Application[]; cvs: CV[]; invites: MyInvitation[] }) {
+  const items = candidateTodo(apps, cvs, invites)
   if (!items.length) return null
   return (
     <Card data-testid="candidate-todo">
@@ -91,6 +161,7 @@ export function CandidateDashboard() {
   const { user } = useAuth()
   const cvs = useQuery({ queryKey: ["cvs"], queryFn: api.myCVs })
   const apps = useQuery({ queryKey: ["applications"], queryFn: api.myApplications })
+  const invites = useInvitations()
   const saved = useSavedJobs()
   const cv = latestDoneCV(cvs.data)
   const recs = useQuery({ queryKey: ["match", cv?.id, 10], queryFn: () => api.matchJobs(cv!.id, 10), enabled: !!cv })
@@ -141,7 +212,7 @@ export function CandidateDashboard() {
         <StatCard icon={Target} label="Đã nhận / mời nhận việc" value={count(["offered", "hired"])} tone="green" />
       </div>
 
-      <CandidateTodo apps={apps.data ?? []} cvs={cvs.data ?? []} />
+      <CandidateTodo apps={apps.data ?? []} cvs={cvs.data ?? []} invites={invites.data ?? []} />
 
       {!cvs.isLoading && !cv ? (
         <EmptyState icon={FileUp} title="Bắt đầu bằng việc tải CV của bạn"
@@ -562,6 +633,8 @@ export function JobDetailPage() {
   const cv = latestDoneCV(cvs.data)
   const fit = useQuery({ queryKey: ["fit", id, cv?.id], queryFn: () => api.matchJob(id, cv!.id), enabled: !!cv })
   const applied = apps.data?.find((a) => a.job_id === id)
+  const invites = useInvitations(user?.role === "candidate")
+  const invited = invites.data?.find((i) => i.job_id === id && i.status === "sent")
   if (job.isLoading) return <Loading />
   if (!job.data) return <EmptyState title="Không tìm thấy tin tuyển dụng" />
   const j = job.data
@@ -606,6 +679,7 @@ export function JobDetailPage() {
                 {j.deadline && <span className="flex items-center gap-1 text-xs text-muted-foreground"><CalendarClock className="size-3.5" />
                   Hạn nộp {new Date(j.deadline).toLocaleDateString("vi-VN")}</span>}
               </div>
+              {invited && !applied && <InvitationNote inv={invited} />}
               {user?.role === "candidate" && (
                 <div className="flex flex-wrap items-center gap-2">
                   {applied
@@ -718,7 +792,7 @@ function ApplyDialog({ job, onClose }: { job: Job | null; onClose: () => void })
     mutationFn: () => api.apply(job!.id, Number(cvId)),
     onSuccess: (a) => {
       toast.success(`Đã ứng tuyển · điểm phù hợp ${Math.round((a.score ?? 0) * 100)}%`)
-      qc.invalidateQueries({ queryKey: ["applications"] })
+      qc.invalidateQueries({ queryKey: ["applications"] }); qc.invalidateQueries({ queryKey: ["invitations"] })
       onClose()
     },
     onError: (e) => toast.error(e.message),
@@ -987,6 +1061,7 @@ export function ApplicationsPage() {
   return (
     <>
       <PageHeader icon={Send} title="Việc đã ứng tuyển" description="Trạng thái hồ sơ được cập nhật theo thời gian thực khi nhà tuyển dụng xử lý." />
+      <InvitationsCard />
       {apps.isLoading && <Loading />}
       {apps.data?.length === 0 ? (
         <EmptyState icon={BriefcaseBusiness} title="Bạn chưa ứng tuyển vị trí nào"

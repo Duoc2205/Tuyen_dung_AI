@@ -15,7 +15,7 @@ from sqlalchemy import and_, delete, or_, select
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.db import SessionLocal  # noqa: E402
-from app.models import CV, Application, ChatMessage, Company, Job, Notification, User  # noqa: E402
+from app.models import Application, CV, ChatMessage, Company, Invitation, Job, Notification, User  # noqa: E402
 
 PREFIXES = ("load_", "ntd_", "uv_", "uv2_", "uv3_", "uv4_", "uv5_")  # tests/load/*.py, frontend/e2e/flow.spec.ts
 DEMO_DOMAIN = "demo.tuyendungai.vn"  # backend/scripts/seed_demo.py
@@ -42,6 +42,7 @@ def main():
             print("Chạy thử — thêm --apply để xóa.")
             return
         db.execute(delete(Application).where(or_(Application.job_id.in_(jids), Application.candidate_id.in_(uids))))
+        db.execute(delete(Invitation).where(or_(Invitation.job_id.in_(jids), Invitation.candidate_id.in_(uids))))
         db.execute(delete(ChatMessage).where(ChatMessage.user_id.in_(uids)))
         db.execute(delete(Notification).where(Notification.user_id.in_(uids)))
         db.execute(delete(CV).where(CV.id.in_(cvids)))

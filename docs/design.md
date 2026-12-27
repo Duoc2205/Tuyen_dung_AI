@@ -18,8 +18,8 @@ Phân quyền theo vai trò bằng JWT (`security.require(*roles)`); mỗi vai t
 Quyền của NTD đi theo công ty: tài khoản NTD không gắn công ty bị chặn ở mọi API NTD (tin VietJobs nhập về không có công ty,
 tránh khớp nhầm khi so `company_id`). Token mang `iat`; `security.user_from_token` (dùng chung cho API và Socket.IO) từ chối
 token sai/hết hạn, tài khoản bị khóa, token cấp trước lần đổi mật khẩu gần nhất (`users.password_changed_at`) — đổi mật khẩu
-là đăng xuất mọi phiên cũ, phiên hiện tại nhận token mới. Kiểm thử tự động: TC42 gọi 37 API gắn tài nguyên bằng tài khoản
-không sở hữu (86 lần) và kiểm tra dữ liệu không đổi.
+là đăng xuất mọi phiên cũ, phiên hiện tại nhận token mới. Kiểm thử tự động: TC42 gọi 39 API gắn tài nguyên bằng tài khoản
+không sở hữu (91 lần) và kiểm tra dữ liệu không đổi.
 
 Yêu cầu phi chức năng:
 - **Bảo vệ dữ liệu cá nhân** (NĐ 13/2023/NĐ-CP): chỉ lưu và xử lý bản CV đã ẩn danh; không gửi PII cho LLM.
@@ -179,7 +179,21 @@ lịch phỏng vấn, thư mời, nhận lời; phỏng vấn (số buổi theo 
 đề xuất); thư mời (tỷ lệ nhận lời, chờ, quá hạn, lương trung vị); hồ sơ kết thúc theo lý do nội bộ và bước dừng; **điểm thuật toán
 so với lựa chọn của NTD** (điểm trung bình của nhóm được mời phỏng vấn / bị từ chối trước phỏng vấn / đang chờ, tỷ lệ hồ sơ được mời
 nằm trong top 3 xếp hạng của tin). Báo cáo chỉ đọc: không đổi trạng thái, không đưa ngược vào chấm điểm. Quản trị xem cùng số liệu
-cho toàn hệ thống trong `GET /api/admin/stats` (khóa `pipeline`).
+cho toàn hệ thống trong `GET /api/admin/stats` (khóa `pipeline`). Báo cáo của NTD có thêm khóa `sourcing` (lời mời ứng tuyển:
+đã gửi, đã nộp, không quan tâm, chờ; tỷ lệ nộp; trung vị số ngày từ lời mời tới khi nộp).
+
+**Tìm ứng viên tiềm năng + lời mời ứng tuyển** (`routers/talent.py`, bảng `invitations`, `components/talent.tsx`):
+- Ứng viên tự bật "cho phép nhà tuyển dụng tìm thấy hồ sơ" trong Hồ sơ cá nhân (`users.discoverable`, **mặc định tắt** — chỉ xử lý
+  khi có đồng ý, NĐ 13/2023); tắt lúc nào cũng được.
+- `GET /api/talent/job/{id}`: pgvector lấy 300 CV gần tin nhất (chỉ ứng viên đã bật, còn hoạt động, CV đã phân tích), bỏ người đã nộp
+  vào tin, chấm lại bằng `score_cv_job` (cùng thuật toán với hồ sơ ứng tuyển), mỗi người lấy CV điểm cao nhất. Trả bản ẩn danh: điểm có
+  giải thích, kỹ năng, số tháng kinh nghiệm, học vấn, ngoại ngữ, nhóm ngành gần nhất — không có họ tên, email, SĐT, văn bản CV; mã tham
+  chiếu là số CV.
+- `POST /api/talent/job/{id}/invite`: chỉ tin đang mở của công ty mình, ứng viên còn cho phép, chưa nộp, chưa mời (unique
+  `job_id, candidate_id`), tối đa 50 lời mời/tin; ứng viên nhận thông báo `job_invite`.
+- Ứng viên thấy lời mời ở Việc cần làm, trang tin (biểu ngữ) và trang Việc đã ứng tuyển; **tự quyết định**: nộp hồ sơ (lời mời chuyển
+  "đã nộp", nhật ký hồ sơ ghi "từ lời mời", NTD được báo) hoặc "Không quan tâm" (NTD chỉ thấy trạng thái). Hồ sơ nộp từ lời mời đi
+  theo quy trình thường, vẫn ẩn danh tới vòng phỏng vấn. Tải dữ liệu của tôi có lời mời; xóa tài khoản xóa lời mời.
 
 **Dữ liệu nội bộ của NTD** không bao giờ trả cho ứng viên hay khách: schema tách bản công khai và bản nội bộ —
 `ApplicationOut` (ứng viên) / `RecruiterApplicationOut` (thêm ghi chú hồ sơ, điểm phiếu, lý do từ chối),
@@ -205,8 +219,8 @@ cho toàn hệ thống trong `GET /api/admin/stats` (khóa `pipeline`).
 | Phân hệ | Trang | Tệp |
 |---|---|---|
 | Chung | Trang chủ (tìm nhanh, nhóm ngành, bức tranh thị trường, câu hỏi thường gặp), đăng nhập, đăng ký (chọn vai trò), tìm việc có bộ lọc, chi tiết tin + việc tương tự, thị trường việc làm, chính sách dữ liệu, hồ sơ cá nhân | `pages/home.tsx`, `pages/Auth.tsx`, `pages/candidate.tsx`, `pages/market.tsx`, `pages/privacy.tsx`, `pages/profile.tsx` |
-| Ứng viên | Tổng quan (việc cần làm: thư mời cần trả lời, lịch phỏng vấn chưa xác nhận, CV đọc lỗi); CV của tôi (tải lên, trạng thái phân tích thời gian thực, kỹ năng + trích dẫn, nhóm ngành, gợi ý việc làm, ứng tuyển); Việc đã lưu; Việc đã ứng tuyển (tiến trình, lịch phỏng vấn: xác nhận / xin đổi lịch / .ics, thư mời nhận việc, thư từ chối, lịch sử hồ sơ); Thử thêm kỹ năng; Trợ lý AI (trang riêng + nút nổi) | `pages/candidate.tsx`, `pages/skills.tsx`, `pages/chat.tsx`, `components/ChatWidget.tsx` |
-| Nhà tuyển dụng | Tổng quan (việc cần làm, xu hướng hồ sơ, phễu, lịch phỏng vấn); Báo cáo tuyển dụng (phễu, thời gian, phỏng vấn, thư mời, lý do từ chối, điểm thuật toán so với lựa chọn); Tin tuyển dụng (đăng/sửa/đóng, kiểm tra tin); Ứng viên của tin (danh sách hoặc Kanban, nút bước tiếp theo, xem xét / từ chối kèm thư hàng loạt, so sánh 2–3 người, xuất CSV); Hồ sơ chi tiết (thanh các bước, CV ẩn danh, giải thích điểm, các vòng phỏng vấn + phiếu đánh giá, thư mời nhận việc, lịch sử hồ sơ, ghi chú); Lịch phỏng vấn | `pages/recruiter.tsx`, `components/pipeline.tsx`, `components/JobCheck.tsx` |
+| Ứng viên | Tổng quan (việc cần làm: thư mời cần trả lời, lời mời ứng tuyển của NTD, lịch phỏng vấn chưa xác nhận, CV đọc lỗi); CV của tôi (tải lên, trạng thái phân tích thời gian thực, kỹ năng + trích dẫn, nhóm ngành, gợi ý việc làm, ứng tuyển); Việc đã lưu; Việc đã ứng tuyển (tiến trình, lịch phỏng vấn: xác nhận / xin đổi lịch / .ics, thư mời nhận việc, thư từ chối, lịch sử hồ sơ); Thử thêm kỹ năng; Trợ lý AI (trang riêng + nút nổi) | `pages/candidate.tsx`, `pages/skills.tsx`, `pages/chat.tsx`, `components/ChatWidget.tsx` |
+| Nhà tuyển dụng | Tổng quan (việc cần làm, xu hướng hồ sơ, phễu, lịch phỏng vấn); Báo cáo tuyển dụng (phễu, thời gian, phỏng vấn, thư mời, lý do từ chối, điểm thuật toán so với lựa chọn); Tin tuyển dụng (đăng/sửa/đóng, kiểm tra tin); Ứng viên của tin (danh sách, Kanban hoặc **Ứng viên tiềm năng** để mời ứng tuyển, nút bước tiếp theo, xem xét / từ chối kèm thư hàng loạt, so sánh 2–3 người, xuất CSV); Hồ sơ chi tiết (thanh các bước, CV ẩn danh, giải thích điểm, các vòng phỏng vấn + phiếu đánh giá, thư mời nhận việc, lịch sử hồ sơ, ghi chú); Lịch phỏng vấn | `pages/recruiter.tsx`, `components/pipeline.tsx`, `components/JobCheck.tsx`, `components/talent.tsx` |
 | Quản trị | Thống kê (Recharts), người dùng, tin tuyển dụng, nhóm ngành | `pages/admin.tsx` |
 
 Bộ nhận diện (`frontend/src/index.css`): thanh bên và biểu ngữ màu "mực" (chàm thẫm, quầng sáng, lưới mờ), màu chủ đạo chàm,

@@ -8,6 +8,7 @@
 - **Nhà tuyển dụng**:
   - đăng tin, có kiểm tra câu chữ phân biệt đối xử;
   - xem ứng viên đã xếp hạng kèm giải thích, ẩn danh tới vòng phỏng vấn;
+  - tìm ứng viên tiềm năng (người tự cho phép tìm thấy hồ sơ, bản ẩn danh, xếp bằng thuật toán) và mời ứng tuyển — ứng viên tự quyết định;
   - quy trình tuyển dụng có hướng dẫn: phỏng vấn nhiều vòng, phòng phỏng vấn theo các bước, phiếu đánh giá, thư mời nhận việc,
     từ chối kèm thư;
   - báo cáo tuyển dụng.
@@ -72,7 +73,7 @@ Không có `ANTHROPIC_API_KEY`: CV được phân tích bằng bộ quy tắc, t
 Kiểm thử: `pytest` (đơn vị + tích hợp API), `cd frontend && npx playwright test` (e2e),
 `locust -f tests/load/locustfile.py` (hiệu năng, cài bằng `pip install -r requirements-dev.txt`).
 Kịch bản kiểm thử chức năng 3 phân hệ, gồm bảo mật và ma trận phân quyền: `scripts/eval/eval_functional.py --e2e` ->
-[reports/functional.md](reports/functional.md) (hiện 49/49 đạt).
+[reports/functional.md](reports/functional.md) (hiện 50/50 đạt).
 Kiểm thử e2e/Locust tạo tài khoản `@example.com`; trước khi demo dọn bằng `backend/scripts/cleanup_test_data.py --apply`.
 Dữ liệu demo (tài khoản hư cấu cho 3 phân hệ): `backend/scripts/seed_demo.py` — kịch bản trình bày ở `docs/demo.md`.
 Bảng số liệu chương 4: `scripts/eval/make_tables.py` -> `reports/tables.md`; ảnh giao diện: `docs/screenshots/` (`frontend/scripts/screenshots.mjs`).

@@ -1,6 +1,6 @@
 // Các thẻ báo cáo quy trình tuyển dụng — dùng chung cho trang Báo cáo của NTD và trang Thống kê của quản trị.
 // Số liệu do backend/app/services/report.py tính từ nhật ký hồ sơ; chỉ để xem lại, không đổi hồ sơ nào.
-import { ArrowRight, Ban, CalendarCheck, CircleCheck, CircleX, Clock, FileSignature, Filter, Gauge, Hourglass, Scale, Timer, UserX } from "lucide-react"
+import { ArrowRight, Ban, CalendarCheck, CircleCheck, CircleX, Clock, FileSignature, Filter, Gauge, Hourglass, Scale, Send, Timer, UserSearch, UserX } from "lucide-react"
 import type { ReactNode } from "react"
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -221,6 +221,37 @@ export function AlgorithmCard({ r, className }: { r: RecruitReport; className?: 
             : "Chưa có hồ sơ nào được mời phỏng vấn."}</span>
         </div>
         <p className="text-xs text-muted-foreground">Hệ thống chỉ gợi ý thứ tự; quyết định mời, tuyển hay từ chối luôn do nhà tuyển dụng. Số liệu này không được dùng để chấm lại điểm.</p>
+      </CardContent>
+    </Card>
+  )
+}
+
+// tìm ứng viên chủ động: lời mời ứng tuyển gửi ứng viên đã cho phép tìm thấy hồ sơ
+export function SourcingCard({ s, className }: { s: NonNullable<RecruitReport["sourcing"]>; className?: string }) {
+  const items: [ReactNode, string, ReactNode][] = [
+    [<Send className="size-4 text-sky-600" />, "Lời mời đã gửi", s.sent],
+    [<CircleCheck className="size-4 text-emerald-600" />, "Ứng viên nộp hồ sơ", s.applied],
+    [<Hourglass className="size-4 text-amber-600" />, "Chờ trả lời", s.pending],
+    [<CircleX className="size-4 text-muted-foreground" />, "Không quan tâm", s.declined],
+    [<Timer className="size-4 text-violet-600" />, "Trung vị tới khi nộp", days(s.to_apply.median_days)],
+    [<Gauge className="size-4 text-primary" />, "Mức phù hợp TB lúc mời", s.avg_score != null ? pct(s.avg_score) : "—"],
+  ]
+  return (
+    <Card className={className} data-testid="sourcing-card">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2"><UserSearch className="size-5 text-sky-600" />Tìm ứng viên chủ động</CardTitle>
+        <CardDescription>Lời mời ứng tuyển gửi ứng viên đã cho phép tìm thấy hồ sơ — ứng viên tự quyết định nộp hay không</CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-4 md:grid-cols-[auto_1fr] md:items-center">
+        <div className="flex items-end gap-3 md:pr-6">
+          <span className="font-heading text-4xl font-bold tabular-nums">{rate(s.apply_rate)}</span>
+          <span className="pb-1 text-sm text-muted-foreground">ứng viên được mời<br />đã nộp hồ sơ</span>
+        </div>
+        <div className="grid grid-cols-2 gap-2 text-sm lg:grid-cols-3">
+          {items.map(([icon, label, v]) => (
+            <span key={label} className="flex items-center gap-2 rounded-lg bg-muted/40 px-3 py-2">{icon}{label}<b className="ml-auto tabular-nums">{v}</b></span>
+          ))}
+        </div>
       </CardContent>
     </Card>
   )

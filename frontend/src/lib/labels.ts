@@ -107,7 +107,9 @@ export function eventText(e: { type: string; actor: string; data: Record<string,
   const d = e.data
   const at = d.at ? fmtDateTime(String(d.at)) : ""
   switch (e.type) {
-    case "applied": return view === "candidate" ? "Bạn đã nộp hồ sơ" : `Ứng viên nộp hồ sơ${d.score != null ? ` · phù hợp ${pct(Number(d.score))}` : ""}`
+    case "applied":
+      return (view === "candidate" ? "Bạn đã nộp hồ sơ" : `Ứng viên nộp hồ sơ${d.score != null ? ` · phù hợp ${pct(Number(d.score))}` : ""}`)
+        + (d.invited ? " · từ lời mời ứng tuyển" : "")
     case "status":
       return d.auto ? `Sàng lọc sơ bộ tự động: điểm phù hợp đạt ngưỡng ${pct(Number(d.threshold))} → “Đang xem xét”`
         : `Chuyển sang “${STATUS_LABEL[String(d.to)] ?? d.to}”`
@@ -132,6 +134,8 @@ export function eventText(e: { type: string; actor: string; data: Record<string,
   }
 }
 
+export const INVITE_LABEL: Record<string, string> = { sent: "Đã mời · chờ ứng viên", applied: "Đã nộp hồ sơ", declined: "Không quan tâm" }
+
 // tên thành phần điểm (tdai.scoring)
 export const PART_LABEL: Record<string, string> = {
   skills: "Kỹ năng", semantic: "Tương đồng ngữ nghĩa", education: "Học vấn", experience: "Kinh nghiệm",
@@ -140,7 +144,10 @@ export const PART_LABEL: Record<string, string> = {
 export function notificationText(n: { type: string; data: Record<string, unknown> }) {
   const d = n.data
   if (n.type === "cv_parsed") return d.status === "done" ? "CV của bạn đã phân tích xong" : `Phân tích CV lỗi: ${d.error ?? ""}`
-  if (n.type === "new_application") return `Ứng viên mới ứng tuyển “${d.job_title ?? "tin tuyển dụng"}” (phù hợp ${Math.round(Number(d.score ?? 0) * 100)}%)`
+  if (n.type === "new_application")
+    return `${d.invited ? "Ứng viên bạn mời đã nộp hồ sơ" : "Ứng viên mới ứng tuyển"} “${d.job_title ?? "tin tuyển dụng"}” (phù hợp ${Math.round(Number(d.score ?? 0) * 100)}%)`
+  if (n.type === "job_invite")
+    return `${d.company ?? "Nhà tuyển dụng"} mời bạn ứng tuyển “${d.job_title ?? ""}” (phù hợp ${Math.round(Number(d.score ?? 0) * 100)}%)`
   if (n.type === "application_withdrawn") return `Một ứng viên đã rút hồ sơ khỏi “${d.job_title ?? "tin tuyển dụng"}”`
   if (n.type === "interview_scheduled")
     return `${d.rescheduled ? "Lịch phỏng vấn đã đổi" : "Bạn được mời phỏng vấn"}${d.round && Number(d.round) > 1 ? ` vòng ${d.round}` : ""} “${d.job_title ?? ""}”: ${fmtDateTime(String(d.at))} · ${d.location ?? ""}`

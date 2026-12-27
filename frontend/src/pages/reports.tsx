@@ -5,7 +5,7 @@ import { useState } from "react"
 import { Link } from "react-router-dom"
 
 import { EmptyState, Loading, PageHeader, StatCard } from "@/components/common"
-import { AlgorithmCard, FunnelCard, InterviewsCard, OffersCard, RejectionsCard, TimingCard, days } from "@/components/report"
+import { AlgorithmCard, FunnelCard, InterviewsCard, OffersCard, RejectionsCard, SourcingCard, TimingCard, days } from "@/components/report"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -64,6 +64,7 @@ export function RecruiterReportPage() {
             <AlgorithmCard r={r} className="lg:col-span-3" />
             <RejectionsCard r={r} className="lg:col-span-2" />
           </div>
+          {r.sourcing && <SourcingCard s={r.sourcing} />}
 
           {r.per_job && r.per_job.length > 1 && (
             <Card>

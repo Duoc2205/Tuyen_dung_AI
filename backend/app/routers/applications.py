@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import CV, Application, AppStatus, Job, ParseStatus, Role, User
+from ..models import CV, Application, AppStatus, Invitation, Job, ParseStatus, Role, User
 from ..realtime import notify
 from ..schemas import ApplicationOut, ApplicationUpdate, ApplyIn, InterviewIn, JobOwnerOut, RecruiterApplicationOut
 from ..security import require
@@ -20,6 +20,7 @@ from ..services import report as rp
 from ..services.automation import auto_review, send, today_vn
 from ..services.scoring import score_application
 from .interviews import CONTACT_STAGES, cancel_round, company_app, reschedule, schedule_round
+from .talent import mark_applied
 
 router = APIRouter(prefix="/api/applications", tags=["applications"])
 
@@ -42,12 +43,14 @@ async def apply(body: ApplyIn, user: User = Depends(require(Role.candidate)), db
     app = Application(job_id=job.id, cv_id=cv.id, candidate_id=user.id, score=br["total"], score_breakdown=br)
     db.add(app)
     db.flush()
-    pl.log(db, app.id, "candidate", "applied", {"score": app.score})
+    invited = mark_applied(db, job.id, user.id) is not None  # nộp từ lời mời của NTD (tìm ứng viên tiềm năng)
+    pl.log(db, app.id, "candidate", "applied", {"score": app.score, **({"invited": True} if invited else {})})
     events = auto_review(db, job)  # tin có bật sàng lọc sơ bộ -> hồ sơ đạt ngưỡng chuyển "Đang xem xét"
     db.commit()
     if job.created_by:
         await notify(job.created_by, "new_application",
-                     {"job_id": job.id, "job_title": job.title, "application_id": app.id, "score": app.score})
+                     {"job_id": job.id, "job_title": job.title, "application_id": app.id, "score": app.score,
+                      **({"invited": True} if invited else {})})
     await send(events)
     return app
 
@@ -123,9 +126,14 @@ def recruiter_report(job_id: int | None = None, days: int | None = Query(None, g
         if not job or job.company_id != user.company_id:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Không tìm thấy tin tuyển dụng")
         q = q.where(Application.job_id == job_id)
+    iq = select(Invitation).join(Job).where(Job.company_id == user.company_id)
+    if job_id is not None:
+        iq = iq.where(Invitation.job_id == job_id)
     if days:
-        q = q.where(Application.created_at >= datetime.now(timezone.utc) - timedelta(days=days))
-    return {"job_id": job_id, "days": days, **rp.build(db, db.scalars(q.order_by(Application.created_at)).all())}
+        since = datetime.now(timezone.utc) - timedelta(days=days)
+        q, iq = q.where(Application.created_at >= since), iq.where(Invitation.created_at >= since)
+    return {"job_id": job_id, "days": days, **rp.build(db, db.scalars(q.order_by(Application.created_at)).all()),
+            "sourcing": rp.sourcing(db.scalars(iq).unique().all())}
 
 
 TODO_RANK = {"reschedule": 0, "offer_expired": 1, "need_scorecard": 2, "need_result": 3, "offer_due": 4, "stale": 5}

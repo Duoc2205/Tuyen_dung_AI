@@ -159,3 +159,14 @@ def build(db: Session, apps: list[Application], per_job: bool = True) -> dict:
                          "time_to_hire": round(median(h), 1) if h else None})
         out["per_job"] = sorted(rows, key=lambda r: (-r["applicants"], r["title"]))
     return out
+
+
+def sourcing(invites: list) -> dict:
+    """Tìm ứng viên chủ động: lời mời đã gửi, số ứng viên nộp hồ sơ từ lời mời, thời gian trung vị tới khi nộp (ngày)."""
+    st = Counter(i.status for i in invites)
+    lag = [(i.responded_at - i.created_at).total_seconds() / 86400 for i in invites
+           if i.status == "applied" and i.responded_at and i.created_at]
+    scores = [i.score for i in invites if i.score is not None]
+    return {"sent": len(invites), "applied": st["applied"], "declined": st["declined"], "pending": st["sent"],
+            "apply_rate": _rate(st["applied"], len(invites)), "to_apply": _med(lag),
+            "avg_score": round(sum(scores) / len(scores), 4) if scores else None}

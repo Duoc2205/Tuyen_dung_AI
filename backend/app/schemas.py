@@ -41,6 +41,7 @@ class UserOut(ORM):
     consent_at: datetime | None = None
     job_alerts: bool = True
     phone: str | None = None
+    discoverable: bool = False
 
 
 # ---- tin tuyển dụng ----
@@ -235,6 +236,7 @@ class ProfileIn(BaseModel):
     company_name: str | None = Field(None, max_length=255)   # chỉ nhà tuyển dụng
     company_description: str | None = Field(None, max_length=5000)
     job_alerts: bool | None = None                              # chỉ ứng viên: bật/tắt báo việc mới phù hợp
+    discoverable: bool | None = None                            # chỉ ứng viên: cho phép NTD tìm thấy hồ sơ ẩn danh
     phone: str | None = Field(None, max_length=20, pattern=r"^(\+?[0-9][0-9 .-]{7,18})?$")  # chỉ ứng viên; rỗng = xóa
 
 

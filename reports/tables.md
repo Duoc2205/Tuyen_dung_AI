@@ -1,6 +1,6 @@
 # Bảng số liệu chương 4 (sinh tự động)
 
-Sinh bởi `scripts/eval/make_tables.py` lúc 2026-12-25 23:43 từ `reports/*.json`. Không sửa tay — chạy lại script sau khi cập nhật thực nghiệm. Dấu phẩy là dấu thập phân.
+Sinh bởi `scripts/eval/make_tables.py` lúc 2026-12-27 23:21 từ `reports/*.json`. Không sửa tay — chạy lại script sau khi cập nhật thực nghiệm. Dấu phẩy là dấu thập phân.
 
 ## 1. Trích xuất thông tin CV theo quy tắc: phương pháp cơ sở và cải tiến (tiêu chí 2)
 
@@ -320,7 +320,7 @@ Locust: 50 người dùng đồng thời, 2 phút, 35.440 tin trong CSDL. Thời
 
 Nguồn: `reports/functional.json`
 
-Chạy lúc 2026-12-25T23:43:13: 49/49 đạt, 0 trượt, 0 bỏ qua (chi tiết từng kịch bản: `reports/functional.md`).
+Chạy lúc 2026-12-27T23:16:26: 50/50 đạt, 0 trượt, 0 bỏ qua (chi tiết từng kịch bản: `reports/functional.md`).
 
 | Nhóm | Số kịch bản | Đạt |
 |---|---|---|
@@ -328,7 +328,7 @@ Chạy lúc 2026-12-25T23:43:13: 49/49 đạt, 0 trượt, 0 bỏ qua (chi tiế
 | Xác thực | 3 | 3 |
 | Ứng viên | 12 | 12 |
 | Phân quyền | 1 | 1 |
-| Nhà tuyển dụng | 15 | 15 |
+| Nhà tuyển dụng | 16 | 16 |
 | Quản trị | 4 | 4 |
 | Thông báo | 1 | 1 |
 | Hồ sơ cá nhân | 1 | 1 |

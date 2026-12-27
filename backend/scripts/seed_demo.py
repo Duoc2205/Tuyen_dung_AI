@@ -11,7 +11,8 @@ dùng thao tác: CV được ẩn danh + trích xuất + mã hóa, điểm do th
 - Hồ sơ ở đủ các bước: mới nộp, đang xem xét, phỏng vấn (ứng viên xin đổi lịch / đã diễn ra chờ chấm phiếu / vòng 2
   trực tuyến), mời nhận việc kèm thư mời, đã tuyển (ứng viên nhận lời), từ chối kèm lý do + thư; "Việc cần làm" có dữ liệu.
   Phỏng vấn "đã diễn ra" được tạo bằng cách lùi mốc thời gian trong CSDL (shift) vì API không cho hẹn giờ quá khứ.
-- Ứng viên chính (ungvien@...) chưa nộp vào tin Backend để người trình bày tự ứng tuyển trực tiếp; file CV mẫu để tải lên
+- Tìm ứng viên tiềm năng: 5 ứng viên cho phép NTD tìm thấy hồ sơ; NTD mời 3 người (1 chờ, 1 không quan tâm, 1 đã nộp).
+- Ứng viên chính (ungvien@...) chưa nộp vào tin Backend (đã được NTD mời) để người trình bày tự ứng tuyển trực tiếp; file CV mẫu để tải lên
   trực tiếp được ghi ra --out (mặc định data/demo/).
 Tài khoản quản trị không tạo ở đây (lấy từ ADMIN_EMAIL / ADMIN_PASSWORD trong .env).
 """
@@ -178,6 +179,13 @@ SCORES = {("uv3", "data"): ({"expertise": 5, "problem_solving": 4, "communicatio
           ("uv4", "ketoan"): ({"expertise": 5, "problem_solving": 4, "communication": 5, "attitude": 5}, "strong_yes",
                               "Nắm chắc nghiệp vụ thuế, báo cáo tài chính; đi làm được ngay.")}
 OFFERS = {("uv3", "data"): 22, ("uv4", "ketoan"): 16}
+DISCOVERABLE = ("ungvien", "uv2", "uv4", "uv5", "uv6")
+INVITES = [  # (ứng viên, tin, lời nhắn): ungvien chưa trả lời (người trình bày tự nộp), uv2 không quan tâm, uv6 nộp hồ sơ
+    ("ungvien", "backend", "Chào bạn, hồ sơ của bạn khớp phần lớn kỹ năng Python/FastAPI nhóm đang cần. "
+                           "Mời bạn xem tin và nộp hồ sơ nếu quan tâm."),
+    ("uv2", "data", "Nhóm dữ liệu đang tuyển, mời bạn tham khảo vị trí Phân tích dữ liệu."),
+    ("uv6", "data", "Mời bạn tham khảo vị trí Phân tích dữ liệu — phù hợp với bạn mới ra trường, có người hướng dẫn."),
+]
 NOTES = {("uv1", "backend"): "Kinh nghiệm FastAPI + Redis đúng nhu cầu; hỏi thêm về hệ thống tải cao.",
          ("uv5", "data"): "Thiên về marketing, chưa có kinh nghiệm SQL/Power BI.",
          ("uv3", "data"): "Dashboard Power BI tốt; đã thống nhất mức lương."}
@@ -394,6 +402,17 @@ def main():
             ntd.ok("PATCH", path, "ghi chú", body={"note": NOTES[(cand, job)]})
         print(f"  {cand} -> {job}: {step} (điểm {app['score']:.0%})" if app.get("score") is not None else f"  {cand} -> {job}: {step}")
 
+    # tìm ứng viên tiềm năng: vài ứng viên tự cho phép NTD tìm thấy hồ sơ (ẩn danh); NTD gửi lời mời — ứng viên tự quyết định
+    for key in DISCOVERABLE:
+        users[key].ok("PATCH", "/api/auth/me", "cho phép tìm thấy hồ sơ", body={"full_name": CANDIDATES[key]["name"], "discoverable": True})
+    for cand, job, msg in INVITES:
+        inv = ntd.ok("POST", f"/api/talent/job/{jobs[job]}/invite", f"mời {cand} ứng tuyển {job}", body={"cv_id": cvs[cand], "message": msg})
+        if cand == "uv2":
+            users[cand].ok("POST", f"/api/talent/invitations/{inv['id']}/decline", "không quan tâm")
+        elif cand == "uv6":
+            users[cand].ok("POST", "/api/applications", "nộp hồ sơ từ lời mời", body={"job_id": jobs[job], "cv_id": cvs[cand]})
+    print(f"  {len(DISCOVERABLE)} ứng viên cho phép tìm thấy hồ sơ, {len(INVITES)} lời mời ứng tuyển")
+
     main_u = users["ungvien"]  # lưu vài việc để trang "Việc đã lưu" có dữ liệu
     recs = main_u.ok("GET", f"/api/match/jobs?cv_id={cvs['ungvien']}&k=5", "gợi ý việc")
     for j in [jobs["backend"]] + [m["job"]["id"] for m in recs if m["job"]["id"] not in jobs.values()][:2]:
@@ -402,8 +421,8 @@ def main():
     live = write_live_cv(Path(a.out))
     print(f"\nXong sau {time.time() - t0:.0f} giây. Tài khoản demo (mật khẩu chung: {pw}):")
     print(f"  Nhà tuyển dụng : {RECRUITER[0]}@{DOMAIN}")
-    print(f"  Ứng viên chính : ungvien@{DOMAIN}   (chưa nộp tin \"{JOBS['backend']['title']}\" — để ứng tuyển trực tiếp;"
-          " có lịch phỏng vấn vòng 2 chờ xác nhận)")
+    print(f"  Ứng viên chính : ungvien@{DOMAIN}   (chưa nộp tin \"{JOBS['backend']['title']}\" — đã được NTD mời, để ứng tuyển"
+          " trực tiếp; có lịch phỏng vấn vòng 2 chờ xác nhận)")
     print(f"  Ứng viên khác  : {', '.join(k + '@' + DOMAIN for k in CANDIDATES if k != 'ungvien')}")
     print("  Quản trị       : ADMIN_EMAIL / ADMIN_PASSWORD trong .env")
     print(f"  CV mẫu để tải lên khi trình bày: {live}")

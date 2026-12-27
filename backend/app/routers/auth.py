@@ -8,7 +8,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import CV, Application, ChatMessage, Company, Notification, Role, SavedJob, User
+from ..models import CV, Application, ChatMessage, Company, Invitation, Notification, Role, SavedJob, User
 from ..schemas import DeleteAccountIn, PasswordIn, ProfileIn, RegisterIn, TokenOut, UserOut
 from .. import login_guard
 from ..security import create_token, current_user, hash_password, verify_password
@@ -72,6 +72,8 @@ def update_profile(body: ProfileIn, user: User = Depends(current_user), db: Sess
     user.full_name = body.full_name.strip()
     if user.role == Role.candidate and body.job_alerts is not None:
         user.job_alerts = body.job_alerts
+    if user.role == Role.candidate and body.discoverable is not None:
+        user.discoverable = body.discoverable
     if user.role == Role.candidate and body.phone is not None:
         user.phone = body.phone.strip() or None
     if user.role == Role.recruiter and user.company:
@@ -122,6 +124,9 @@ def export_my_data(user: User = Depends(current_user), db: Session = Depends(get
         data["applications"] = [{"job_title": a.job_title, "company": a.company_name, "status": a.status.value,
                                  "score": a.score, "applied_at": _iso(a.created_at),
                                  "interview_at": _iso(a.interview_at), "interview_location": a.interview_location} for a in apps]
+        invs = db.scalars(select(Invitation).where(Invitation.candidate_id == user.id).order_by(Invitation.id)).unique().all()
+        data["invitations"] = [{"job_title": i.job.title, "company": i.job.company_name, "status": i.status, "score": i.score,
+                                "message": i.message, "at": _iso(i.created_at), "responded_at": _iso(i.responded_at)} for i in invs]
         msgs = db.scalars(select(ChatMessage).where(ChatMessage.user_id == user.id).order_by(ChatMessage.id)).all()
         data["chat_messages"] = [{"cv_id": m.cv_id, "role": m.role, "content": m.content, "at": _iso(m.created_at)} for m in msgs]
     notes = db.scalars(select(Notification).where(Notification.user_id == user.id).order_by(Notification.id)).all()
@@ -142,6 +147,7 @@ def delete_account(body: DeleteAccountIn, user: User = Depends(current_user), db
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Tài khoản nhà tuyển dụng/quản trị cần liên hệ quản trị viên để xóa")
     db.execute(delete(Application).where(Application.candidate_id == user.id))
     db.execute(delete(ChatMessage).where(ChatMessage.user_id == user.id))
+    db.execute(delete(Invitation).where(Invitation.candidate_id == user.id))
     for cv in db.scalars(select(CV).where(CV.owner_id == user.id)).all():
         remove_cv(db, cv)
     db.execute(delete(Notification).where(Notification.user_id == user.id))

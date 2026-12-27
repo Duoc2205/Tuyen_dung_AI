@@ -8,6 +8,7 @@ import { expect, test, type Page } from "@playwright/test"
 const CV_FILE = path.resolve(import.meta.dirname, "../../data/processed/synthetic_vi/docs/vi_00016.pdf") // Java Developer
 const run = Date.now().toString(36)
 const JOB_TITLE = `Java Backend Developer E2E ${run}`
+const JOB2_TITLE = `Java Spring Engineer E2E ${run}`   // tin thứ hai: NTD tìm ứng viên tiềm năng và mời
 
 // Bản Docker có Content-Security-Policy: bài nào làm trình duyệt báo vi phạm CSP thì trượt
 const cspErrors: string[] = []
@@ -28,6 +29,19 @@ async function register(page: Page, role: "candidate" | "recruiter", email: stri
   await page.getByRole("button", { name: "Đăng ký" }).click()
 }
 
+async function postJob(page: Page, title: string) {
+  await page.getByRole("button", { name: "Đăng tin mới" }).click()
+  const dlg = page.getByRole("dialog")
+  await dlg.locator("input").first().fill(title)
+  await dlg.getByRole("combobox").first().click()
+  await page.getByRole("option", { name: /Công nghệ thông tin/ }).click()
+  await dlg.locator("input").last().fill("java, spring boot, mysql")          // kỹ năng yêu cầu
+  await dlg.locator("textarea").nth(0).fill("Thành thạo Java, Spring Boot, MySQL; có kinh nghiệm REST API")
+  await dlg.locator("textarea").nth(1).fill("Phát triển API bằng Java Spring Boot")
+  await dlg.getByRole("button", { name: "Lưu" }).click()
+  await expect(page.getByText(title)).toBeVisible()
+}
+
 async function logout(page: Page) {
   await page.locator('[data-slot="dropdown-menu-trigger"]').last().click()   // menu tài khoản (góc phải)
   await page.getByRole("menuitem", { name: "Đăng xuất" }).click()
@@ -37,21 +51,14 @@ async function logout(page: Page) {
 test("luồng tuyển dụng đầy đủ", async ({ page }) => {
   test.skip(!existsSync(CV_FILE), "thiếu data/processed (CV mẫu)")
   const recruiter = `ntd_${run}@example.com`
+  let cvId = 0
 
   await test.step("nhà tuyển dụng đăng tin", async () => {
     await register(page, "recruiter", recruiter)
     await expect(page).toHaveURL(/\/recruiter$/)
     await page.getByRole("link", { name: "Tin tuyển dụng" }).click()
-    await page.getByRole("button", { name: "Đăng tin mới" }).click()
-    const dlg = page.getByRole("dialog")
-    await dlg.locator("input").first().fill(JOB_TITLE)
-    await dlg.getByRole("combobox").first().click()
-    await page.getByRole("option", { name: /Công nghệ thông tin/ }).click()
-    await dlg.locator("input").last().fill("java, spring boot, mysql")          // kỹ năng yêu cầu
-    await dlg.locator("textarea").nth(0).fill("Thành thạo Java, Spring Boot, MySQL; có kinh nghiệm REST API")
-    await dlg.locator("textarea").nth(1).fill("Phát triển API bằng Java Spring Boot")
-    await dlg.getByRole("button", { name: "Lưu" }).click()
-    await expect(page.getByText(JOB_TITLE)).toBeVisible()
+    await postJob(page, JOB_TITLE)
+    await postJob(page, JOB2_TITLE)
     await logout(page)
   })
 
@@ -85,6 +92,15 @@ test("luồng tuyển dụng đầy đủ", async ({ page }) => {
     await page.goto("/chat")
     await page.getByRole("button", { name: "Tôi còn thiếu kỹ năng gì cho các việc làm được gợi ý?" }).click()
     await expect(page.getByText("Chế độ cơ bản · trả lời theo mẫu từ kết quả thuật toán")).toBeVisible()
+    // cho phép NTD tìm thấy hồ sơ ẩn danh (mặc định tắt)
+    await page.goto("/profile")
+    await page.getByRole("checkbox", { name: /Cho phép nhà tuyển dụng tìm thấy hồ sơ/ }).check()
+    await page.getByRole("button", { name: "Lưu thay đổi" }).click()
+    await expect(page.getByText("Đã lưu hồ sơ")).toBeVisible()
+    cvId = await page.evaluate(async () => {
+      const r = await fetch("/api/cvs", { headers: { Authorization: `Bearer ${localStorage.getItem("tdai_token")}` } })
+      return (await r.json())[0].id as number
+    })
     await logout(page)
   })
 
@@ -95,7 +111,7 @@ test("luồng tuyển dụng đầy đủ", async ({ page }) => {
     await page.getByRole("button", { name: "Đăng nhập" }).click()
     await expect(page.getByText("Tổng quan tuyển dụng")).toBeVisible()
     await page.getByRole("link", { name: "Tin tuyển dụng" }).click()
-    await page.getByTestId("job-card").filter({ hasText: JOB_TITLE }).getByRole("link", { name: "Ứng viên" }).click()
+    await page.getByTestId("job-card").filter({ hasText: JOB_TITLE }).getByRole("link", { name: "Ứng viên", exact: true }).click()
     await expect(page.getByText(/#1 · Ứng viên/)).toBeVisible()
     await expect(page.getByText(/\d+%/).first()).toBeVisible()
     const dl = page.waitForEvent("download")
@@ -138,6 +154,17 @@ test("luồng tuyển dụng đầy đủ", async ({ page }) => {
     await page.getByRole("link", { name: "Báo cáo tuyển dụng" }).click()         // báo cáo: phễu dựng từ nhật ký hồ sơ
     await expect(page.getByText("Phễu chuyển đổi")).toBeVisible()
     await expect(page.getByText("1 được mời phỏng vấn")).toBeVisible()
+    // tìm ứng viên tiềm năng cho tin thứ hai: chỉ bản ẩn danh, mời ứng tuyển
+    await page.getByRole("link", { name: "Tin tuyển dụng" }).click()
+    await page.getByTestId("job-card").filter({ hasText: JOB2_TITLE }).getByRole("link", { name: "Tìm ứng viên" }).click()
+    const row = page.getByTestId("talent-list").locator("[data-slot=card]")
+      .filter({ has: page.getByText(`Ứng viên ẩn danh · hồ sơ #${cvId}`, { exact: true }) })
+    await expect(row).toBeVisible()
+    await expect(page.getByTestId("talent-list")).not.toContainText(`uv_${run}@example.com`)
+    await row.getByRole("button", { name: "Mời ứng tuyển" }).click()
+    await page.getByRole("dialog").getByLabel(/Lời nhắn/).fill("Mời bạn ứng tuyển vị trí Java Spring E2E")
+    await page.getByRole("dialog").getByRole("button", { name: "Gửi lời mời" }).click()
+    await expect(row.getByText("Đã mời · chờ ứng viên")).toBeVisible()
     await logout(page)
   })
 
@@ -155,6 +182,20 @@ test("luồng tuyển dụng đầy đủ", async ({ page }) => {
     await page.getByRole("button", { name: "Xác nhận tham gia" }).click()
     await expect(page.getByText("Đã xác nhận", { exact: true })).toBeVisible()
     await expect(page.getByText("Hỏi thêm về Spring Boot")).toHaveCount(0)      // ghi chú người phỏng vấn là nội bộ
+  })
+
+  await test.step("ứng viên nhận lời mời ứng tuyển và tự quyết định", async () => {
+    await page.getByRole("link", { name: "Tổng quan" }).first().click()
+    const todo = page.getByTestId("candidate-todo")
+    await todo.getByRole("link", { name: new RegExp(`mời bạn ứng tuyển ${JOB2_TITLE}`) }).click()
+    await expect(page.getByRole("heading", { name: JOB2_TITLE })).toBeVisible()
+    const note = page.getByTestId("invitation-note")
+    await expect(note.getByText("Mời bạn ứng tuyển vị trí Java Spring E2E")).toBeVisible()
+    await note.getByRole("button", { name: "Không quan tâm" }).click()
+    await expect(note).toHaveCount(0)
+    await page.goto("/applications")
+    await page.getByTestId("invitations").getByRole("button", { name: /Xem tất cả/ }).click()
+    await expect(page.getByTestId("invitations").getByText("Bạn đã báo không quan tâm")).toBeVisible()
   })
 })
 

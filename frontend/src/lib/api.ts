@@ -12,6 +12,7 @@ export interface User {
   consent_at?: string | null
   job_alerts?: boolean
   phone?: string | null
+  discoverable?: boolean
 }
 
 export interface Job {
@@ -321,6 +322,28 @@ export interface RecruitReport {
   }
   per_job?: { job_id: number; title: string; is_open: boolean; applicants: number; interview: number; offered: number; hired: number;
     rejected: number; time_to_hire: number | null }[]
+  // tìm ứng viên chủ động (chỉ có ở báo cáo của NTD)
+  sourcing?: { sent: number; applied: number; declined: number; pending: number; apply_rate: number | null; to_apply: Timing; avg_score: number | null }
+}
+
+// Tìm ứng viên tiềm năng (NTD) — chỉ ứng viên đã cho phép tìm thấy hồ sơ, bản ẩn danh, xếp bằng thuật toán so khớp
+export type InviteStatus = "sent" | "applied" | "declined"
+export interface Invitation {
+  id: number; cv_id: number | null; score: number | null; status: InviteStatus; message: string | null
+  created_at: string; responded_at: string | null
+}
+export interface TalentCandidate {
+  cv_id: number
+  score: number
+  breakdown: ScoreBreakdown
+  profile: Pick<ParsedCV, "title" | "technical_skills" | "soft_skills" | "languages" | "education_level" | "total_experience_months">
+  categories: { category: string; score: number }[]
+  invite: Invitation | null
+}
+export interface TalentPool { job_id: number; pool: number; ready: boolean; invite_left: number; invited: Invitation[]; candidates: TalentCandidate[] }
+export interface MyInvitation extends Invitation {
+  job_id: number; job_title: string; company_name: string | null; location: string | null
+  salary_min: number | null; salary_max: number | null; deadline: string | null; job_open: boolean
 }
 
 export interface JobQuery {
@@ -395,7 +418,7 @@ export const api = {
     request<User>("/api/auth/register", { method: "POST", body: json(b) }),
   me: () => request<User>("/api/auth/me"),
 
-  updateProfile: (b: { full_name: string; company_name?: string; company_description?: string; job_alerts?: boolean; phone?: string }) =>
+  updateProfile: (b: { full_name: string; company_name?: string; company_description?: string; job_alerts?: boolean; phone?: string; discoverable?: boolean }) =>
     request<User>("/api/auth/me", { method: "PATCH", body: json(b) }),
   company: () => request<{ id: number; name: string; description: string | null } | null>("/api/auth/company"),
   exportMyData: () => download("/api/auth/me/data", "du-lieu-cua-toi.json"),
@@ -480,6 +503,12 @@ export const api = {
     const q = new URLSearchParams(Object.entries(p).filter(([, v]) => v != null).map(([k, v]) => [k, String(v)]))
     return request<RecruitReport>(`/api/applications/recruiter/report${q.size ? `?${q}` : ""}`)
   },
+
+  talent: (jobId: number, limit = 20) => request<TalentPool>(`/api/talent/job/${jobId}?limit=${limit}`),
+  invite: (jobId: number, cv_id: number, message: string | null) =>
+    request<Invitation>(`/api/talent/job/${jobId}/invite`, { method: "POST", body: json({ cv_id, message }) }),
+  myInvitations: () => request<MyInvitation[]>("/api/talent/invitations/mine"),
+  declineInvitation: (id: number) => request<Invitation>(`/api/talent/invitations/${id}/decline`, { method: "POST" }),
 
   notifications: () => request<{ unread: number; items: Notification[] }>("/api/notifications"),
   readAllNotifications: () => request<void>("/api/notifications/read-all", { method: "POST" }),
