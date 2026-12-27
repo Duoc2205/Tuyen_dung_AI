@@ -1,6 +1,20 @@
 # Bảng số liệu chương 4 (sinh tự động)
 
-Sinh bởi `scripts/eval/make_tables.py` lúc 2026-12-27 23:21 từ `reports/*.json`. Không sửa tay — chạy lại script sau khi cập nhật thực nghiệm. Dấu phẩy là dấu thập phân.
+Sinh bởi `scripts/eval/make_tables.py` lúc 2026-12-28 04:58 từ `reports/*.json`. Không sửa tay — chạy lại script sau khi cập nhật thực nghiệm. Dấu phẩy là dấu thập phân.
+
+## Nguồn nhãn
+
+Các bảng dưới dẫn chiếu nguồn nhãn theo ký hiệu N1–N7; mô tả đầy đủ, cơ sở phương pháp và hạn chế ở `docs/data.md` mục 6.
+
+| Ký hiệu | Bộ nhãn | Cách gán |
+|---|---|---|
+| N1 | Mức phù hợp CV–JD theo cách sinh CV tổng hợp | Quy tắc sinh dữ liệu |
+| N2 | Điểm khớp CV–JD của Bitfest | Điểm gốc của bộ dữ liệu |
+| N3 | Mức phù hợp CV–JD thang 0–3 (210 cặp CV thật, 300 cặp CV tổng hợp) | Mô hình ngôn ngữ lớn, thang chấm cố định |
+| N4 | Mức phù hợp CV–JD do người chấm (100 cặp lấy mẫu từ N3) | Người chấm độc lập, không thấy N3 |
+| N5 | Thông tin cấu trúc của 14 CV thật | Mô hình ngôn ngữ lớn (bản nháp) |
+| N6 | Đúng/sai của 150 cảnh báo câu chữ phân biệt | Mô hình ngôn ngữ lớn, tiêu chí cố định (BLLĐ 2019) |
+| N7 | 200 câu hỏi kiểm thử chatbot kèm ý định | Sinh bằng mô hình ngôn ngữ lớn |
 
 ## 1. Trích xuất thông tin CV theo quy tắc: phương pháp cơ sở và cải tiến (tiêu chí 2)
 
@@ -11,7 +25,7 @@ Nguồn: `reports/parser.json`
 | CV tổng hợp – văn bản (test) | 351 | 0,639 | 0,887 | 0,850 | 0,868 | 0,415 | 0,973 | 0,670 | 100,0% | 100,0% |
 | CV tổng hợp – PDF (test) | 39 | 0,699 | 0,762 | 0,774 | 0,768 | 0,458 | 0,950 | 0,667 | 100,0% | 100,0% |
 | CV tổng hợp – DOCX (test) | 39 | 0,781 | 0,816 | 0,795 | 0,805 | 0,491 | 0,970 | 0,667 | 100,0% | 100,0% |
-| CV thật tiếng Việt | 14 | 0,451 | 0,595 | 0,526 | 0,558 | 0,056 | 0,491 | 0,957 | 100,0% | 64,3% |
+| CV thật tiếng Việt (nhãn N5) | 14 | 0,451 | 0,595 | 0,526 | 0,558 | 0,056 | 0,491 | 0,957 | 100,0% | 64,3% |
 
 ## 2. Trích xuất bằng LLM kèm trích dẫn (tiêu chí 2)
 
@@ -67,7 +81,7 @@ Nguồn: `reports/fairness.json`
 
 Nguồn: `reports/matching.json`
 
-**CV tổng hợp tiếng Việt (test, 351 CV × 6 JD)**
+**CV tổng hợp tiếng Việt (test, 351 CV × 6 JD; nhãn N1)**
 
 | Phương pháp | nDCG@1 | nDCG@3 | nDCG@5 | P@1 | P@3 | MRR | Spearman |
 |---|---|---|---|---|---|---|---|
@@ -78,7 +92,7 @@ Nguồn: `reports/matching.json`
 | Kết hợp BM25 + ST | 0,868 | 0,807 | 0,895 | 0,758 | 0,271 | 0,770 | 0,552 |
 | Đề xuất: xếp hạng học trên đặc trưng | 0,894 | 0,823 | 0,905 | 0,775 | 0,270 | 0,778 | 0,586 |
 
-**Mẫu gán tay CV tổng hợp**
+**Mẫu 300 cặp CV tổng hợp (nhãn N3)**
 
 | Phương pháp | Spearman toàn cục |
 |---|---|
@@ -89,7 +103,7 @@ Nguồn: `reports/matching.json`
 | Kết hợp BM25 + ST | 0,837 |
 | Đề xuất: xếp hạng học trên đặc trưng | 0,841 |
 
-**CV thật tiếng Việt (14 CV × 15 JD)**
+**CV thật tiếng Việt (14 CV × 15 JD; nhãn N3)**
 
 | Phương pháp | nDCG@1 | nDCG@3 | nDCG@5 | P@1 | P@3 | MRR | Spearman |
 |---|---|---|---|---|---|---|---|
@@ -100,7 +114,7 @@ Nguồn: `reports/matching.json`
 | Kết hợp BM25 + ST | 0,750 | 0,812 | 0,851 | 0,786 | 0,667 | 0,875 | 0,760 |
 | Đề xuất: xếp hạng học trên đặc trưng | 0,726 | 0,754 | 0,819 | 0,714 | 0,548 | 0,839 | 0,694 |
 
-**Bitfest tiếng Anh (test, 28 JD)**
+**Bitfest tiếng Anh (test, 28 JD; nhãn N2)**
 
 | Phương pháp | nDCG@1 | nDCG@3 | nDCG@5 | P@1 | P@3 | MRR | Spearman |
 |---|---|---|---|---|---|---|---|
@@ -115,7 +129,7 @@ Nguồn: `reports/matching.json`
 
 Nguồn: `reports/matching.json`
 
-**CV tổng hợp tiếng Việt (test, 351 CV × 6 JD)** (ndcg@3, 351 truy vấn)
+**CV tổng hợp tiếng Việt (test, 351 CV × 6 JD; nhãn N1)** (ndcg@3, 351 truy vấn)
 
 | So sánh | Chênh lệch TB | KTC 95% (bootstrap) | Wilcoxon p | p (Holm) |
 |---|---|---|---|---|
@@ -129,7 +143,7 @@ Nguồn: `reports/matching.json`
 | Kết hợp BM25 + ST − BM25 | 0,025 | [0,012; 0,037] | < 0,001 | < 0,001 |
 | Đề xuất: xếp hạng học trên đặc trưng − BM25 | 0,040 | [0,022; 0,057] | < 0,001 | < 0,001 |
 
-**CV thật tiếng Việt (14 CV × 15 JD)** (ndcg@3, 14 truy vấn)
+**CV thật tiếng Việt (14 CV × 15 JD; nhãn N3)** (ndcg@3, 14 truy vấn)
 
 | So sánh | Chênh lệch TB | KTC 95% (bootstrap) | Wilcoxon p | p (Holm) |
 |---|---|---|---|---|
@@ -143,7 +157,7 @@ Nguồn: `reports/matching.json`
 | Kết hợp BM25 + ST − BM25 | 0,025 | [-0,010; 0,067] | – | – |
 | Đề xuất: xếp hạng học trên đặc trưng − BM25 | -0,033 | [-0,081; 0,013] | 0,250 | 0,505 |
 
-**Bitfest tiếng Anh (test, 28 JD)** (ndcg@3, 28 truy vấn)
+**Bitfest tiếng Anh (test, 28 JD; nhãn N2)** (ndcg@3, 28 truy vấn)
 
 | So sánh | Chênh lệch TB | KTC 95% (bootstrap) | Wilcoxon p | p (Holm) |
 |---|---|---|---|---|
@@ -161,7 +175,7 @@ Nguồn: `reports/matching.json`
 
 Nguồn: `reports/tokenizer.json`
 
-1.856 JD. Tổng hợp và thật: nDCG@3; mẫu gán tay: Spearman toàn cục.
+1.856 JD. Tổng hợp và thật: nDCG@3; mẫu 300 cặp (N3): Spearman toàn cục.
 
 | Tách từ | Tổng hợp BM25 | Tổng hợp kết hợp | Thật BM25 | Thật kết hợp | Gán tay BM25 | Gán tay kết hợp | Từ vựng JD | ms/văn bản |
 |---|---|---|---|---|---|---|---|---|
@@ -175,7 +189,7 @@ Nguồn: `reports/scoring.json`
 
 Trọng số mặc định: skills 0,40, semantic 0,30, education 0,15, experience 0,15. Trọng số hiệu chỉnh trên val: skills 0,10, semantic 0,70, education 0,10, experience 0,10 (nDCG@3 val = 0,770).
 
-**CV tổng hợp tiếng Việt (test, 351 CV × 6 JD)**
+**CV tổng hợp tiếng Việt (test, 351 CV × 6 JD; nhãn N1)**
 
 | Bộ chấm | nDCG@1 | nDCG@3 | P@1 | MRR | Spearman |
 |---|---|---|---|---|---|
@@ -183,7 +197,7 @@ Trọng số mặc định: skills 0,40, semantic 0,30, education 0,15, experien
 | Hệ thống – trọng số mặc định | 0,739 | 0,722 | 0,587 | 0,666 | 0,396 |
 | Hệ thống – trọng số hiệu chỉnh | 0,858 | 0,799 | 0,744 | 0,760 | 0,532 |
 
-**Mẫu gán tay CV tổng hợp**
+**Mẫu 300 cặp CV tổng hợp (nhãn N3)**
 
 | Bộ chấm | Spearman toàn cục |
 |---|---|
@@ -191,7 +205,7 @@ Trọng số mặc định: skills 0,40, semantic 0,30, education 0,15, experien
 | Hệ thống – trọng số mặc định | 0,691 |
 | Hệ thống – trọng số hiệu chỉnh | 0,866 |
 
-**CV thật tiếng Việt (14 CV × 15 JD)**
+**CV thật tiếng Việt (14 CV × 15 JD; nhãn N3)**
 
 | Bộ chấm | nDCG@1 | nDCG@3 | P@1 | MRR | Spearman |
 |---|---|---|---|---|---|
@@ -230,14 +244,14 @@ kNN hiệu chỉnh so với kNN gốc (Top-1):
 
 Nguồn: `reports/chatbot.json`
 
-Câu hỏi mẫu: nguồn `ai_written` (do AI viết). Chế độ cơ bản (không gọi LLM).
+Bộ câu hỏi N7. Chế độ cơ bản (không gọi LLM).
 
 | Tập | Số câu | Độ chính xác ý định | KTC 95% | Macro-F1 | Nhận đúng việc được nhắc |
 |---|---|---|---|---|---|
 | dev | 96 | 100,0% | [100,0%; 100,0%] | 1,000 | 100,0% (10) |
 | test | 104 | 77,9% | [69,2%; 85,6%] | 0,791 | 100,0% (12) |
 
-Độ trung thực: 8.000 câu trả lời trên 40 CV, 38.001 khẳng định, 0 khẳng định không có trong dữ liệu (tỷ lệ có căn cứ 100,0%), 22,8 s.
+Độ trung thực: 8.000 câu trả lời trên 40 CV, 38.139 khẳng định, 0 khẳng định không có trong dữ liệu (tỷ lệ có căn cứ 100,0%), 29,7 s.
 
 ## 11. Kiểm tra câu chữ phân biệt trong tin tuyển dụng (mở rộng)
 
@@ -254,7 +268,7 @@ Nguồn: `reports/jd_check.json`
 | Ngoại hình | trung bình | 2.012 | 5,68% |
 | Hộ khẩu, quê quán | trung bình | 68 | 0,19% |
 
-Độ chính xác cảnh báo (150 mẫu; nguồn nhãn: AI (Claude) chấm đúng/sai từng cảnh báo theo tiêu chí của label_jd_check.py, căn cứ BLLĐ 2019 Điều 3 khoản 8 — báo cáo ghi rõ là nhãn AI): 143/150 = 95,3%, KTC 95% Wilson [90,7%; 97,7%].
+Độ chính xác cảnh báo (150 mẫu, nhãn N6): 143/150 = 95,3%, KTC 95% Wilson [90,7%; 97,7%].
 
 | Loại | Số mẫu | Đúng | Độ chính xác |
 |---|---|---|---|
@@ -337,14 +351,14 @@ Chạy lúc 2026-12-27T23:16:26: 50/50 đạt, 0 trượt, 0 bỏ qua (chi tiế
 | Tự động hóa | 1 | 1 |
 | Giao diện (e2e) | 5 | 5 |
 
-## 15. Đối chiếu nhãn người – nhãn AI (kiểm tra nhãn)
+## 15. Đối chiếu nhãn người (N4) với nhãn tự động (N3) (kiểm tra nhãn)
 
 Nguồn: `reports/human_review.json`
 
-Người chấm 100/100 cặp CV–JD. Nhãn người dồn về mức 2–3 nên không dùng làm thước đo xếp hạng; nêu như hạn chế.
+Người chấm 100/100 cặp CV–JD (N4), so với nhãn N3 của cùng cặp. Nhãn người dồn về mức 2–3 nên không dùng làm thước đo xếp hạng; nêu như hạn chế.
 
 | Tập | n | Khớp đúng | Lệch ≤ 1 | Kappa bậc hai | Spearman |
 |---|---|---|---|---|---|
 | Tất cả | 100 | 17,0% | 45,0% | -0,032 | -0,162 |
 | CV thật | 60 | 11,7% | 40,0% | -0,018 | -0,145 |
-| CV tổng hợp gán tay | 40 | 25,0% | 52,5% | -0,041 | -0,134 |
+| Mẫu CV tổng hợp | 40 | 25,0% | 52,5% | -0,041 | -0,134 |

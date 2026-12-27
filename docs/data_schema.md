@@ -94,7 +94,7 @@ Hằng số Python dùng chung: `scripts/data/vj_normalize.py::EDU_LEVELS` (list
 | `cv_id`, `jd_id` | |
 | `label` | int 0–3 (graded relevance) — hoặc rỗng nếu chỉ có `score` |
 | `score` | float — rỗng nếu không có |
-| `label_source` | `synthetic_design` (theo cách sinh), `bitfest_score` (điểm gốc của bộ dữ liệu), `llm_annotation` (Claude gán theo thang dưới, cần người soát), `manual` (người gán) |
+| `label_source` | `synthetic_design` (theo cách sinh), `bitfest_score` (điểm gốc của bộ dữ liệu), `llm_annotation` (gán bằng mô hình ngôn ngữ lớn theo thang dưới; xem `data.md` mục 6), `manual` (người gán) |
 | `split` | split của cặp; cặp test chỉ chứa CV và JD thuộc test |
 
 Thang `label`: 3 = rất phù hợp, 2 = phù hợp một phần, 1 = cùng ngành nhưng lệch vị trí/yêu cầu, 0 = không liên quan.

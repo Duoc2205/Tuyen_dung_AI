@@ -1,11 +1,11 @@
-"""So sánh nhãn NGƯỜI chấm với nhãn AI và chấm lại các phương pháp trên nhãn người -> reports/human_review.json.
+"""So sánh nhãn NGƯỜI chấm (N4) với nhãn tự động (N3) và chấm lại các phương pháp trên nhãn người -> reports/human_review.json.
 
   python -X utf8 scripts/eval/eval_human_review.py
 
 Đọc data/review/review_sheet.csv (cột human_label đã điền) + review_key.csv (make_review_sheet.py).
 Chỉ số đồng thuận: khớp đúng, lệch ≤ 1 bậc, Cohen's kappa có trọng số bậc hai, Spearman.
 Chấm lại trên các cặp đã có nhãn người: Spearman toàn cục giữa nhãn người và điểm của
-lọc từ khóa / bộ chấm điểm của hệ thống (tdai.scoring, trọng số đang dùng) / nhãn AI.
+lọc từ khóa / bộ chấm điểm của hệ thống (tdai.scoring, trọng số đang dùng) / nhãn N3.
 """
 import json
 from types import SimpleNamespace

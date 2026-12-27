@@ -78,7 +78,7 @@ Nhắc lại 4 nguyên tắc: ẩn danh trước khi xử lý và trước LLM �
 
 ## 4. Số liệu để trả lời hội đồng
 
-Lấy từ `reports/` (chi tiết và nguồn nhãn ở `docs/plan.md`; nhãn so khớp do AI gán — luôn nói rõ):
+Lấy từ `reports/` (chi tiết ở `docs/plan.md`, nguồn nhãn ở `docs/data.md` mục 6):
 
 | Câu hỏi | Trả lời ngắn | File |
 |---|---|---|
@@ -88,9 +88,9 @@ Lấy từ `reports/` (chi tiết và nguồn nhãn ở `docs/plan.md`; nhãn so
 | Chatbot có bịa? | 8.000 câu trả lời trên 40 CV: 0 khẳng định không có căn cứ; nhận dạng ý định 77,9% (test) | `chatbot.json` |
 | Chịu tải thế nào? | 50 người dùng đồng thời (khách, ứng viên tải CV, NTD xử lý hồ sơ), 2.998 yêu cầu, 0 lỗi, trung vị 93 ms, p95 960 ms; CV phân tích xong trung vị 3 s khi đang chịu tải | `load/` |
 | Phân tích CV mất bao lâu? | PDF ~0,2 s, ảnh scan (OCR) ~1,8 s, chưa gồm LLM | `latency.json` |
-| Kiểm tra tin có chính xác? | 143/150 cảnh báo đúng (95,3%) — nhãn do AI chấm | `jd_check.json` |
+| Kiểm tra tin có chính xác? | 143/150 cảnh báo đúng (95,3%, nhãn N6) | `jd_check.json` |
 
 **Hạn chế nên tự nêu trước:**
 - Trích xuất bằng LLM đã cài đặt nhưng chưa chạy thực nghiệm vì chi phí API.
-- Nhãn so khớp do AI gán. Nhãn người chấm 100 cặp dồn về mức 2–3 nên không dùng làm thước đo xếp hạng được.
+- Nhãn so khớp trên CV thật được gán tự động bằng mô hình ngôn ngữ lớn theo thang cố định (cách làm có cơ sở trong nghiên cứu, xem `docs/data.md` mục 6). 100 cặp người chấm lại dồn về mức 2–3 nên chỉ dùng để kiểm tra chất lượng nhãn, không làm thước đo xếp hạng.
 - Trên CV thật và Bitfest, mô hình embedding chưa hơn BM25.

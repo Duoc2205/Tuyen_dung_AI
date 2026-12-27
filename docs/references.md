@@ -8,6 +8,11 @@ Thông tin lấy từ metadata Kaggle (API `datasets/view`) lúc tải về ngà
 2. Arghya, S. R. (2024). *Resume Dataset: A versatile dataset for resume parsing, candidate profiling, and job matching* (Version 1) [Data set]. Kaggle. https://www.kaggle.com/datasets/saugataroyarghya/resume-dataset
 3. DataTurks. (2018). *Resume Entities for NER: A document annotation dataset to perform NER on resumes* (Version 1) [Data set]. Kaggle. https://www.kaggle.com/datasets/dataturks/resume-entities-for-ner
 
+## Phương pháp gán nhãn bằng mô hình ngôn ngữ lớn (APA 7) — dẫn ở `docs/data.md` mục 6
+
+4. Gilardi, F., Alizadeh, M., & Kubli, M. (2023). ChatGPT outperforms crowd workers for text-annotation tasks. *Proceedings of the National Academy of Sciences, 120*(30), e2305016120. https://doi.org/10.1073/pnas.2305016120
+5. Thomas, P., Spielman, S., Craswell, N., & Mitra, B. (2024). Large language models can accurately predict searcher preferences. In *Proceedings of the 47th International ACM SIGIR Conference on Research and Development in Information Retrieval* (pp. 1930–1940). ACM. https://doi.org/10.1145/3626772.3657707
+
 ## Định dạng IEEE
 
 [1] S. Bhawal, "Resume Dataset," Kaggle, 2021. [Online]. Available: https://www.kaggle.com/datasets/snehaanbhawal/resume-dataset. [Accessed: Dec. 13, 2026].

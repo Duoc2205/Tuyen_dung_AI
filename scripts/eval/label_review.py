@@ -3,7 +3,7 @@
   .venv/Scripts/python.exe -X utf8 scripts/eval/label_review.py        -> mở http://127.0.0.1:8765
 
 - Chỉ chạy trên máy (127.0.0.1), không gửi dữ liệu đi đâu; chỉ đọc/ghi data/review/review_sheet.csv
-  (cột human_label, ghi_chu). KHÔNG đọc review_key.csv (nhãn AI) để người chấm không bị ảnh hưởng.
+  (cột human_label, ghi_chu). KHÔNG đọc review_key.csv (nhãn N3) để người chấm không bị ảnh hưởng.
 - Mỗi lần chấm là ghi ngay vào file (ghi ra file tạm rồi thay thế) -> tắt giữa chừng không mất kết quả.
 - Đóng file trong Excel trước khi chấm (Excel khóa file, không ghi được).
 Chấm xong (hoặc chấm dở): .venv/Scripts/python.exe -X utf8 scripts/eval/eval_human_review.py

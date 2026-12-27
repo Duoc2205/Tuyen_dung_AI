@@ -3,8 +3,8 @@
 Số liệu mô tả cho báo cáo (vì sao cần chức năng "kiểm tra tin trước khi đăng"): tỷ lệ tin bị cảnh báo theo từng loại
 và theo nhóm ngành, kèm vài trích dẫn mẫu mỗi loại để người kiểm tra độ chính xác của quy tắc.
 Lưu ý: quy tắc được dò trên chính dữ liệu này (mô tả, không phải đánh giá tổng quát hóa); độ chính xác của cảnh báo
-xem trên mẫu data/review/jd_check_sample.csv (không commit), cột ok (1 đúng / 0 nhầm) + ly_do; nhãn hiện có do AI
-(Claude) chấm — báo cáo ghi rõ nguồn nhãn (LABEL_SOURCE).
+xem trên mẫu data/review/jd_check_sample.csv (không commit), cột ok (1 đúng / 0 nhầm) + ly_do; nhãn hiện có là
+bộ N6 (docs/data.md mục 6), nguồn ghi ở LABEL_SOURCE.
 
   python -X utf8 scripts/eval/eval_jd_check.py            # quét toàn bộ tin + lấy mẫu (không ghi đè mẫu đã chấm)
   python -X utf8 scripts/eval/eval_jd_check.py --review   # sau khi chấm bằng label_jd_check.py: độ chính xác theo loại
@@ -34,8 +34,8 @@ def wilson(k: int, n: int, z: float = 1.96) -> list[float]:
     return [round(c - h, 4), round(c + h, 4)]
 
 
-LABEL_SOURCE = ("AI (Claude) chấm đúng/sai từng cảnh báo theo tiêu chí của label_jd_check.py, căn cứ BLLĐ 2019 "
-                "Điều 3 khoản 8 — báo cáo ghi rõ là nhãn AI")
+LABEL_SOURCE = ("llm_annotation (N6): mô hình ngôn ngữ lớn đánh giá đúng/sai từng cảnh báo theo tiêu chí của "
+                "label_jd_check.py, căn cứ BLLĐ 2019 Điều 3 khoản 8")
 
 
 def add_review(rep: dict) -> bool:

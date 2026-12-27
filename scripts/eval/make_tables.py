@@ -61,15 +61,31 @@ MODELS = {"keyword": "Lọc từ khóa (cơ sở)", "tfidf": "TF-IDF", "bm25": "
 PII = {"name": "Họ tên", "phone": "Số điện thoại", "email": "Email", "dob": "Ngày sinh", "link": "Đường dẫn (URL)",
        "house": "Số nhà, đường", "mssv": "Mã số sinh viên", "cccd": "CCCD/CMND"}
 SEV = {"high": "cao", "medium": "trung bình"}
-DATASETS = {"synthetic_vi/test": "CV tổng hợp tiếng Việt (test, 351 CV × 6 JD)",
-            "synthetic_vi/manual": "Mẫu gán tay CV tổng hợp",
-            "real_vi": "CV thật tiếng Việt (14 CV × 15 JD)",
-            "bitfest/test": "Bitfest tiếng Anh (test, 28 JD)"}
+DATASETS = {"synthetic_vi/test": "CV tổng hợp tiếng Việt (test, 351 CV × 6 JD; nhãn N1)",
+            "synthetic_vi/manual": "Mẫu 300 cặp CV tổng hợp (nhãn N3)",
+            "real_vi": "CV thật tiếng Việt (14 CV × 15 JD; nhãn N3)",
+            "bitfest/test": "Bitfest tiếng Anh (test, 28 JD; nhãn N2)"}
+# Bộ nhãn N1–N7 — mô tả đầy đủ, cơ sở phương pháp và hạn chế ở docs/data.md mục 6
+LABEL_SETS = [
+    ("N1", "Mức phù hợp CV–JD theo cách sinh CV tổng hợp", "Quy tắc sinh dữ liệu"),
+    ("N2", "Điểm khớp CV–JD của Bitfest", "Điểm gốc của bộ dữ liệu"),
+    ("N3", "Mức phù hợp CV–JD thang 0–3 (210 cặp CV thật, 300 cặp CV tổng hợp)",
+     "Mô hình ngôn ngữ lớn, thang chấm cố định"),
+    ("N4", "Mức phù hợp CV–JD do người chấm (100 cặp lấy mẫu từ N3)", "Người chấm độc lập, không thấy N3"),
+    ("N5", "Thông tin cấu trúc của 14 CV thật", "Mô hình ngôn ngữ lớn (bản nháp)"),
+    ("N6", "Đúng/sai của 150 cảnh báo câu chữ phân biệt", "Mô hình ngôn ngữ lớn, tiêu chí cố định (BLLĐ 2019)"),
+    ("N7", "200 câu hỏi kiểm thử chatbot kèm ý định", "Sinh bằng mô hình ngôn ngữ lớn"),
+]
+
+
+def sec_labels() -> str:
+    return ("Các bảng dưới dẫn chiếu nguồn nhãn theo ký hiệu N1–N7; mô tả đầy đủ, cơ sở phương pháp và hạn chế ở "
+            "`docs/data.md` mục 6.\n\n" + table(["Ký hiệu", "Bộ nhãn", "Cách gán"], [list(r) for r in LABEL_SETS]))
 
 
 def sec_parser(p) -> str:
     names = {"synthetic/text_test": "CV tổng hợp – văn bản (test)", "synthetic/pdf/test": "CV tổng hợp – PDF (test)",
-             "synthetic/docx/test": "CV tổng hợp – DOCX (test)", "real_vi": "CV thật tiếng Việt"}
+             "synthetic/docx/test": "CV tổng hợp – DOCX (test)", "real_vi": "CV thật tiếng Việt (nhãn N5)"}
     rows = []
     for k, lab in names.items():
         v = p.get(k)
@@ -171,7 +187,7 @@ def sec_tokenizer(t) -> str:
     rows = [[names.get(k, k)] + [num(d.get((ds, m))) for ds in ("synthetic_vi/test", "real_vi", "synthetic_vi/manual")
                                  for m in ("bm25", "hybrid")]
             + [n0(d["meta"]["vocab_jd"]), num(d["meta"]["ms_per_text"], 2)] for k, d in by.items()]
-    return (f"{n0(t['n_jd'])} JD. Tổng hợp và thật: nDCG@3; mẫu gán tay: Spearman toàn cục.\n\n" +
+    return (f"{n0(t['n_jd'])} JD. Tổng hợp và thật: nDCG@3; mẫu 300 cặp (N3): Spearman toàn cục.\n\n" +
             table(["Tách từ", "Tổng hợp BM25", "Tổng hợp kết hợp", "Thật BM25", "Thật kết hợp", "Gán tay BM25",
                    "Gán tay kết hợp", "Từ vựng JD", "ms/văn bản"], rows))
 
@@ -227,7 +243,7 @@ def sec_chatbot(c) -> str:
             rows.append([lab, v["n"], pct(v["accuracy"]), ci(v["accuracy_ci95"], pct), num(v["macro_f1"]),
                          f"{pct(v['job_ref_accuracy'])} ({v['job_ref_n']})"])
     g = c["grounding"]
-    return (f"Câu hỏi mẫu: nguồn `{c.get('label_source')}` (do AI viết). Chế độ cơ bản (không gọi LLM).\n\n" +
+    return ("Bộ câu hỏi N7. Chế độ cơ bản (không gọi LLM).\n\n" +
             table(["Tập", "Số câu", "Độ chính xác ý định", "KTC 95%", "Macro-F1", "Nhận đúng việc được nhắc"], rows) +
             f"\n\nĐộ trung thực: {n0(g['answers'])} câu trả lời trên {g['n_cv']} CV, {n0(g['claims'])} khẳng định, "
             f"{g['unsupported']} khẳng định không có trong dữ liệu (tỷ lệ có căn cứ {pct(g['claim_support_rate'])}), "
@@ -243,7 +259,7 @@ def sec_jd_check(j) -> str:
     if r:
         rr = [[j["by_rule"].get(k, {}).get("label", k), v["n"], v["correct"], pct(v["precision"])]
               for k, v in r["by_rule"].items()]
-        t += (f"\n\nĐộ chính xác cảnh báo ({r['n']} mẫu; nguồn nhãn: {r['label_source']}): "
+        t += (f"\n\nĐộ chính xác cảnh báo ({r['n']} mẫu, nhãn N6): "
               f"{r['correct']}/{r['n']} = {pct(r['precision'])}, KTC 95% Wilson {ci(r['ci95'], pct)}.\n\n" +
               table(["Loại", "Số mẫu", "Đúng", "Độ chính xác"], rr))
     return t
@@ -286,10 +302,10 @@ def sec_functional(fu) -> str:
 
 
 def sec_human(h) -> str:
-    rows = [[{"all": "Tất cả", "real_vi": "CV thật", "synthetic_vi_manual": "CV tổng hợp gán tay"}.get(k, k), v["n"], pct(v["exact"]), pct(v["within_1"]), num(v["kappa_quadratic"]), num(v["spearman"])]
+    rows = [[{"all": "Tất cả", "real_vi": "CV thật", "synthetic_vi_manual": "Mẫu CV tổng hợp"}.get(k, k), v["n"], pct(v["exact"]), pct(v["within_1"]), num(v["kappa_quadratic"]), num(v["spearman"])]
             for k, v in h["agreement"].items()]
-    return (f"Người chấm {h['n_reviewed']}/{h['n_total']} cặp CV–JD. Nhãn người dồn về mức 2–3 nên không dùng làm thước "
-            "đo xếp hạng; nêu như hạn chế.\n\n" +
+    return (f"Người chấm {h['n_reviewed']}/{h['n_total']} cặp CV–JD (N4), so với nhãn N3 của cùng cặp. Nhãn người dồn "
+            "về mức 2–3 nên không dùng làm thước đo xếp hạng; nêu như hạn chế.\n\n" +
             table(["Tập", "n", "Khớp đúng", "Lệch ≤ 1", "Kappa bậc hai", "Spearman"], rows))
 
 
@@ -308,14 +324,15 @@ SECTIONS = [  # (tiêu đề, tên report, hàm, tiêu chí đề cương)
     ("Thời gian phân tích CV", "latency", sec_latency, "tiêu chí 5"),
     ("Kiểm thử tải", None, None, "tiêu chí 5"),
     ("Kiểm thử chức năng 3 phân hệ", "functional", sec_functional, "tiêu chí 1"),
-    ("Đối chiếu nhãn người – nhãn AI", "human_review", sec_human, "kiểm tra nhãn"),
+    ("Đối chiếu nhãn người (N4) với nhãn tự động (N3)", "human_review", sec_human, "kiểm tra nhãn"),
 ]
 
 
 def main() -> None:
     parts = ["# Bảng số liệu chương 4 (sinh tự động)", "",
              f"Sinh bởi `scripts/eval/make_tables.py` lúc {datetime.now():%Y-%m-%d %H:%M} từ `reports/*.json`. "
-             "Không sửa tay — chạy lại script sau khi cập nhật thực nghiệm. Dấu phẩy là dấu thập phân.", ""]
+             "Không sửa tay — chạy lại script sau khi cập nhật thực nghiệm. Dấu phẩy là dấu thập phân.", "",
+             "## Nguồn nhãn\n", sec_labels(), ""]
     for i, (title, name, fn, crit) in enumerate(SECTIONS, 1):
         parts.append(f"## {i}. {title} ({crit})\n")
         if title.startswith("Kiểm thử tải"):

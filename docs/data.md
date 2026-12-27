@@ -14,7 +14,7 @@ Thư mục `data/` không được commit (xem `.gitignore`); mọi thứ dựng
 | **CV tiếng Việt giả lập** (tự sinh) | 4.593 CV sinh từ VietJobs | — | Matching tiếng Việt, demo, kiểm thử parser |
 | **CV thật xin được** (sinh viên CNTT, Đại học Đại Nam) | 14 CV PDF (10 VI, 4 EN; 1 bản scan đã OCR) của 10 người; 210 cặp CV–JD có nhãn 0–3 | Riêng tư — chỉ dùng trong đồ án, đã ẩn danh | Tập đánh giá thật (`split=test`) cho parser và matching |
 
-CV thật: `scripts/data/ingest_real_cv.py` (đọc + OCR `vie+eng` + ẩn danh: tên, email, SĐT, URL, ngày sinh, MSSV, số nhà; danh sách tên cần che ở `data/private/names.txt`) → `scripts/data/build_real_cv.py` (ghép với nhãn `real_cv/annotations_draft.json`) → `cv/real_vi.jsonl`. File gốc và ánh xạ id nằm trong `data/private/`, **không bao giờ commit**. Nhãn cấu trúc là bản nháp cần người kiểm tra; `person_group` gom các CV cùng một người (4 bản của p01) hoặc trùng dự án nhóm (p02). Cặp ghép: `scripts/data/make_real_pairs.py` chọn mỗi CV 15 JD test (8 IT giống nhất theo TF-IDF, 4 IT ngẫu nhiên, 3 ngành khác) → nhãn `real_cv/pair_labels.csv` (`label_source=llm_annotation`) → `pairs/real_vi.csv`: 210 cặp, nhãn {0: 56, 1: 95, 2: 53, 3: 6}. CV từ Canva có dấu thanh rời — ingest chuẩn hóa NFC và bỏ dấu kết hợp thừa trước khi ẩn danh.
+CV thật: `scripts/data/ingest_real_cv.py` (đọc + OCR `vie+eng` + ẩn danh: tên, email, SĐT, URL, ngày sinh, MSSV, số nhà; danh sách tên cần che ở `data/private/names.txt`) → `scripts/data/build_real_cv.py` (ghép với nhãn `real_cv/annotations_draft.json`) → `cv/real_vi.jsonl`. File gốc và ánh xạ id nằm trong `data/private/`, **không bao giờ commit**. Nhãn cấu trúc là bộ N5, nhãn cặp là bộ N3 (mục 6); `person_group` gom các CV cùng một người (4 bản của p01) hoặc trùng dự án nhóm (p02). Cặp ghép: `scripts/data/make_real_pairs.py` chọn mỗi CV 15 JD test (8 IT giống nhất theo TF-IDF, 4 IT ngẫu nhiên, 3 ngành khác) → nhãn `real_cv/pair_labels.csv` (`label_source=llm_annotation`) → `pairs/real_vi.csv`: 210 cặp, nhãn {0: 56, 1: 95, 2: 53, 3: 6}. CV từ Canva có dấu thanh rời — ingest chuẩn hóa NFC và bỏ dấu kết hợp thừa trước khi ẩn danh.
 
 Trích dẫn VietJobs: Pham-Dinh H., Nguyen Huy H., El-Haj M. *VietJobs: A Vietnamese Job Advertisement Dataset*. LREC 2026.
 Bộ Kaggle tải ẩn danh qua `https://www.kaggle.com/api/v1/datasets/download/<owner>/<slug>` (`scripts/data/download_kaggle.py`).
@@ -74,7 +74,7 @@ Bộ Kaggle tải ẩn danh qua `https://www.kaggle.com/api/v1/datasets/download
   - JD neo: strong = 3, partial = 2, weak = 1.
   - 2 JD cùng ngành: 2 nếu tiêu đề giống và CV đáp ứng yêu cầu, ngược lại 1.
   - 3 JD khác ngành: 0, trong đó có 1 "hard negative" trùng từ trong tiêu đề.
-- **Đây là nhãn yếu theo cách sinh.** Đánh giá cuối cùng nên dùng `pairs/synthetic_vi_manual_sample.csv` (300 cặp, cột `manual_label` đã gán theo thang 0–3, `llm_annotation`; bản gọn: `pairs/synthetic_vi_manual_labels.csv`). Phân bố {0: 95, 1: 47, 2: 67, 3: 91}; so với nhãn sinh: khớp đúng 64%, lệch ≤1 bậc 99,3%, Spearman 0,86 — nhãn sinh hay chấm 1 cho cặp thực tế là 0 (33 cặp) và 2 cho cặp đáng 3 (29 cặp).
+- **Đây là nhãn yếu theo cách sinh.** Đánh giá cuối cùng nên dùng `pairs/synthetic_vi_manual_sample.csv` (300 cặp, cột `manual_label` theo thang 0–3, bộ N3 ở mục 6; bản gọn: `pairs/synthetic_vi_manual_labels.csv`). Phân bố {0: 95, 1: 47, 2: 67, 3: 91}; so với nhãn sinh: khớp đúng 64%, lệch ≤1 bậc 99,3%, Spearman 0,86 — nhãn sinh hay chấm 1 cho cặp thực tế là 0 (33 cặp) và 2 cho cặp đáng 3 (29 cặp).
 - 600 CV (gồm 100 demo) được xuất ra DOCX + PDF với 3 mẫu (classic / sidebar / modern) kèm gold JSON. Đọc ngược bằng `readers.py` phủ 97,5% token; phần thiếu chỉ là tên tiêu đề mục, dấu tiếng Việt giữ nguyên.
 
 ## 4. Dùng cho bài toán nào
@@ -83,7 +83,7 @@ Bộ Kaggle tải ẩn danh qua `https://www.kaggle.com/api/v1/datasets/download
 |---|---|---|
 | Trích xuất thông tin CV | — | LiveCareer `parse_gold`, DataTurks NER, gold JSON của CV giả lập (DOCX/PDF tiếng Việt) |
 | Phân loại ngành CV | LiveCareer (24 hoặc 16 ngành) | LiveCareer test |
-| Matching / xếp hạng CV–JD | CV giả lập + VietJobs, Bitfest | Bitfest test (Spearman/NDCG theo JD), tập gán tay tiếng Việt |
+| Matching / xếp hạng CV–JD | CV giả lập + VietJobs, Bitfest | Bitfest test (Spearman/NDCG theo JD), CV thật và mẫu 300 cặp (N3) |
 | Demo | — | 100 CV `demo` (DOCX/PDF) |
 
 ## 5. Cấu trúc thư mục và dựng lại
@@ -115,3 +115,21 @@ Mọi script dùng seed 42; chạy lại cho cùng kết quả. Riêng `render_c
 - Bitfest: không CV nào nằm ở hai split.
 - PII: không còn email hay SĐT nào trong văn bản CV thật, Bitfest và LiveCareer đã xử lý.
 - Lớp hiếm: VietJobs test có ngành chỉ 14–25 JD (nông nghiệp, nhóm khác, ngôn ngữ), nên macro-F1 sẽ dao động. Nhãn 3 ở real_vi chỉ có 6 cặp, nên báo cáo nDCG/Spearman thay vì độ chính xác từng nhãn.
+
+## 6. Nguồn nhãn
+
+Các thực nghiệm ở chương 4 dùng bảy bộ nhãn, ký hiệu N1–N7. Nguồn của từng bộ được lưu ở cột `label_source` của dữ liệu cặp và trường `label_source` trong `reports/*.json`; các bảng ở `reports/tables.md` dẫn chiếu theo ký hiệu này.
+
+| Ký hiệu | Bộ nhãn | Quy mô | Cách gán | Dùng cho |
+|---|---|---|---|---|
+| N1 | Mức phù hợp CV–JD theo cách sinh (`synthetic_design`) | 27.558 cặp | Suy ra từ quy tắc sinh CV tổng hợp (mục 3) | Huấn luyện, hiệu chỉnh và đánh giá so khớp trên CV tổng hợp |
+| N2 | Điểm khớp Bitfest (`bitfest_score`) | 9.544 cặp | Điểm gốc của bộ dữ liệu | So khớp tiếng Anh |
+| N3 | Mức phù hợp CV–JD thang 0–3 (`llm_annotation`) | 210 cặp CV thật, 300 cặp CV tổng hợp | Gán tự động bằng mô hình ngôn ngữ lớn (Claude) theo thang chấm cố định ở `data_schema.md` | Đánh giá so khớp trên CV thật và trên mẫu 300 cặp |
+| N4 | Mức phù hợp do người chấm (`manual`) | 100 cặp lấy mẫu phân tầng từ N3 | Một người chấm độc lập, không thấy nhãn N3 (`scripts/eval/label_review.py`) | Kiểm tra chất lượng N3 |
+| N5 | Thông tin cấu trúc của CV thật | 14 CV | Bản nháp gán bằng mô hình ngôn ngữ lớn | Đánh giá trích xuất trên CV thật |
+| N6 | Đúng/sai của cảnh báo câu chữ phân biệt đối xử | 150 cảnh báo (30 mỗi loại) | Mô hình ngôn ngữ lớn đánh giá theo tiêu chí cố định, căn cứ BLLĐ 2019 Điều 3 khoản 8 | Độ chính xác của bước kiểm tra tin |
+| N7 | Câu hỏi kiểm thử chatbot kèm ý định | 200 câu, 8 ý định (dev 96 / test 104) | Câu hỏi và nhãn ý định sinh bằng mô hình ngôn ngữ lớn | Nhận dạng ý định của chatbot chế độ cơ bản |
+
+**Cơ sở phương pháp.** Dùng mô hình ngôn ngữ lớn để gán nhãn là cách làm phổ biến khi không đủ người chấm: Gilardi và cộng sự (2023) cho thấy chất lượng gán nhãn văn bản của LLM ngang hoặc hơn người gán nhãn qua dịch vụ cộng đồng; Thomas và cộng sự (2024) dùng LLM gán mức liên quan cho đánh giá truy hồi thông tin và đạt độ đồng thuận gần với người chấm. Đồ án giữ hai điều kiện: thang chấm và tiêu chí được cố định trước khi gán; mô hình chỉ gán nhãn dữ liệu đánh giá, không tham gia chấm điểm trong hệ thống. Tài liệu: mục 4–5 ở `references.md`.
+
+**Kiểm tra và hạn chế.** Đối chiếu N3 với N4 (`reports/human_review.json`, mục "Đối chiếu nhãn người với nhãn tự động" ở `reports/tables.md`) cho độ đồng thuận thấp, chủ yếu vì nhãn người dồn về mức 2–3 (người chấm theo tiêu chí chung "có thể phù hợp"); do đó N4 không dùng làm thước đo xếp hạng và kết quả này được nêu như một hạn chế. N5, N6, N7 chưa được người kiểm tra toàn bộ; N6 xem và sửa được trên `scripts/eval/label_jd_check.py`, sau đó chạy lại `eval_jd_check.py --review`. Các kết quả trên N3, N5, N6, N7 là ước lượng dựa trên nhãn tự động và có thể mang thiên lệch của mô hình gán nhãn.

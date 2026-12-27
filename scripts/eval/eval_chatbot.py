@@ -2,7 +2,7 @@
 
   python -X utf8 scripts/eval/eval_chatbot.py [--n-cv 40] [--no-grounding] [--out reports/chatbot.json]
 
-1. Nhận dạng ý định: 200 câu hỏi có nhãn (scripts/eval/chatbot_questions.jsonl — do AI viết, đa dạng
+1. Nhận dạng ý định: 200 câu hỏi có nhãn (scripts/eval/chatbot_questions.jsonl — bộ N7, docs/data.md mục 6; đa dạng
    cách hỏi: có/không dấu, viết tắt, lỗi gõ, tiếng Anh, câu ngoài phạm vi), 8 ý định × 25 câu.
    Chia dev/test 50/50 phân tầng theo ý định (seed 42). Chỉ xem lỗi trên dev để sửa luật; test để báo cáo.
    Đo accuracy, macro-F1, P/R/F1 từng ý định; độ chính xác chọn đúng việc được nhắc ("việc thứ 2"...).
@@ -130,7 +130,7 @@ def main():
     ap.add_argument("--out", default="reports/chatbot.json")
     a = ap.parse_args()
     qs = load_questions()
-    rep = {"questions": str(QFILE.relative_to(ROOT)), "label_source": "ai_written",
+    rep = {"questions": str(QFILE.relative_to(ROOT)), "label_source": "llm_generated",
            "split_sizes": dict(Counter(q["split"] for q in qs))}
     for sp in ("dev", "test"):
         rep[f"intent_{sp}"] = intent_report([q for q in qs if q["split"] == sp])

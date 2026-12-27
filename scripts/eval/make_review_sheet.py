@@ -1,11 +1,11 @@
-"""Tạo phiếu để NGƯỜI kiểm tra lại nhãn CV–JD do AI gán (CLAUDE.md: nhãn llm_annotation phải có người kiểm tra).
+"""Tạo phiếu để NGƯỜI kiểm tra lại nhãn CV–JD tự động (bộ N3, llm_annotation; docs/data.md mục 6).
 
   python -X utf8 scripts/eval/make_review_sheet.py [--real 60 --manual 40]
   -> data/review/review_sheet.csv   (mở bằng Excel; điền cột human_label 0–3, ghi chú nếu cần)
-  -> data/review/review_key.csv     (nhãn AI — KHÔNG mở khi đang chấm để tránh bị ảnh hưởng)
+  -> data/review/review_key.csv     (nhãn N3 — KHÔNG mở khi đang chấm để tránh bị ảnh hưởng)
 Sau khi chấm: python -X utf8 scripts/eval/eval_human_review.py
 
-Lấy mẫu phân tầng theo nhãn AI (seed 42) từ real_vi (CV thật) và synthetic_vi_manual_labels; thứ tự xáo trộn.
+Lấy mẫu phân tầng theo nhãn N3 (seed 42) từ real_vi (CV thật) và synthetic_vi_manual_labels; thứ tự xáo trộn.
 Thang nhãn: 0 = không phù hợp (khác ngành) · 1 = cùng lĩnh vực nhưng lệch vị trí/thiếu nhiều kỹ năng
             2 = phù hợp một phần (đáp ứng phần lớn yêu cầu) · 3 = rất phù hợp (đáp ứng gần đủ, nên mời phỏng vấn).
 File nằm trong data/ (không commit) vì chứa nội dung CV thật đã ẩn danh.
@@ -21,7 +21,7 @@ OUT = ROOT / "data" / "review"
 
 
 def stratified(df, n, seed):
-    """Lấy n cặp, chia đều theo nhãn AI (nhãn hiếm lấy hết)."""
+    """Lấy n cặp, chia đều theo nhãn N3 (nhãn hiếm lấy hết)."""
     rng = np.random.default_rng(seed)
     groups = {k: g.index.to_numpy() for k, g in df.groupby("label")}
     quota = {k: 0 for k in groups}
@@ -69,7 +69,7 @@ def main():
     sheet.to_csv(f, index=False, encoding="utf-8-sig")  # BOM để Excel đọc đúng tiếng Việt
     s[["review_id", "set", "pair_id", "cv_id", "jd_id", "label"]].rename(columns={"label": "ai_label"}) \
         .to_csv(OUT / "review_key.csv", index=False, encoding="utf-8-sig")
-    print(f"{len(sheet)} cặp -> {f}\n(nhãn AI ở {OUT / 'review_key.csv'} — đừng mở khi đang chấm)")
+    print(f"{len(sheet)} cặp -> {f}\n(nhãn N3 ở {OUT / 'review_key.csv'} — đừng mở khi đang chấm)")
     print(s.groupby(["set", "label"]).size().unstack(fill_value=0))
 
 

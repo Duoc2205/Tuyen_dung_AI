@@ -89,13 +89,13 @@ Bảng số liệu chương 4: `scripts/eval/make_tables.py` -> `reports/tables.
 | bitfest/test (EN, 28 JD) | rule | 0.621 | 0.866 | 0.119 |
 | bitfest/test | gbdt | 0.719 | 0.878 | 0.227 |
 
-Spearman toàn cục trên 300 cặp gán tay (synthetic_vi/manual): rule 0.687.
+Spearman toàn cục trên mẫu 300 cặp (synthetic_vi/manual, nhãn N3): rule 0.687.
 Phân loại ngành (TF-IDF + LinearSVC): synthetic_vi macro-F1 0.990 (dễ vì sinh từ JD cùng ngành), LiveCareer macro-F1 0.657.
 
 
 ## So khớp CV–JD (`reports/matching.json`, `scripts/eval/eval_matching.py`)
 
-nDCG@3 / P@3 / Spearman (nhãn do LLM gán, xem `docs/data.md`):
+nDCG@3 / P@3 / Spearman (nguồn nhãn N1–N3: `docs/data.md` mục 6):
 
 | Phương pháp | synthetic_vi/test | real_vi (CV thật) | bitfest/test (EN) |
 |---|---|---|---|
@@ -120,7 +120,7 @@ Mốc co giãn cosine lấy từ train, trọng số dò lưới trên val; test
 | Trọng số đặt tay 0.4/0.3/0.15/0.15 | 0.722 / 0.255 | 0.650 / 0.571 | 0.691 |
 | **Đã hiệu chỉnh 0.1/0.7/0.1/0.1** (đang dùng) | 0.799 / 0.271 | 0.848 / 0.714 | 0.866 |
 
-Trọng số đặt tay còn kém lọc từ khóa trên CV thật; sau hiệu chỉnh bộ chấm điểm vượt lọc từ khóa theo nDCG@3 và Spearman trên mọi tập (P@3 trên synthetic gần như bằng nhau vì mỗi CV chỉ có ít tin phù hợp), đạt yêu cầu của đề cương. Nhãn do LLM gán — xem `docs/data.md`.
+Trọng số đặt tay còn kém lọc từ khóa trên CV thật; sau hiệu chỉnh bộ chấm điểm vượt lọc từ khóa theo nDCG@3 và Spearman trên mọi tập (P@3 trên synthetic gần như bằng nhau vì mỗi CV chỉ có ít tin phù hợp), đạt yêu cầu của đề cương.
 
 ## Thời gian phân tích CV (`reports/latency.json`, `scripts/eval/eval_latency.py`)
 

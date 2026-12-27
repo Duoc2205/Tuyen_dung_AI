@@ -1,6 +1,6 @@
 {
  "questions": "scripts\\eval\\chatbot_questions.jsonl",
- "label_source": "ai_written",
+ "label_source": "llm_generated",
  "split_sizes": {
   "test": 104,
   "dev": 96
@@ -337,7 +337,7 @@
  },
  "grounding": {
   "answers": 8000,
-  "claims": 38001,
+  "claims": 38139,
   "unsupported": 0,
   "answers_with_claims": 5405,
   "answers_fully_grounded": 5405,
@@ -374,7 +374,7 @@
    },
    "category": {
     "answers": 920,
-    "claims": 5336,
+    "claims": 5474,
     "unsupported": 0
    },
    "profile": {
@@ -387,6 +387,6 @@
   "claim_support_rate": 1.0,
   "fully_grounded_rate": 1.0,
   "n_cv": 40,
-  "seconds": 22.8
+  "seconds": 29.7
  }
 }

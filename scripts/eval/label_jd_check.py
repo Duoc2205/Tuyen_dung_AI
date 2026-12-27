@@ -3,7 +3,7 @@
   .venv/Scripts/python.exe -X utf8 scripts/eval/label_jd_check.py      -> mở http://127.0.0.1:8766
 
 - Chỉ chạy trên máy (127.0.0.1); chỉ đọc/ghi cột ok của data/review/jd_check_sample.csv (1 = cảnh báo đúng,
-  0 = cảnh báo nhầm). Nhãn hiện có do AI (Claude) chấm, cột ly_do ghi lý do — trang này để xem/sửa lại. Ghi ngay sau mỗi lần bấm -> tắt giữa chừng không mất. Đóng file trong Excel trước khi chấm.
+  0 = cảnh báo nhầm). Nhãn hiện có là bộ N6 (docs/data.md mục 6), cột ly_do ghi lý do — trang này để xem/sửa lại. Ghi ngay sau mỗi lần bấm -> tắt giữa chừng không mất. Đóng file trong Excel trước khi chấm.
 - Chấm xong: .venv/Scripts/python.exe -X utf8 scripts/eval/eval_jd_check.py --review   (độ chính xác theo loại)
 """
 import argparse

@@ -191,7 +191,7 @@
  "note": "Quy tắc dò trên chính VietJobs; độ chính xác cảnh báo cần người xem mẫu data/review/jd_check_sample.csv.",
  "seconds": 30.9,
  "label_review": {
-  "label_source": "AI (Claude) chấm đúng/sai từng cảnh báo theo tiêu chí của label_jd_check.py, căn cứ BLLĐ 2019 Điều 3 khoản 8 — báo cáo ghi rõ là nhãn AI",
+  "label_source": "llm_annotation (N6): mô hình ngôn ngữ lớn đánh giá đúng/sai từng cảnh báo theo tiêu chí của label_jd_check.py, căn cứ BLLĐ 2019 Điều 3 khoản 8",
   "n": 150,
   "correct": 143,
   "precision": 0.9533,

@@ -5,7 +5,7 @@
 Matching (rule = không học; gbdt = HistGradientBoosting trên đặc trưng baseline):
   synthetic_vi test  : nhóm theo CV (1 JD neo + 2 cùng ngành + 3 khác ngành)
   real_vi            : 14 CV thật × 15 JD, nhóm theo CV — gbdt học từ synthetic_vi train (chuyển giao)
-  manual sample      : 300 cặp gán tay, mỗi CV 1 cặp -> chỉ Spearman toàn cục (gbdt chỉ tính trên cặp không thuộc train)
+  manual sample      : 300 cặp nhãn N3, mỗi CV 1 cặp -> chỉ Spearman toàn cục (gbdt chỉ tính trên cặp không thuộc train)
   bitfest test       : CV tiếng Anh × 28 JD, nhóm theo JD, gbdt học từ bitfest train
 Phân loại ngành: TF-IDF + LinearSVC (synthetic_vi theo category_vj, livecareer theo category_src).
 """
