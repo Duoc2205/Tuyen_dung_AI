@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 
 import socketio
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select, update
 
@@ -15,6 +16,7 @@ from .models import CV, Category, ParseStatus, Role, User
 from .realtime import sio
 from .routers import admin, applications, auth, chat, cvs, interviews, jobs, match, notifications, talent
 from .security import hash_password
+from .validation import handler as validation_handler
 
 CATEGORIES = [  # 16 nhóm ngành VietJobs
     "công_nghệ_thông_tin_kỹ_thuật_số", "kinh_doanh_bán_hàng_chăm_sóc_khách_hàng", "marketing_truyền_thông_quảng_cáo_nội_dung",
@@ -75,6 +77,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Hệ thống tuyển dụng thông minh", version="0.1.0", lifespan=lifespan)
+app.add_exception_handler(RequestValidationError, validation_handler)  # lỗi dữ liệu 422 bằng tiếng Việt
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=True,
                    allow_methods=["*"], allow_headers=["*"])
 for r in (auth, jobs, cvs, applications, interviews, talent, admin, match, chat, notifications):

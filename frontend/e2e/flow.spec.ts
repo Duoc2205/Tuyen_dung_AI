@@ -57,6 +57,7 @@ test("luồng tuyển dụng đầy đủ", async ({ page }) => {
     await register(page, "recruiter", recruiter)
     await expect(page).toHaveURL(/\/recruiter$/)
     await page.getByRole("link", { name: "Tin tuyển dụng" }).click()
+    await expect(page).toHaveTitle("Tin tuyển dụng · Tuyển dụng AI")   // tiêu đề tab theo trang
     await postJob(page, JOB_TITLE)
     await postJob(page, JOB2_TITLE)
     await logout(page)

@@ -42,9 +42,12 @@ def test_tc02_protected_api_requires_token(w):
 
 
 def test_tc03_register_validation(w):
-    """TC03: đăng ký thiếu/sai dữ liệu (email sai định dạng) -> 422."""
+    """TC03: đăng ký thiếu/sai dữ liệu (email sai định dạng, mật khẩu ngắn) -> 422 kèm thông báo tiếng Việt."""
     r = w["c"].post("/api/auth/register", json={"email": "khong-phai-email", "password": "Passw0rd!", "full_name": "x"})
     assert r.status_code == 422
+    assert r.json()["detail"][0]["msg"] == "Email: không đúng định dạng email"     # thông báo tiếng Việt
+    r = w["c"].post("/api/auth/register", json={"email": "a@example.com", "password": "ngan", "full_name": "x"})
+    assert r.status_code == 422 and r.json()["detail"][0]["msg"] == "Mật khẩu: cần ít nhất 8 ký tự"
 
 
 # ---------- Ứng viên ----------

@@ -234,11 +234,16 @@ cho toàn hệ thống trong `GET /api/admin/stats` (khóa `pipeline`). Báo cá
 | Chung | Trang chủ (tìm nhanh, nhóm ngành, bức tranh thị trường, câu hỏi thường gặp), đăng nhập, đăng ký (chọn vai trò), tìm việc có bộ lọc, chi tiết tin + việc tương tự, thị trường việc làm, chính sách dữ liệu, hồ sơ cá nhân | `pages/home.tsx`, `pages/Auth.tsx`, `pages/candidate.tsx`, `pages/market.tsx`, `pages/privacy.tsx`, `pages/profile.tsx` |
 | Ứng viên | Tổng quan (việc cần làm: thư mời cần trả lời, lời mời ứng tuyển của NTD, lịch phỏng vấn chưa xác nhận, CV đọc lỗi); CV của tôi (tải lên, trạng thái phân tích thời gian thực, kỹ năng + trích dẫn, nhóm ngành, gợi ý việc làm, ứng tuyển); Việc đã lưu; Việc đã ứng tuyển (tiến trình, lịch phỏng vấn: xác nhận / xin đổi lịch / .ics, thư mời nhận việc, thư từ chối, lịch sử hồ sơ); Thử thêm kỹ năng; Trợ lý AI (trang riêng + nút nổi) | `pages/candidate.tsx`, `pages/skills.tsx`, `pages/chat.tsx`, `components/ChatWidget.tsx` |
 | Nhà tuyển dụng | Tổng quan (việc cần làm, xu hướng hồ sơ, phễu, lịch phỏng vấn); Báo cáo tuyển dụng (phễu, thời gian, phỏng vấn, thư mời, lý do từ chối, điểm thuật toán so với lựa chọn); Tin tuyển dụng (đăng/sửa/đóng, kiểm tra tin); Ứng viên của tin (danh sách, Kanban hoặc **Ứng viên tiềm năng** để mời ứng tuyển, nút bước tiếp theo, xem xét / từ chối kèm thư hàng loạt, so sánh 2–3 người, xuất CSV); Hồ sơ chi tiết (thanh các bước, CV ẩn danh, giải thích điểm, các vòng phỏng vấn + phiếu đánh giá, thư mời nhận việc, lịch sử hồ sơ, ghi chú); Lịch phỏng vấn | `pages/recruiter.tsx`, `components/pipeline.tsx`, `components/JobCheck.tsx`, `components/talent.tsx` |
-| Quản trị | Thống kê (Recharts), người dùng, tin tuyển dụng, nhóm ngành | `pages/admin.tsx` |
+| Quản trị | Thống kê (Recharts), người dùng (khóa/mở, mật khẩu tạm, xóa theo yêu cầu), tin tuyển dụng, nhóm ngành | `pages/admin.tsx` |
 
 Bộ nhận diện (`frontend/src/index.css`): thanh bên và biểu ngữ màu "mực" (chàm thẫm, quầng sáng, lưới mờ), màu chủ đạo chàm,
 điểm nhấn màu nghệ; chữ tiêu đề Be Vietnam Pro (thiết kế cho tiếng Việt), chữ nội dung Geist; mỗi nhóm ngành một màu riêng
 (`categoryTone`) để dễ phân biệt khi lướt danh sách; tôn trọng `prefers-reduced-motion`.
+
+Khi có sự cố: mỗi trang nằm trong `ErrorBoundary` (`components/ErrorBoundary.tsx`) — lỗi lúc hiển thị chỉ thay vùng nội dung
+bằng thông báo + nút tải lại, thanh điều hướng vẫn dùng được; lỗi tải gói mã sau khi cập nhật phiên bản (trang đang mở trỏ tới
+gói cũ) thì tự tải lại trang một lần. Lỗi dữ liệu 422 của API được backend dịch sang tiếng Việt (`app/validation.py`,
+ví dụ "Mật khẩu: cần ít nhất 8 ký tự") trước khi giao diện hiện cho người dùng. Tiêu đề tab trình duyệt theo từng trang (`useTitle`).
 
 Kiểm thử giao diện: `frontend/e2e/flow.spec.ts` (Playwright) đi hết luồng nhà tuyển dụng đăng tin → ứng viên tải CV → gợi ý → ứng tuyển
 → nhà tuyển dụng xem xếp hạng, và kiểm tra phân quyền.

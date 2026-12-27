@@ -4,7 +4,7 @@ import {
   BriefcaseBusiness, Building2, Clock, Factory, GraduationCap, HeartPulse, Inbox, Landmark, Languages, Leaf, LoaderCircle, MapPin,
   Megaphone, Monitor, Palette, Scale, Shapes, ShoppingBag, Truck, UtensilsCrossed, Wallet, Zap,
 } from "lucide-react"
-import { useState, type ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
 
 import { Badge } from "@/components/ui/badge"
@@ -15,8 +15,19 @@ import type { Job } from "@/lib/api"
 import { cn } from "@/lib/utils"
 import { EDU_LABEL, STATUS_LABEL, STATUS_STYLE, categoryName, months, salary, timeAgo, titleCase } from "@/lib/labels"
 
+// tiêu đề tab trình duyệt theo trang (lịch sử duyệt, nhiều tab mở cùng lúc dễ phân biệt)
+export function useTitle(title?: string | null) {
+  useEffect(() => {
+    if (!title) return
+    const prev = document.title
+    document.title = `${title} · Tuyển dụng AI`
+    return () => { document.title = prev }
+  }, [title])
+}
+
 export function PageHeader({ title, description, actions, icon: Icon }:
   { title: string; description?: ReactNode; actions?: ReactNode; icon?: LucideIcon }) {
+  useTitle(title)
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div className="flex min-w-0 items-start gap-3.5">

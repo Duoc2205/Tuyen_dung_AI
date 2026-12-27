@@ -11,6 +11,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import { ChatWidget } from "@/components/ChatWidget"
 import { Loading } from "@/components/common"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { ErrorBoundary } from "@/components/ErrorBoundary"
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
@@ -82,7 +83,7 @@ function PublicShell() {
           </div>
         </div>
       </header>
-      <main key={pathname} className="animate-in fade-in duration-300"><Suspense fallback={<Loading />}><Outlet /></Suspense></main>
+      <main key={pathname} className="animate-in fade-in duration-300"><ErrorBoundary><Suspense fallback={<Loading />}><Outlet /></Suspense></ErrorBoundary></main>
       <footer className="bg-hero">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr]">
           <div className="grid content-start gap-3">
@@ -174,7 +175,7 @@ function AppShell() {
           </div>
         </header>
         <main key={pathname} className={cn("mx-auto grid max-w-6xl gap-6 px-4 py-6 animate-in fade-in slide-in-from-bottom-1 duration-300 md:px-8", user!.role === "candidate" && "pb-24")}>
-          <Suspense fallback={<Loading />}><Outlet /></Suspense>
+          <ErrorBoundary><Suspense fallback={<Loading />}><Outlet /></Suspense></ErrorBoundary>
         </main>
       </div>
       {user!.role === "candidate" && <ChatWidget />}

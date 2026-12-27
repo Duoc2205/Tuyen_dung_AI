@@ -1,6 +1,6 @@
 # Kết quả kịch bản kiểm thử chức năng
 
-Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-28T05:31:46. Tổng 51 kịch bản: 51 đạt, 0 không đạt, 0 bỏ qua.
+Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-28T05:56:13. Tổng 51 kịch bản: 51 đạt, 0 không đạt, 0 bỏ qua.
 
 | Mã | Phân hệ | Kịch bản | Công cụ | Kết quả |
 |---|---|---|---|---|
@@ -8,7 +8,7 @@ Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-28T05:31:46. Tổng 51
 | LC02 | Luồng chính | Có khóa -> trích xuất LLM kèm trích dẫn; LLM lỗi -> quay về quy tắc. | pytest | Đạt |
 | TC01 | Xác thực | Đăng nhập sai mật khẩu -> 401. | pytest | Đạt |
 | TC02 | Xác thực | Gọi API cần đăng nhập khi chưa có/sai token -> 401. | pytest | Đạt |
-| TC03 | Xác thực | Đăng ký thiếu/sai dữ liệu (email sai định dạng) -> 422. | pytest | Đạt |
+| TC03 | Xác thực | Đăng ký thiếu/sai dữ liệu (email sai định dạng, mật khẩu ngắn) -> 422 kèm thông báo tiếng Việt. | pytest | Đạt |
 | TC04 | Ứng viên | Tải CV sai định dạng -> 415; file rỗng -> 422; vượt 10 MB -> 413. | pytest | Đạt |
 | TC05 | Ứng viên | Ứng viên khác không xem/phân tích lại/hỏi chatbot trên CV không phải của mình -> 404; NTD -> 403. | pytest | Đạt |
 | TC06 | Ứng viên | CV đã phân tích có kỹ năng, nhóm ngành gợi ý, không lộ thông tin liên hệ. | pytest | Đạt |

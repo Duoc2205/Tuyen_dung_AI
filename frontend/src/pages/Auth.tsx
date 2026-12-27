@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
 
+import { useTitle } from "@/components/common"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -23,6 +24,7 @@ const POINTS = [
 // Khung trang xác thực: bên trái giới thiệu (nền màu), bên phải biểu mẫu
 function AuthFrame({ title, description, children }: { title: string; description: string; children: ReactNode }) {
   const ov = useQuery({ queryKey: ["overview"], queryFn: api.overview })
+  useTitle(title)
   return (
     <div className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-5xl items-center px-4 py-8 md:py-12">
       <div className="grid overflow-hidden rounded-2xl border bg-background shadow-xl md:grid-cols-[1fr_1.05fr]">

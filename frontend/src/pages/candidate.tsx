@@ -10,7 +10,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
 
 import {
-  CompanyLogo, ConfirmButton, EmptyState, JobCard, Loading, PageHeader, ScoreRing, StatCard, StatusBadge, categoryIcon,
+  CompanyLogo, ConfirmButton, EmptyState, JobCard, Loading, PageHeader, ScoreRing, StatCard, StatusBadge, categoryIcon, useTitle,
 } from "@/components/common"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -627,6 +627,7 @@ export function JobDetailPage() {
   const nav = useNavigate()
   const [applying, setApplying] = useState(false)
   const job = useQuery({ queryKey: ["job", id], queryFn: () => api.job(id) })
+  useTitle(job.data?.title)
   const similar = useQuery({ queryKey: ["similar", id], queryFn: () => api.similarJobs(id) })
   const cvs = useQuery({ queryKey: ["cvs"], queryFn: api.myCVs, enabled: user?.role === "candidate" })
   const apps = useQuery({ queryKey: ["applications"], queryFn: api.myApplications, enabled: user?.role === "candidate" })
