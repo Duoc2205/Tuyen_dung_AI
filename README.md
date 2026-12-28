@@ -16,7 +16,7 @@
   nguồn việc làm ngoài.
 - **Việc làm từ trang ngoài**: lấy thêm việc toàn thời gian / bán thời gian / freelance từ Freelancer.com, Jobicy, Remotive, Himalayas
   qua API công khai — theo khung giờ cố định trong ngày, và tự tìm thêm theo từ khóa tổng hợp từ CV (không gửi CV ra ngoài);
-  ứng viên cũng tự bấm tìm thêm cho một CV (chỉ gửi tối đa 3 tên kỹ năng, xem trước trước khi gửi).
+  ứng viên cũng tự bấm tìm thêm cho một CV (chỉ gửi tối đa 3 từ khóa — nhóm ngành và tên kỹ năng — xem trước trước khi gửi).
   Mức phù hợp vẫn do thuật toán tính; ứng tuyển trên trang gốc. Bấm một nhóm ngành để mở ra các lĩnh vực con.
 
 Nguyên tắc thiết kế:

@@ -8,7 +8,7 @@ Hệ thống tuyển dụng thông minh ứng dụng AI phân tích hồ sơ ứ
   - **Ứng viên**: tải CV (PDF/Word/ảnh scan), nhận gợi ý việc làm + nhóm ngành, ứng tuyển, **hỏi đáp chatbot** về CV và việc đã gợi ý.
   - **Nhà tuyển dụng**: đăng tin, xem ứng viên đã xếp hạng kèm giải thích, quản lý quá trình tuyển dụng.
   - **Quản trị**: người dùng, danh mục, thống kê.
-- Mở rộng theo GVHD (28/12): lấy thêm việc (toàn thời gian/bán thời gian/freelance) từ trang việc làm ngoài **qua API công khai** (Freelancer.com, Jobicy, Remotive, Himalayas — `services/sources.py`): đồng bộ theo khung giờ + tìm thêm theo từ khóa tổng hợp từ CV (≥ 2 ứng viên, không gửi CV ra ngoài) + ứng viên tự bấm tìm cho một CV (chỉ gửi ≤ 3 tên kỹ năng trong từ điển, xem trước trước khi gửi, 3 lượt/ngày); xếp hạng vẫn bằng thuật toán; ứng tuyển trên trang gốc. Không vượt chống bot (vlance.vn bị loại), tôn trọng giới hạn gọi + ghi nguồn. Lĩnh vực con theo nhóm ngành: `tdai.taxonomy`.
+- Mở rộng theo GVHD (28/12): lấy thêm việc (toàn thời gian/bán thời gian/freelance) từ trang việc làm ngoài **qua API công khai** (Freelancer.com, Jobicy, Remotive, Himalayas — `services/sources.py`): đồng bộ theo khung giờ + tìm thêm theo từ khóa tổng hợp từ CV (≥ 2 ứng viên, không gửi CV ra ngoài) + ứng viên tự bấm tìm cho một CV (chỉ gửi ≤ 3 từ khóa: nhóm ngành gợi ý + tên kỹ năng trong từ điển, xem trước trước khi gửi, 3 lượt/ngày; chỉ hiện tin cùng nhóm ngành); xếp hạng vẫn bằng thuật toán; ứng tuyển trên trang gốc. Không vượt chống bot (vlance.vn bị loại), tôn trọng giới hạn gọi + ghi nguồn. Lĩnh vực con theo nhóm ngành: `tdai.taxonomy`.
 - Ngoài phạm vi: ứng dụng di động, đăng tin/ứng tuyển hộ lên trang ngoài. Hệ thống chỉ **hỗ trợ** sàng lọc/gợi ý — không tự quyết định tuyển hay loại.
 - Dữ liệu: VietJobs (đề cương ghi 48.092 tin, 16 nhóm ngành; sau khử trùng 35.440), 3 bộ CV Kaggle, CV tổng hợp từ VietJobs, CV thật có đồng ý. CV tiếng Việt + tiếng Anh, JD tiếng Việt.
 
@@ -68,7 +68,7 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build  #
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_anonymize.py       # tỷ lệ lọt thông tin cá nhân + che nhầm (bộ stress dev/test)
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_fairness.py        # kiểm định công bằng bằng CV đối chứng, có/không ẩn danh (~9 phút)
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_chatbot.py        # chatbot chế độ cơ bản: nhận dạng ý định (dev/test) + độ trung thực câu trả lời (~1 phút)
-.venv/Scripts/python.exe -X utf8 scripts/eval/eval_sources.py --fetch   # nguồn việc ngoài: thu thập, kNN vs N8, lĩnh vực con, lợi ích hướng 2 (gọi API công khai; bỏ --fetch = chấm lại ảnh chụp cũ)
+.venv/Scripts/python.exe -X utf8 scripts/eval/eval_sources.py --fetch   # nguồn việc ngoài: thu thập, kNN vs N8, lĩnh vực con, lợi ích hướng 2 (gọi API công khai; bỏ --fetch = chấm lại ảnh chụp cũ; --fetch-cv: ảnh chụp mục 6 tìm theo từng CV, ~400 lần gọi)
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_jd_check.py       # tỷ lệ tin VietJobs có câu chữ phân biệt (tuổi, giới tính...) + mẫu cho người chấm
 .venv/Scripts/python.exe -X utf8 scripts/eval/label_jd_check.py     # xem/sửa nhãn 150 cảnh báo (nhãn N6, 127.0.0.1:8766) -> eval_jd_check.py --review
 .venv/Scripts/python.exe -X utf8 scripts/eval/label_review.py        # trang chấm nhãn cho người (127.0.0.1:8765, ghi thẳng review_sheet.csv)

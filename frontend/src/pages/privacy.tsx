@@ -61,7 +61,7 @@ export function PrivacyPage() {
             <p>Dữ liệu được lưu đến khi bạn xóa. Đây là hệ thống phục vụ đồ án tốt nghiệp; dữ liệu không được bán hay chia sẻ cho bên thứ ba ngoài dịch vụ mô hình ngôn ngữ nêu ở mục 3 (chỉ nhận văn bản đã ẩn danh) và từ khóa tìm việc nêu ở mục 8.</p>
           </Section>
           <Section title="8. Việc làm từ trang việc làm khác">
-            <p>Hệ thống lấy thêm tin qua API công khai của Freelancer.com, Jobicy, Remotive và Himalayas. Thứ duy nhất gửi tới các trang này là từ khóa tìm kiếm: theo lịch, chỉ kỹ năng, nhóm ngành có ở CV của từ 2 ứng viên trở lên (không gắn với ai); khi bạn bấm “Tìm thêm trên trang khác” cho một CV, tối đa 3 tên kỹ năng trong CV đó, được hiện cho bạn xem trước khi gửi. Không gửi CV, họ tên hay thông tin liên hệ. Bạn ứng tuyển các tin này trên trang gốc.</p>
+            <p>Hệ thống lấy thêm tin qua API công khai của Freelancer.com, Jobicy, Remotive và Himalayas. Thứ duy nhất gửi tới các trang này là từ khóa tìm kiếm: theo lịch, chỉ kỹ năng, nhóm ngành có ở CV của từ 2 ứng viên trở lên (không gắn với ai); khi bạn bấm “Tìm thêm trên trang khác” cho một CV, tối đa 3 từ khóa — nhóm ngành phù hợp và tên kỹ năng trong CV đó — được hiện cho bạn xem trước khi gửi. Không gửi CV, họ tên hay thông tin liên hệ. Bạn ứng tuyển các tin này trên trang gốc.</p>
           </Section>
         </CardContent>
       </Card>

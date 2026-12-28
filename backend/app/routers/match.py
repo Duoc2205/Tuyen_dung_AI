@@ -10,7 +10,7 @@ from ..models import CV, Job, ParseStatus, Role, User
 from ..schemas import JobOut
 from ..security import require
 from ..services import sources as src
-from ..services.recommend import recommend_jobs
+from ..services.recommend import industry_ok, recommend_jobs
 from ..services.scoring import score_application, score_cv_job
 from .jobs import WORK_TYPE_RX
 
@@ -139,6 +139,7 @@ def skill_gains(cv_id: int, k: int = Query(10, ge=1, le=30), top: int = Query(8,
 class ExternalSearch(BaseModel):
     queries: list[str]
     found: int
+    other_industry: int  # tin tìm được nhưng khác nhóm ngành của CV (không hiện)
     new: int
     failed: list[str]
     remaining: int
@@ -157,9 +158,9 @@ def external_preview(cv_id: int, user: User = Depends(require(Role.candidate)), 
 @router.post("/external/{cv_id}", response_model=ExternalSearch)
 def external_search(cv_id: int, k: int = Query(20, ge=1, le=50), user: User = Depends(require(Role.candidate)),
                     db: Session = Depends(get_db)):
-    """Ứng viên bấm tìm thêm việc cho CV này trên các trang việc làm khác (API công khai): chỉ gửi tối đa 3 tên kỹ năng có
-    trong từ điển (cv_queries). Kết quả xếp bằng score_cv_job như mọi tin khác; không lọc cùng nhóm ngành vì ứng viên chủ
-    động tìm. Tin lấy về được lưu chung với tin đồng bộ (ứng tuyển trên trang gốc)."""
+    """Ứng viên bấm tìm thêm việc cho CV này trên các trang việc làm khác (API công khai): chỉ gửi tối đa 3 từ khóa — nhóm
+    ngành gợi ý + tên kỹ năng có trong từ điển (cv_queries). Kết quả chỉ giữ tin cùng nhóm ngành với CV (CV_SEARCH_GATE, như
+    gợi ý thường), xếp bằng score_cv_job như mọi tin khác. Tin lấy về được lưu chung với tin đồng bộ (ứng tuyển trên trang gốc)."""
     cv = _done_cv(db, cv_id, user)
     queries = src.cv_queries(cv.parsed, cv.category_suggestions)
     if not queries:
@@ -167,13 +168,14 @@ def external_search(cv_id: int, k: int = Query(20, ge=1, le=50), user: User = De
     if not src.cv_take(user.id):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
                             f"Hôm nay bạn đã dùng hết {settings.external_cv_search_daily} lượt tìm thêm việc — thử lại vào ngày mai")
-    parsed, vec = cv.parsed or {}, np.asarray(cv.embedding)
+    parsed, vec, cats = cv.parsed or {}, np.asarray(cv.embedding), cv.category_suggestions
     db.close()  # không giữ kết nối CSDL trong lúc gọi các trang việc làm (vài giây)
     r = src.search_for_cv(queries)
     if not r["ok"]:
         src.cv_take(user.id, give_back=True)  # mọi nguồn đều lỗi: không tính lượt
-    jobs = db.scalars(select(Job).where(Job.source_id.in_(r["source_ids"]), Job.is_open.is_(True))).all() if r["source_ids"] else []
+    found = db.scalars(select(Job).where(Job.source_id.in_(r["source_ids"]), Job.is_open.is_(True))).all() if r["source_ids"] else []
+    jobs = [j for j in found if industry_ok(j, cats)] if src.CV_SEARCH_GATE else found
     scored = sorted(((j, score_cv_job(parsed, j, semantic=float(vec @ np.asarray(j.embedding)) if j.embedding is not None else None))
                      for j in jobs), key=lambda x: -x[1]["total"])
-    return ExternalSearch(queries=queries, found=len(jobs), new=r["new"], failed=r["failed"], remaining=src.cv_left(user.id),
+    return ExternalSearch(queries=queries, found=len(jobs), other_industry=len(found) - len(jobs), new=r["new"], failed=r["failed"], remaining=src.cv_left(user.id),
                           jobs=[JobMatch(job=JobOut.model_validate(j), score=b["total"], breakdown=b) for j, b in scored[:k]])

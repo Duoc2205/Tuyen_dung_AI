@@ -356,6 +356,38 @@ def sec_sources(x) -> str:
                              pval(r["paired_gate"]["wilcoxon_p"]), num(r["gate"][0]), n0(round(v["mean_pool"]["gate_text"]))])
         out.append(table(["Tập CV", "n", "Chỉ số", "Lượt chung", "+ từ khóa", "+ từ khóa, lọc (a)", "Chênh lệch", "KTC 95%",
                           "Wilcoxon p", "+ từ khóa, lọc (b)", "Tin qua lọc (a)/CV"], rows))
+    cs = x.get("cv_search")
+    if cs:
+        k, ch = cs["k"], cs["choice"]
+        pol = {"skills": "tối đa 3 kỹ năng (thiếu thì bù nhóm ngành)", "category": "nhóm ngành top-1 + 2 kỹ năng"}
+        out.append(f"\nỨng viên tự bấm tìm cho một CV (ảnh chụp các lượt {', '.join(b[:16].replace('T', ' ') for b in cs['batches'])} UTC; "
+                   f"mẫu {cs['sample_per_set']} CV mỗi tập ở val và test, seed 42; {cs['distinct_queries']} từ khóa khác nhau, "
+                   f"{n0(sum(cs['calls'].values()))} lần gọi, {sum(cs['errors'].values())} lỗi; {n0(cs['jobs'])} tin, "
+                   f"{pct(cs['n8_mapped'])} có nhãn N8). Chọn cách chọn từ khóa và có lọc cùng nhóm ngành hay không trên CV val "
+                   f"(P@{k} của danh sách ứng viên thấy sau khi bấm):\n")
+        rows = [[pol[p], "có" if g else "không", num(cs["val"][p]["all"]["p_at_k"]["after_gate" if g else "after"][0]),
+                 num(cs["val"][p]["all"]["hit_at_k"]["after_gate" if g else "after"][0]),
+                 "**chọn**" if (p, g) == (ch["policy"], ch["gate"]) else ""] for p in cs["policies"] for g in (False, True)]
+        out.append(table(["Từ khóa", "Lọc nhóm ngành", f"P@{k} (val)", f"Hit@{k} (val)", ""], rows))
+        lst = "after_gate" if ch["gate"] else "after"
+        out.append(f"\nTrên CV test với cách đã chọn: trước khi bấm = tin ngoài có sẵn trong gợi ý (lượt chung + từ khóa tổng hợp, "
+                   f"lọc (a)); kết quả tìm = danh sách hiện ra sau khi bấm; gợi ý sau khi bấm = tin tìm được vào kho chung, cùng bộ "
+                   f"lọc. Thời gian một lượt mô phỏng từ thời gian từng lần gọi (các nguồn song song, nghỉ 1 giây giữa hai từ khóa), "
+                   f"chưa gồm lưu + mã hóa tin mới.\n")
+        rows = []
+        for ds, v in cs["test"][ch["policy"]].items():
+            for m, ml in (("p_at_k", f"P@{k} nhóm ngành"), ("hit_at_k", f"Hit@{k}")):
+                r = v[m]
+                rows.append([names.get(ds, ds), v["n_cv"], ml, num(r["before"][0]), num(r[lst][0]), num(r["paired"][lst]["mean_diff"]),
+                             ci(r["paired"][lst]["ci95"]), pval(r["paired"][lst]["wilcoxon_p"]), num(r["combined"][0]),
+                             pval(r["paired"]["combined"]["wilcoxon_p"])])
+        out.append(table(["Tập CV", "n", "Chỉ số", "Trước khi bấm", "Kết quả tìm", "Chênh lệch", "KTC 95%", "Wilcoxon p",
+                          "Gợi ý sau khi bấm", "p (gợi ý sau)"], rows))
+        f = "gated_mean" if ch["gate"] else "mean"
+        rows = [[names.get(ds, ds), v["n_cv"], num(v["queries_per_cv"], 2), num(v["found_per_cv"][f], 1),
+                 pct(v["share_ge_k_gated" if ch["gate"] else "share_ge_k"]), num(v["latency_s"]["median"], 1), num(v["latency_s"]["p95"], 1)]
+                for ds, v in cs["test"][ch["policy"]].items()]
+        out.append("\n" + table(["Tập CV", "n", "Từ khóa/CV", "Tin hiện ra/CV", f"≥ {k} tin", "Thời gian trung vị (s)", "p95 (s)"], rows))
     return "\n".join(out)
 
 

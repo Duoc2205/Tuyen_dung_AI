@@ -1092,11 +1092,11 @@ function Recommendations({ cv }: { cv: CV }) {
         <div className="grid gap-2 rounded-xl border border-primary/30 bg-primary/5 p-3" data-testid="external-results">
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <Globe className="size-4 text-primary" /><b>Tìm thêm trên trang khác</b>
-            <span className="text-muted-foreground">{ext.found} tin đang mở{ext.new ? ` (${ext.new} tin mới)` : ""} · từ khóa: {ext.queries.join(", ")}</span>
+            <span className="text-muted-foreground">{ext.found} tin cùng nhóm ngành với CV{ext.other_industry ? ` (bỏ ${ext.other_industry} tin ngành khác)` : ""} · từ khóa: {ext.queries.join(", ")}</span>
             <Button size="icon-sm" variant="ghost" className="ml-auto" aria-label="Đóng kết quả tìm thêm" onClick={() => setExt(null)}><X /></Button>
           </div>
           {ext.failed.length > 0 && <p className="text-xs text-amber-700">Chưa lấy được tin từ {ext.failed.join(", ")} — thử lại sau.</p>}
-          {ext.jobs.length === 0 ? <p className="text-sm text-muted-foreground">Không tìm thấy tin đang mở nào với các từ khóa này.</p>
+          {ext.jobs.length === 0 ? <p className="text-sm text-muted-foreground">Không tìm thấy tin đang mở cùng nhóm ngành với CV cho các từ khóa này.</p>
             : ext.jobs.map((m) => <MatchItem key={m.job.id} m={m} onApply={setApplyJob} />)}
         </div>
       )}
@@ -1136,7 +1136,7 @@ function ExternalSearchButton({ cv, onResult }: { cv: CV; onResult: (r: External
     mutationFn: () => api.externalSearch(cv.id),
     onSuccess: (r) => {
       onResult(r); setOpen(false)
-      toast.success(`Tìm thấy ${r.found} tin trên trang khác${r.new ? ` · ${r.new} tin mới` : ""}`)
+      toast.success(`Tìm thấy ${r.found} tin cùng nhóm ngành trên trang khác${r.new ? ` · ${r.new} tin mới vào hệ thống` : ""}`)
       for (const key of ["external-preview", "match", "facets", "jobs"]) qc.invalidateQueries({ queryKey: [key] })
     },
     onError: (e) => { toast.error(e.message); qc.invalidateQueries({ queryKey: ["external-preview"] }) },
@@ -1154,7 +1154,7 @@ function ExternalSearchButton({ cv, onResult }: { cv: CV; onResult: (r: External
             <p className="text-sm text-muted-foreground">CV chưa có kỹ năng nào để tìm — hãy bổ sung mục Kỹ năng trong CV.</p>
           ) : (
             <div className="grid gap-3 text-sm">
-              <p>Hệ thống tìm trên <b>{d.sources.join(", ")}</b> (API công khai) theo các từ khóa dưới đây, rồi chấm mức phù hợp với CV bằng cùng thuật toán như mọi tin khác.</p>
+              <p>Hệ thống tìm trên <b>{d.sources.join(", ")}</b> (API công khai) theo các từ khóa dưới đây — nhóm ngành hợp nhất và kỹ năng chính của CV — rồi giữ tin cùng nhóm ngành với CV và chấm mức phù hợp bằng cùng thuật toán như mọi tin khác.</p>
               <div className="flex flex-wrap gap-1.5">{d.queries.map((q) => <Badge key={q} variant="secondary">{q}</Badge>)}</div>
               <p className="flex items-start gap-2 rounded-lg bg-muted/50 p-2.5 text-muted-foreground">
                 <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" />

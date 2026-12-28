@@ -8,8 +8,9 @@ Tin lấy về được mã hóa vector, gán nhóm ngành (ánh xạ danh mục
 vực con (tdai.taxonomy), rồi đi chung luồng gợi ý việc làm: mức phù hợp với từng CV tính bằng score_cv_job như mọi tin khác,
 nhưng chỉ gợi ý / báo cho CV có nhóm ngành của tin trong top-3 nhóm ngành gợi ý (recommend.industry_ok).
 Ứng viên có tin mới đủ điểm nhận MỘT thông báo gộp mỗi lượt.
-Ngoài ra ứng viên tự bấm "Tìm thêm việc" cho một CV (search_for_cv): chỉ gửi tối đa 3 tên kỹ năng của CV có trong từ điển kỹ
-năng (cv_queries), không gửi văn bản CV hay thông tin cá nhân; giới hạn số lượt mỗi ngày (EXTERNAL_CV_SEARCH_DAILY).
+Ngoài ra ứng viên tự bấm "Tìm thêm việc" cho một CV (search_for_cv): chỉ gửi tối đa 3 từ khóa — nhóm ngành gợi ý + tên kỹ
+năng có trong từ điển (cv_queries) — không gửi văn bản CV hay thông tin cá nhân; chỉ hiện tin cùng nhóm ngành với CV; giới hạn
+số lượt mỗi ngày (EXTERNAL_CV_SEARCH_DAILY).
 
 Chọn nguồn theo điều kiện sử dụng: API công khai cho phép hiển thị lại tin kèm ghi nguồn, nút ứng tuyển dẫn về trang gốc.
 vLance.vn chặn truy cập tự động (Cloudflare) nên không dùng — không vượt cơ chế chặn của trang nào.
@@ -86,7 +87,9 @@ CATEGORY_QUERY = {IT: "software", SALES: "sales", MKT: "marketing", FIN: "accoun
 SKILL_RX = re.compile(r"^[a-z0-9][a-z0-9 .+#/-]{1,24}$")  # chỉ kỹ năng viết bằng chữ Latin không dấu (nguồn ngoài là tiếng Anh)
 GENERIC = {"english", "excel", "word", "office", "ms office", "microsoft office", "powerpoint", "internet", "email", "teamwork",
            "communication", "it", "ai", "microsoft excel", "microsoft word", "microsoft powerpoint", "microsoft outlook", "outlook",
-           "ms excel", "ms word", "ms powerpoint", "budget", "management", "training", "reporting", "scheduling", "research"}
+           "ms excel", "ms word", "ms powerpoint", "budget", "management", "training", "reporting", "scheduling", "research",
+           "microsoft office suite", "ms office suite", "office suite", "documentation", "windows", "computer", "ad", "adobe",
+           "fast", "nghe"}  # fast: tên phần mềm kế toán nhưng trùng từ tiếng Anh; nghe: tiếng Việt mất dấu
 
 
 # ---------------- chuẩn hóa tin của từng nguồn -> dict theo cột của bảng jobs ----------------
@@ -495,14 +498,15 @@ def last_syncs(db, limit: int = 30) -> list[SourceSync]:
 
 # ---------------- ứng viên tự tìm thêm cho một CV ----------------
 CV_SOURCES = [k for k, v in SOURCES.items() if v["queries"]]  # Remotive không tìm theo từ khóa (và chỉ 4 lần gọi/ngày)
+CV_SEARCH_GATE = True  # chỉ hiện tin cùng nhóm ngành với CV (recommend.industry_ok) — chọn trên CV val, eval_sources.py mục 6
 _cv_used: dict[int, tuple] = {}  # user_id -> (ngày theo giờ VN, số lượt đã dùng)
 _cv_lock = threading.Lock()
 
 
-def cv_queries(parsed: dict | None, cats: list | None, n: int = 3) -> list[str]:
-    """Từ khóa gửi đi khi ứng viên bấm tìm cho một CV: tối đa n tên kỹ năng của CV có trong từ điển kỹ năng (học trên JD
-    VietJobs train), theo thứ tự trong CV. Kỹ năng tự ghi không có trong từ điển, văn bản CV, thông tin cá nhân không bao giờ
-    được gửi; CV ít kỹ năng thì bù bằng từ khóa tiếng Anh của nhóm ngành gợi ý top-1."""
+def cv_skill_terms(parsed: dict | None) -> list[str]:
+    """Kỹ năng của CV được phép gửi đi khi ứng viên bấm tìm: có trong từ điển kỹ năng (học trên JD VietJobs train), viết bằng
+    chữ Latin, không chung chung; theo thứ tự trong CV. Kỹ năng tự ghi không có trong từ điển, văn bản CV, thông tin cá
+    nhân không bao giờ được gửi."""
     from .cv_pipeline import _get_parser
     tech = _get_parser().tech
     out = []
@@ -510,10 +514,16 @@ def cv_queries(parsed: dict | None, cats: list | None, n: int = 3) -> list[str]:
         s = s.strip().lower()
         if s in tech and SKILL_RX.match(s) and s not in GENERIC and s not in out:
             out.append(s)
+    return out
+
+
+def cv_queries(parsed: dict | None, cats: list | None, n: int = 3) -> list[str]:
+    """Từ khóa gửi đi cho một CV: từ khóa tiếng Anh của nhóm ngành gợi ý top-1 rồi các tên kỹ năng (cv_skill_terms), tổng cộng
+    tối đa n. Chọn trên CV val (eval_sources.py mục 6: P@5 cao hơn cách chỉ dùng kỹ năng — kỹ năng chung như "project
+    management" kéo về tin của ngành khác)."""
+    skills = cv_skill_terms(parsed)
     cat = CATEGORY_QUERY.get(cats[0]["category"]) if cats else None
-    if len(out) < n and cat and cat not in out:
-        out.append(cat)
-    return out[:n]
+    return ([cat] if cat else []) + [s for s in skills if s != cat][:n - 1 if cat else n]
 
 
 def cv_left(uid: int, now: datetime | None = None) -> int:

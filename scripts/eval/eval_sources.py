@@ -1,6 +1,7 @@
 """Nguồn việc làm ngoài (Freelancer.com, Jobicy, Remotive, Himalayas — API công khai) -> reports/sources.json.
 
   python -X utf8 scripts/eval/eval_sources.py --fetch   # lấy ảnh chụp mới -> data/external/ (không commit), rồi chấm
+  python -X utf8 scripts/eval/eval_sources.py --fetch-cv   # lấy ảnh chụp mới cho mục 6 (tìm theo từng CV)
   python -X utf8 scripts/eval/eval_sources.py           # chấm lại trên ảnh chụp đã lưu
 
 Đo (kết quả phụ thuộc ngày lấy ảnh chụp, ghi trong report):
@@ -18,6 +19,15 @@
  5. Lọc cùng nhóm ngành (recommend.industry_ok): tin ngoài chỉ gợi ý khi nhóm ngành của tin thuộc top-3 nhóm ngành kNN
     của CV. Hai cách lấy nhóm ngành của tin: (a) thận trọng — kNN trên nội dung tin, không dùng N8 (N8 là nhãn để chấm);
     (b) như hệ thống triển khai — N8 nếu có, không thì kNN; (b) dùng chung nhãn với tiêu chí chấm nên là cận trên.
+ 6. Ứng viên tự bấm tìm cho một CV (sources.search_for_cv): mẫu cố định CV_SAMPLE CV mỗi tập (seed 42) ở val và test; nhóm
+    ngành gợi ý của CV = kNN top-3. Hai cách chọn từ khóa (từ kỹ năng được phép gửi, sources.cv_skill_terms): "skills" = tối
+    đa 3 kỹ năng, thiếu thì bù từ khóa nhóm ngành top-1; "category" = từ khóa nhóm ngành top-1 + 2 kỹ năng đầu. Hai cách
+    hiển thị kết quả: không lọc / lọc cùng nhóm ngành (a) như mục 5. Mỗi từ khóa gọi một lần ở mỗi nguồn tìm được theo từ
+    khóa (ảnh chụp riêng, cộng dồn: từ khóa đã có thì không gọi lại). Chọn cách (P@5 cao nhất, hòa thì giữ cách đơn giản
+    hơn) trên CV val, báo cáo trên CV test, so sánh cặp với tin ngoài có sẵn trong gợi ý trước khi bấm (kho lượt chung + từ
+    khóa tổng hợp, lọc (a)) và với gợi ý sau khi bấm (tin tìm được vào kho chung, cùng bộ lọc). P@5 / Hit@5 theo N8 (tin
+    không có N8 tính là không liên quan). Thời gian một lượt tìm mô phỏng từ thời gian từng lần gọi (các nguồn song song,
+    nghỉ 1 giây giữa hai từ khóa; chưa gồm lưu + mã hóa tin mới).
 Chỉ lưu số liệu tổng hợp vào reports/ (không chép nội dung tin của nguồn vào repo).
 """
 import argparse
@@ -52,13 +62,14 @@ SNAP = ROOT / "data" / "external"
 OUT = ROOT / "reports" / "sources.json"
 CV_SETS = ("synthetic_vi", "livecareer")
 K = 5
+CV_SAMPLE = 60  # CV mỗi tập cho mục 6 — giới hạn số lần gọi nguồn (mỗi từ khóa khác nhau = 1 lần gọi / nguồn)
 
 
-def population() -> dict[str, pd.DataFrame]:
+def population(split: str = "test") -> dict[str, pd.DataFrame]:
     out = {}
     for src in CV_SETS:
         cv = load_cvs(src)
-        out[src] = cv[(cv.split == "test") & cv.category_vj.notna()].reset_index(drop=True)
+        out[src] = cv[(cv.split == split) & cv.category_vj.notna()].reset_index(drop=True)
     return out
 
 
@@ -119,6 +130,11 @@ def load_snapshot() -> tuple[dict, list[dict]]:
 
 def load_jobs() -> tuple[dict, list[dict]]:
     meta, rows = load_snapshot()
+    return meta, prep(rows)
+
+
+def prep(rows: list[dict]) -> list[dict]:
+    """Gộp theo source_id (q -> tập từ khóa đã tìm ra tin), bổ sung như services.sources.upsert / classify_new."""
     jobs: dict[str, dict] = {}
     for r in rows:
         j = jobs.setdefault(r["source_id"], {**r, "qs": set()})
@@ -129,7 +145,12 @@ def load_jobs() -> tuple[dict, list[dict]]:
         j["skills"] = j["skills"] or S._skills_from_text(j["title"], j["description"])
         j["exp_months"] = S._exp_months(j["description"])
         j["n8"] = S.CATEGORY_MAP.get((j["source_category"] or "").lower())
-    return meta, jl
+    return jl
+
+
+def encode_jobs(enc, jl) -> np.ndarray:
+    return enc.encode([jd_struct_text(job_struct(SimpleNamespace(title=j["title"], requirements="", description=j["description"],
+                                                                  skills=j["skills"]))) for j in jl], "jd")
 
 
 def share(xs) -> float:
@@ -197,7 +218,18 @@ def sub_coverage(jl, final) -> dict:
 POOLS = ("general", "general_queries", "gate_text", "gate")  # chung | + từ khóa | + từ khóa, lọc (a) | + từ khóa, lọc (b)
 
 
-def direction2(enc, knn, jl, X, queries, pred, final) -> dict:
+def cv_embed(enc, src, df) -> np.ndarray:
+    rec = df.set_index("cv_id")
+    E = enc._cached(f"cv_{src}", df.cv_id.tolist(), lambda i: cv_struct_text(rec.loc[i].to_dict()))
+    return np.stack([E[i] for i in df.cv_id])
+
+
+def parsed_of(r) -> dict:
+    return {"technical_skills": list(r.technical_skills), "education_level": r.education_level,
+            "total_experience_months": r.total_experience_months}
+
+
+def direction2(enc, knn, jl, X, queries, pred, final) -> tuple[dict, pd.DataFrame]:
     pop = population()
     qset = set(queries)
     general = np.array([None in j["qs"] for j in jl])
@@ -211,13 +243,10 @@ def direction2(enc, knn, jl, X, queries, pred, final) -> dict:
     targeted = {c for c, q in S.CATEGORY_QUERY.items() if q in qset}  # nhóm ngành có từ khóa riêng trong lượt tìm thêm
     rows = []
     for src, df in pop.items():
-        rec = df.set_index("cv_id")
-        E = enc._cached(f"cv_{src}", df.cv_id.tolist(), lambda i: cv_struct_text(rec.loc[i].to_dict()))
-        Q = np.stack([E[i] for i in df.cv_id])
+        Q = cv_embed(enc, src, df)
         C = Q @ X[idx].T
         for r, cos, c3 in zip(df.itertuples(), C, top3(knn, Q)):
-            parsed = {"technical_skills": list(r.technical_skills), "education_level": r.education_level,
-                      "total_experience_months": r.total_experience_months}
+            parsed = parsed_of(r)
             tot = np.array([score_cv_job(parsed, j, float(c))["total"] for j, c in zip(jobs, cos)])
             order = np.argsort(-tot, kind="stable")
             cats = [{"category": c} for c in c3]
@@ -246,12 +275,168 @@ def direction2(enc, knn, jl, X, queries, pred, final) -> dict:
                 res[m]["paired_gate"] = paired_compare(v["general_queries"], v["gate_text"])  # tác dụng của bộ lọc (a)
                 res[m]["paired_gate_vs_general"] = paired_compare(v["general"], v["gate_text"])  # hệ thống mới vs lượt chung
         out["sets"][name] = res
+    return out, df
+
+
+# ---------------- mục 6: ứng viên tự bấm tìm cho một CV ----------------
+def q_skills(skills: list[str], cat: str | None, n: int = 3) -> list[str]:
+    return (skills + [cat] if cat and cat not in skills and len(skills) < n else skills)[:n]
+
+
+def q_category(skills: list[str], cat: str | None, n: int = 3) -> list[str]:
+    return ([cat] if cat else []) + [x for x in skills if x != cat][:n - 1 if cat else n]
+
+
+POLICIES = {"skills": q_skills, "category": q_category}  # "skills" đứng trước = cách đơn giản hơn khi hòa
+
+
+def cv_plan(enc, knn, split: str) -> list[dict]:
+    """Mẫu CV cố định + kỹ năng được phép gửi + nhóm ngành gợi ý (kNN top-3, như category_suggestions)."""
+    out = []
+    for src, df in population(split).items():
+        d = df.sample(n=min(CV_SAMPLE, len(df)), random_state=42).reset_index(drop=True)
+        for r, c3 in zip(d.itertuples(), top3(knn, cv_embed(enc, src, d))):
+            skills = S.cv_skill_terms({"technical_skills": list(r.technical_skills)})
+            cat = S.CATEGORY_QUERY.get(c3[0])
+            out.append({"split": split, "set": src, "cv_id": r.cv_id, "category": r.category_vj, "cats": c3,
+                        "queries": {k: f(skills, cat) for k, f in POLICIES.items()},
+                        "deployed": S.cv_queries({"technical_skills": list(r.technical_skills)}, [{"category": c} for c in c3])})
+    return out
+
+
+def fetch_cv(queries: list[str]) -> None:
+    """Như search_for_cv: mỗi từ khóa gọi một lần ở mỗi nguồn tìm được theo từ khóa, các nguồn song song, nghỉ 1 giây giữa
+    hai lần gọi cùng nguồn; nguồn trả 429 thì dừng nguồn đó. Cộng dồn vào ảnh chụp cũ: từ khóa đã có thì không gọi lại.
+    Ghi thời gian từng lần gọi để mô phỏng thời gian một lượt tìm."""
+    from concurrent.futures import ThreadPoolExecutor
+    meta, old = {"batches": [], "queries": [], "sources": {}}, []
+    if (SNAP / "cv_search_meta.json").exists():
+        meta = json.loads((SNAP / "cv_search_meta.json").read_text(encoding="utf-8"))
+        meta.setdefault("batches", [meta.pop("fetched_at")] if "fetched_at" in meta else [])
+        with open(SNAP / "cv_search.jsonl", encoding="utf-8") as f:
+            old = [json.loads(line) for line in f]
+    todo = [q for q in queries if q not in set(meta["queries"])]
+    print("mục 6:", len(todo), "từ khóa mới cần gọi,", len(queries) - len(todo), "đã có")
+    if not todo:
+        return
+
+    def one(src):
+        page, norm = S.FETCHERS[src]
+        rows, secs, errors = [], {}, []
+        with httpx.Client(headers={"User-Agent": S.UA}, timeout=S.TIMEOUT, follow_redirects=True) as c:
+            for i, q in enumerate(todo):
+                if i:
+                    time.sleep(1)
+                t0 = time.perf_counter()
+                try:
+                    raw = page(c, q)
+                except Exception as e:
+                    errors.append(f"{q}: {type(e).__name__}: {e}"[:200])
+                    if isinstance(e, httpx.HTTPStatusError) and e.response.status_code == 429:
+                        break
+                    continue
+                secs[q] = round(time.perf_counter() - t0, 3)
+                rows += [{"q": q, **it} for it in map(norm, raw) if it]
+        print(src, len(secs), "từ khóa,", len(rows), "tin,", len(errors), "lỗi")
+        return src, rows, secs, errors
+
+    meta["batches"].append(datetime.now(timezone.utc).isoformat(timespec="seconds"))
+    with ThreadPoolExecutor(len(S.CV_SOURCES)) as ex:
+        res = list(ex.map(one, S.CV_SOURCES))
+    ok = set.intersection(*(set(secs) for _, _, secs, _ in res))  # từ khóa gọi được ở mọi nguồn
+    for src, rows, secs, errors in res:
+        m = meta["sources"].setdefault(src, {"calls": 0, "n_errors": 0, "errors": [], "seconds": {}})
+        m["calls"] += len(secs) + len(errors)
+        m["n_errors"] += len(errors)
+        m["errors"] = (m["errors"] + errors)[:10]
+        m["seconds"].update({q: t for q, t in secs.items() if q in ok})
+        old += [r for r in rows if r["q"] in ok]
+    meta["queries"] += [q for q in todo if q in ok]
+    SNAP.mkdir(parents=True, exist_ok=True)
+    with open(SNAP / "cv_search.jsonl", "w", encoding="utf-8") as f:
+        for r in old:
+            f.write(json.dumps(r, ensure_ascii=False, default=str) + "\n")
+    (SNAP / "cv_search_meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def cv_search(enc, knn, plan: list[dict], jl, X, pred, queries) -> dict:
+    """Mỗi CV, mỗi cách chọn từ khóa, các danh sách top-K: before = tin ngoài trong gợi ý trước khi bấm (lọc (a)); after =
+    kết quả tìm xếp theo điểm, không lọc; after_gate = kết quả tìm, lọc (a); combined = gợi ý sau khi bấm (tin tìm được vào
+    kho chung, cùng bộ lọc (a)). Nhóm ngành của tin luôn do kNN trên nội dung tin (không dùng N8)."""
+    meta = json.loads((SNAP / "cv_search_meta.json").read_text(encoding="utf-8"))
+    with open(SNAP / "cv_search.jsonl", encoding="utf-8") as f:
+        cl = prep([json.loads(line) for line in f])
+    CX = encode_jobs(enc, cl)
+    cpred = top3(knn, CX)
+    qset = set(queries)
+    base = [i for i, j in enumerate(jl) if None in j["qs"] or j["qs"] & qset]
+    have = {jl[i]["source_id"] for i in base}
+    pops = {sp: {s: df.set_index("cv_id") for s, df in population(sp).items()} for sp in {p["split"] for p in plan}}
+    secs = {src: m["seconds"] for src, m in meta["sources"].items()}
+    ns = lambda j, c: SimpleNamespace(skills=j["skills"], edu_min="khong_yeu_cau", exp_months=j["exp_months"], source=j["source"], category=c)  # noqa: E731
+    rows = []
+    for p in plan:
+        pop = pops[p["split"]][p["set"]]
+        r = pop.loc[p["cv_id"]]
+        q = cv_embed(enc, p["set"], pop.loc[[p["cv_id"]]].reset_index())[0]
+        parsed, cats = parsed_of(SimpleNamespace(**r.to_dict())), [{"category": c} for c in p["cats"]]
+        allq = {x for qs in p["queries"].values() for x in qs}
+        found = [i for i, j in enumerate(cl) if j["qs"] & allq]
+        cand = [(jl[i], X[i], pred[i][0], "base") for i in base] + [(cl[i], CX[i], cpred[i][0], "found") for i in found]
+        scored = sorted(((score_cv_job(parsed, ns(j, c), float(q @ x))["total"], j, c, kind, j["qs"] if kind == "found" else set())
+                         for j, x, c, kind in cand), key=lambda t: -t[0])
+        ok = lambda j, c: industry_ok(ns(j, c), cats)  # noqa: E731
+        before = [j for _, j, c, k, _ in scored if k == "base" and ok(j, c)]
+        for pol, qs in p["queries"].items():
+            mine = [(j, c) for _, j, c, k, jq in scored if k == "found" and jq & set(qs)]
+            lists = {"before": before, "after": [j for j, _ in mine], "after_gate": [j for j, c in mine if ok(j, c)],
+                     "combined": list({j["source_id"]: j for _, j, c, k, jq in scored if ok(j, c) and (
+                         k == "base" or (jq & set(qs) and j["source_id"] not in have))}.values())}
+            row = {"split": p["split"], "set": p["set"], "cv_id": p["cv_id"], "policy": pol, "n_queries": len(qs),
+                   "n_found": len(lists["after"]), "n_found_gate": len(lists["after_gate"]),
+                   # các nguồn song song; mỗi nguồn gọi lần lượt từng từ khóa, nghỉ 1 giây giữa hai lần
+                   "latency_s": max(sum(s.get(x, 0.0) for x in qs) + max(len(qs) - 1, 0) for s in secs.values()) if qs else 0.0}
+            for name, lst in lists.items():
+                rel = [j["n8"] == p["category"] for j in lst[:K]]
+                row[f"p_{name}"], row[f"hit_{name}"] = (float(np.mean(rel)) if rel else 0.0), float(any(rel))
+            rows.append(row)
+    df = pd.DataFrame(rows)
+
+    def summary(d: pd.DataFrame) -> dict:
+        res = {"n_cv": len(d), "queries_per_cv": round(float(d.n_queries.mean()), 2),
+               "found_per_cv": {"mean": round(float(d.n_found.mean()), 1), "median": float(d.n_found.median()),
+                                "gated_mean": round(float(d.n_found_gate.mean()), 1)},
+               "share_ge_k": share(d.n_found >= K), "share_ge_k_gated": share(d.n_found_gate >= K),
+               "latency_s": {"median": round(float(d.latency_s.median()), 2), "p95": round(float(d.latency_s.quantile(0.95)), 2),
+                             "max": round(float(d.latency_s.max()), 2)}}
+        for m in ("p", "hit"):
+            res[f"{m}_at_k"] = {x: mean_ci(d[f"{m}_{x}"]) for x in ("before", "after", "after_gate", "combined")}
+            res[f"{m}_at_k"]["paired"] = {x: paired_compare(d[f"{m}_before"], d[f"{m}_{x}"]) for x in ("after", "after_gate", "combined")}
+            res[f"{m}_at_k"]["paired_gate"] = paired_compare(d[f"{m}_after"], d[f"{m}_after_gate"])
+        return res
+
+    out = {"batches": meta["batches"], "sample_per_set": CV_SAMPLE, "k": K, "policies": list(POLICIES),
+           "distinct_queries": len(meta["queries"]), "jobs": len(cl),
+           "calls": {src: m["calls"] for src, m in meta["sources"].items()},
+           "errors": {src: m["n_errors"] for src, m in meta["sources"].items()},
+           "n8_mapped": share(bool(j["n8"]) for j in cl)}
+    for sp, dsp in df.groupby("split"):
+        out[sp] = {pol: {name: summary(d) for name, d in [("all", dp), *dp.groupby("set")]} for pol, dp in dsp.groupby("policy")}
+    # chọn trên val: P@5 của danh sách ứng viên thấy sau khi bấm, hòa thì giữ cách đơn giản hơn (thứ tự POLICIES, không lọc trước)
+    opts = [(pol, gate, out["val"][pol]["all"]["p_at_k"]["after_gate" if gate else "after"][0])
+            for pol in POLICIES for gate in (False, True)]
+    best = max(opts, key=lambda o: o[2])
+    out["choice"] = {"policy": best[0], "gate": best[1], "val_p_at_k": {f"{p}{'+lọc' if g else ''}": v for p, g, v in opts},
+                     "deployed_matches": all(p["deployed"] == p["queries"][best[0]] for p in plan) and best[1] == S.CV_SEARCH_GATE}
+    if not out["choice"]["deployed_matches"]:
+        print("CẢNH BÁO: cách chọn trên val khác cấu hình hệ thống (sources.cv_queries / CV_SEARCH_GATE):", out["choice"])
     return out
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--fetch", action="store_true", help="lấy ảnh chụp mới từ API của các nguồn")
+    ap.add_argument("--fetch-cv", action="store_true", help="lấy ảnh chụp mới cho mục 6 (tìm theo từng CV)")
     args = ap.parse_args()
     queries = queries_of(population())
     if args.fetch:
@@ -260,12 +445,22 @@ def main():
     if meta["queries"] != queries:
         print("CẢNH BÁO: từ khóa của ảnh chụp khác từ khóa hiện tại — chạy lại với --fetch", meta["queries"], queries)
     enc = Encoder()
-    X = enc.encode([jd_struct_text(job_struct(SimpleNamespace(title=j["title"], requirements="", description=j["description"],
-                                                               skills=j["skills"]))) for j in jl], "jd")
+    X = encode_jobs(enc, jl)
     knn = fit_knn(enc)
     kres, pred, final = knn_eval(knn, jl, X)
+    d2, _ = direction2(enc, knn, jl, X, meta["queries"], pred, final)
+    plan = cv_plan(enc, knn, "val") + cv_plan(enc, knn, "test")
+    cv_queries = list(dict.fromkeys(x for p in plan for qs in p["queries"].values() for x in qs))
+    if args.fetch_cv:
+        fetch_cv(cv_queries)
     rep = {"fetched_at": meta["fetched_at"], "collection": collection(meta, jl), "industry_knn_vs_n8": kres,
-           "subcategory": sub_coverage(jl, final), "direction2": direction2(enc, knn, jl, X, meta["queries"], pred, final)}
+           "subcategory": sub_coverage(jl, final), "direction2": d2}
+    if (SNAP / "cv_search_meta.json").exists():
+        missing = set(cv_queries) - set(json.loads((SNAP / "cv_search_meta.json").read_text(encoding="utf-8"))["queries"])
+        if missing:
+            print("CẢNH BÁO: ảnh chụp mục 6 thiếu", len(missing), "từ khóa — chạy lại với --fetch-cv")
+        rep["cv_search"] = cv_search(enc, knn, plan, jl, X, pred, meta["queries"])
+        print(json.dumps(rep["cv_search"]["choice"], ensure_ascii=False))
     OUT.write_text(json.dumps(rep, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
     print(json.dumps({k: rep[k] for k in ("industry_knn_vs_n8",)}, ensure_ascii=False)[:600])
     print(json.dumps(rep["direction2"]["sets"]["all"], ensure_ascii=False))

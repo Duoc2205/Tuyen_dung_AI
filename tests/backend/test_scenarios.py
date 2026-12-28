@@ -1260,9 +1260,9 @@ def test_tc45_external_jobs(w):
 
 def test_tc46_external_search_for_cv(w, monkeypatch):
     """TC46: ứng viên tự tìm thêm việc cho một CV trên trang khác (nguồn giả lập, không gọi mạng) — xem trước đúng từ khóa sẽ
-    gửi: tối đa 3 tên kỹ năng có trong từ điển (kỹ năng tự ghi lạ, kỹ năng chung chung không gửi; thiếu thì bù từ khóa nhóm
-    ngành); mỗi nguồn tìm theo từ khóa gọi một lần cho mỗi từ khóa, không gọi Remotive; kết quả lưu kèm nguồn, chấm bằng
-    thuật toán, xếp giảm dần; nguồn lỗi không chặn nguồn khác, mọi nguồn lỗi thì không tính lượt; lịch sử không lưu từ khóa
+    gửi: từ khóa nhóm ngành gợi ý + tên kỹ năng có trong từ điển, tối đa 3 (kỹ năng tự ghi lạ, kỹ năng chung chung không gửi);
+    mỗi nguồn tìm theo từ khóa gọi một lần cho mỗi từ khóa, không gọi Remotive; kết quả lưu kèm nguồn, chỉ hiện tin cùng nhóm
+    ngành với CV, chấm bằng thuật toán, xếp giảm dần; nguồn lỗi không chặn nguồn khác, mọi nguồn lỗi thì không tính lượt; lịch sử không lưu từ khóa
     và không chặn lượt đồng bộ; hết lượt trong ngày -> 429; CV người khác -> 404; nhà tuyển dụng -> 403; CV không có kỹ năng -> 422."""
     from sqlalchemy import select
 
@@ -1277,12 +1277,13 @@ def test_tc46_external_search_for_cv(w, monkeypatch):
         cv = db.get(CV, cv_id)
         keep = cv.parsed, cv.category_suggestions
         cv.parsed = {**cv.parsed, "technical_skills": ["cobol-rieng", "java", "excel", "spring", "mysql", "docker"]}
+        cv.category_suggestions = [{"category": src.IT, "score": 0.9}]
         db.commit()
     url, n_ext = f"/api/match/external/{cv_id}", c.get("/api/jobs", params={"origin": "external"}).json()["total"]
     pv = c.get(url, headers=w["cand"]).json()
-    assert pv["queries"] == ["java", "spring", "mysql"] and pv["remaining"] == daily
+    assert pv["queries"] == ["software", "java", "spring"] and pv["remaining"] == daily
     assert pv["sources"] == ["Freelancer.com", "Jobicy", "Himalayas"]
-    assert src.cv_queries({"technical_skills": ["java", "cobol-rieng"]}, [{"category": src.IT, "score": 1}]) == ["java", "software"]
+    assert src.cv_queries({"technical_skills": ["java", "cobol-rieng", "mysql", "docker"]}, None) == ["java", "mysql", "docker"]
     ts = int(__import__("time").time())
     fl = [{"id": 9101, "status": "active", "language": "en", "seo_url": "java/fake-9101", "title": "Java Spring developer for REST API",
            "description": "Spring Boot, MySQL backend.", "budget": {"minimum": 300, "maximum": 600}, "currency": {"code": "USD"},
@@ -1313,11 +1314,13 @@ def test_tc46_external_search_for_cv(w, monkeypatch):
     assert r.status_code == 200
     d = r.json()
     q = pv["queries"]
-    assert sorted(calls) == sorted([("freelancer", x) for x in q] + [("himalayas", x) for x in q] + [("jobicy", "java")])
-    assert d["queries"] == q and d["failed"] == ["Jobicy"] and d["new"] == 2 and d["found"] == 2 and d["remaining"] == daily - 1
+    assert sorted(calls) == sorted([("freelancer", x) for x in q] + [("himalayas", x) for x in q] + [("jobicy", q[0])])
+    assert d["queries"] == q and d["failed"] == ["Jobicy"] and d["new"] == 2 and d["remaining"] == daily - 1
     scores = [m["score"] for m in d["jobs"]]
     assert scores == sorted(scores, reverse=True) and d["jobs"][0]["job"]["title"] == "Java Spring developer for REST API"
-    assert all(m["job"]["source"] == "freelancer" and m["job"]["external_url"] and m["job"]["category"] for m in d["jobs"])
+    assert all(m["job"]["source"] == "freelancer" and m["job"]["external_url"] and m["job"]["category"] == src.IT for m in d["jobs"])
+    logo = c.get("/api/jobs", params={"q": "Logo design for a bakery"}).json()["items"][0]
+    assert logo["category"] != src.IT and d["found"] == 1 and d["other_industry"] == 1  # tin ngành khác không hiện
     assert "java" in {s.lower() for s in d["jobs"][0]["breakdown"]["matched_skills"]}
     assert c.get("/api/jobs", params={"origin": "external"}).json()["total"] == n_ext + 2  # lưu chung với tin đồng bộ
     with SessionLocal() as db:

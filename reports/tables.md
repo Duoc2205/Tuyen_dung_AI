@@ -1,6 +1,6 @@
 # Bảng số liệu chương 4 (sinh tự động)
 
-Sinh bởi `scripts/eval/make_tables.py` lúc 2026-12-29 03:54 từ `reports/*.json`. Không sửa tay — chạy lại script sau khi cập nhật thực nghiệm. Dấu phẩy là dấu thập phân.
+Sinh bởi `scripts/eval/make_tables.py` lúc 2026-12-29 05:02 từ `reports/*.json`. Không sửa tay — chạy lại script sau khi cập nhật thực nghiệm. Dấu phẩy là dấu thập phân.
 
 ## Nguồn nhãn
 
@@ -301,6 +301,32 @@ Lọc cùng nhóm ngành (tin ngoài chỉ gợi ý khi nhóm ngành của tin t
 | CV thuộc nhóm ngành khác | 436 | P@5 nhóm ngành | 0,067 | 0,059 | 0,105 | 0,046 | [0,034; 0,059] | < 0,001 | 0,163 | 105 |
 | CV thuộc nhóm ngành khác | 436 | Hit@5 | 0,142 | 0,142 | 0,223 | 0,080 | [0,055; 0,108] | < 0,001 | 0,241 | 105 |
 
+Ứng viên tự bấm tìm cho một CV (ảnh chụp các lượt 2026-12-28 21:14, 2026-12-28 21:35 UTC; mẫu 60 CV mỗi tập ở val và test, seed 42; 201 từ khóa khác nhau, 603 lần gọi, 0 lỗi; 3.165 tin, 84,5% có nhãn N8). Chọn cách chọn từ khóa và có lọc cùng nhóm ngành hay không trên CV val (P@5 của danh sách ứng viên thấy sau khi bấm):
+
+| Từ khóa | Lọc nhóm ngành | P@5 (val) | Hit@5 (val) |  |
+|---|---|---|---|---|
+| tối đa 3 kỹ năng (thiếu thì bù nhóm ngành) | không | 0,202 | 0,383 |  |
+| tối đa 3 kỹ năng (thiếu thì bù nhóm ngành) | có | 0,230 | 0,392 |  |
+| nhóm ngành top-1 + 2 kỹ năng | không | 0,218 | 0,408 |  |
+| nhóm ngành top-1 + 2 kỹ năng | có | 0,257 | 0,433 | **chọn** |
+
+Trên CV test với cách đã chọn: trước khi bấm = tin ngoài có sẵn trong gợi ý (lượt chung + từ khóa tổng hợp, lọc (a)); kết quả tìm = danh sách hiện ra sau khi bấm; gợi ý sau khi bấm = tin tìm được vào kho chung, cùng bộ lọc. Thời gian một lượt mô phỏng từ thời gian từng lần gọi (các nguồn song song, nghỉ 1 giây giữa hai từ khóa), chưa gồm lưu + mã hóa tin mới.
+
+| Tập CV | n | Chỉ số | Trước khi bấm | Kết quả tìm | Chênh lệch | KTC 95% | Wilcoxon p | Gợi ý sau khi bấm | p (gợi ý sau) |
+|---|---|---|---|---|---|---|---|---|---|
+| Tất cả | 120 | P@5 nhóm ngành | 0,215 | 0,193 | -0,022 | [-0,062; 0,017] | 0,343 | 0,223 | 0,314 |
+| Tất cả | 120 | Hit@5 | 0,425 | 0,425 | 0,000 | [-0,067; 0,075] | 1,000 | 0,425 | 1,000 |
+| LiveCareer tiếng Anh | 60 | P@5 nhóm ngành | 0,233 | 0,190 | -0,043 | [-0,107; 0,013] | 0,298 | 0,217 | 0,643 |
+| LiveCareer tiếng Anh | 60 | Hit@5 | 0,483 | 0,367 | -0,117 | [-0,217; -0,017] | 0,065 | 0,433 | – |
+| CV tổng hợp tiếng Việt | 60 | P@5 nhóm ngành | 0,197 | 0,197 | 0,000 | [-0,047; 0,047] | 0,806 | 0,230 | 0,027 |
+| CV tổng hợp tiếng Việt | 60 | Hit@5 | 0,367 | 0,483 | 0,117 | [0,050; 0,200] | 0,016 | 0,417 | – |
+
+| Tập CV | n | Từ khóa/CV | Tin hiện ra/CV | ≥ 5 tin | Thời gian trung vị (s) | p95 (s) |
+|---|---|---|---|---|---|---|
+| Tất cả | 120 | 2,24 | 50,5 | 92,5% | 3,0 | 3,4 |
+| LiveCareer tiếng Anh | 60 | 2,48 | 72,2 | 95,0% | 3,1 | 3,4 |
+| CV tổng hợp tiếng Việt | 60 | 2,00 | 28,8 | 90,0% | 1,9 | 3,5 |
+
 ## 11. Chatbot chế độ cơ bản (phạm vi chatbot)
 
 Nguồn: `reports/chatbot.json`
@@ -395,7 +421,7 @@ Locust: 50 người dùng đồng thời, 2 phút, 35.440 tin trong CSDL. Thời
 
 Nguồn: `reports/functional.json`
 
-Chạy lúc 2026-12-29T03:53:45: 53/53 đạt, 0 trượt, 0 bỏ qua (chi tiết từng kịch bản: `reports/functional.md`).
+Chạy lúc 2026-12-29T05:02:22: 53/53 đạt, 0 trượt, 0 bỏ qua (chi tiết từng kịch bản: `reports/functional.md`).
 
 | Nhóm | Số kịch bản | Đạt |
 |---|---|---|

@@ -354,9 +354,9 @@ export interface MyInvitation extends Invitation {
 
 // lọc gợi ý theo CV: nhóm ngành -> lĩnh vực con, hình thức làm việc, nguồn tin (máy chủ lọc ngay trong truy vấn vector)
 export type MatchFilter = Pick<JobQuery, "category" | "subcategory" | "work_type" | "origin">
-// ứng viên tự tìm thêm việc cho một CV trên trang khác: xem trước đúng từ khóa sẽ gửi (tối đa 3 tên kỹ năng), rồi mới tìm
+// ứng viên tự tìm thêm việc cho một CV trên trang khác: xem trước đúng từ khóa sẽ gửi (nhóm ngành + kỹ năng, tối đa 3), rồi mới tìm
 export type ExternalPreview = { queries: string[]; sources: string[]; remaining: number; daily: number }
-export type ExternalSearch = { queries: string[]; found: number; new: number; failed: string[]; remaining: number; jobs: JobMatch[] }
+export type ExternalSearch = { queries: string[]; found: number; other_industry: number; new: number; failed: string[]; remaining: number; jobs: JobMatch[] }
 
 export interface JobQuery {
   q?: string

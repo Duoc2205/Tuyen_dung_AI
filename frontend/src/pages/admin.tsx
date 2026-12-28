@@ -396,7 +396,7 @@ function SourcesCard() {
         <CardTitle className="flex items-center gap-2"><Globe className="size-5 text-primary" />Việc làm từ trang khác</CardTitle>
         <CardDescription>
           Lấy tin qua API công khai của các trang việc làm, {d.enabled ? <>tự đồng bộ mỗi ngày lúc <b>{hours}</b></> : <>đồng bộ theo lịch đang <b>tắt</b> (EXTERNAL_SYNC)</>}.
-          Ngoài lượt chung, hệ thống tự tìm thêm theo kỹ năng, nhóm ngành có trong CV của nhiều ứng viên; ứng viên cũng tự bấm tìm cho CV của mình (tối đa 3 tên kỹ năng, lịch sử không lưu từ khóa). Mức phù hợp do thuật toán của hệ thống tính; ứng viên ứng tuyển trên trang gốc.
+          Ngoài lượt chung, hệ thống tự tìm thêm theo kỹ năng, nhóm ngành có trong CV của nhiều ứng viên; ứng viên cũng tự bấm tìm cho CV của mình (tối đa 3 từ khóa: nhóm ngành + kỹ năng; lịch sử không lưu từ khóa). Mức phù hợp do thuật toán của hệ thống tính; ứng viên ứng tuyển trên trang gốc.
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4">

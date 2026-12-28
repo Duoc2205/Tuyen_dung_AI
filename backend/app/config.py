@@ -42,7 +42,7 @@ class Settings(BaseSettings):
     external_sync_hours: str = "7,19"    # giờ Việt Nam đồng bộ mỗi ngày (cố định, theo lịch)
     external_skill_queries: int = 6      # số kỹ năng phổ biến trong CV dùng để tự tìm thêm việc (hướng 2)
     external_min_candidates: int = 2     # kỹ năng phải có ở CV của ít nhất từng này ứng viên mới thành từ khóa (không lộ CV riêng ai)
-    external_cv_search_daily: int = 3    # số lượt ứng viên tự bấm "Tìm thêm việc" cho CV mỗi ngày (gửi <= 3 tên kỹ năng)
+    external_cv_search_daily: int = 3    # số lượt ứng viên tự bấm "Tìm thêm việc" cho CV mỗi ngày (gửi <= 3 từ khóa: nhóm ngành + kỹ năng)
     external_close_after_days: int = 3   # tin không còn thấy ở nguồn sau từng này ngày -> đóng
 
     def production_problems(self) -> list[str]:

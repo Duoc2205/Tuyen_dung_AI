@@ -16,7 +16,7 @@ Mọi họ tên, email, SĐT trong ảnh là hư cấu; hồ sơ phía nhà tuy�
 | 09-ungvien-tong-quan | Ứng viên | Tổng quan: việc cần làm (xác nhận lịch phỏng vấn vòng 2, lời mời ứng tuyển của NTD), việc phù hợp, kỹ năng nên bổ sung, nhóm ngành | 4.2 Phân hệ ứng viên |
 | 10-ungvien-cv-da-phan-tich | Ứng viên | CV đã phân tích (thông tin trích xuất, đã ẩn danh) | 4.2 |
 | 11-ungvien-goi-y-theo-linh-vuc | Ứng viên | Gợi ý theo CV: chọn nhóm ngành hợp với CV → lĩnh vực con, hình thức, nguồn tin | 4.2 |
-| 12-ungvien-tim-them-trang-khac | Ứng viên | Tìm thêm việc cho CV trên trang khác: xem trước đúng từ khóa sẽ gửi (≤ 3 tên kỹ năng), số lượt còn lại | 4.2 Mở rộng theo GVHD |
+| 12-ungvien-tim-them-trang-khac | Ứng viên | Tìm thêm việc cho CV trên trang khác: xem trước đúng từ khóa sẽ gửi (nhóm ngành + kỹ năng, ≤ 3 từ khóa), số lượt còn lại | 4.2 Mở rộng theo GVHD |
 | 13-ungvien-muc-phu-hop | Ứng viên | Mức phù hợp có giải thích trên trang tin; lời mời ứng tuyển của NTD (nộp hay không do ứng viên) | 4.2 |
 | 14-ungvien-da-ung-tuyen | Ứng viên | Việc đã ứng tuyển: lời mời ứng tuyển đang chờ, tiến trình, lịch phỏng vấn vòng 2 (xác nhận / xin đổi lịch / .ics) | 4.2 |
 | 15-ungvien-viec-da-luu | Ứng viên | Việc đã lưu | 4.2 |

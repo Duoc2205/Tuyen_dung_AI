@@ -220,9 +220,11 @@ cho toàn hệ thống trong `GET /api/admin/stats` (khóa `pipeline`). Báo cá
   nhất (đổi sang từ khóa tiếng Anh) + kỹ năng chữ Latin phổ biến, bỏ kỹ năng chung chung, **chỉ giữ mục có ở ≥ 2 ứng viên** — từ khóa
   gửi đi không truy ngược được một người cụ thể; không gửi CV ra ngoài. Mức phù hợp của tin tìm được vẫn tính bằng `score_cv_job`.
 - **Ứng viên tự tìm cho một CV** (`GET/POST /api/match/external/{cv_id}`, `sources.search_for_cv`): hộp thoại cho xem trước
-  đúng từ khóa sẽ gửi (`cv_queries`: ≤ 3 tên kỹ năng của CV có trong từ điển, bù từ khóa nhóm ngành top-1), ứng viên bấm
+  đúng từ khóa sẽ gửi (`cv_queries`: từ khóa nhóm ngành top-1 + tên kỹ năng của CV có trong từ điển, tối đa 3), ứng viên bấm
   "Tìm ngay" thì Freelancer.com, Jobicy, Himalayas được gọi song song (mỗi từ khóa một lần, không lượt chung). Tin lưu chung
-  bảng `jobs`, kết quả xếp bằng `score_cv_job` với chính CV đó (không lọc cùng nhóm ngành vì ứng viên chủ động tìm). 3 lượt/người/ngày
+  bảng `jobs`; kết quả chỉ giữ tin cùng nhóm ngành với CV (`CV_SEARCH_GATE`, như gợi ý thường), xếp bằng `score_cv_job` với chính CV
+  đó. Cách chọn từ khóa (chỉ kỹ năng / nhóm ngành + kỹ năng) và có lọc hay không được chọn trên CV val (`eval_sources.py` mục 6:
+  kỹ năng chung như "project management" kéo về tin của ngành khác). 3 lượt/người/ngày
   (đếm trong bộ nhớ, một tiến trình uvicorn; mọi nguồn lỗi thì trả lượt); 429 khi hết lượt. Không giữ kết nối CSDL lúc gọi mạng;
   `source_syncs` ghi trigger `cv`, không lưu từ khóa, không tính vào khoảng cách tối thiểu của lượt đồng bộ.
 - Chuẩn hóa (`norm_*`) về cột của bảng `jobs`: `source`, `source_id` (khóa chống trùng), `external_url`, `org_name`, `pay_text`,
