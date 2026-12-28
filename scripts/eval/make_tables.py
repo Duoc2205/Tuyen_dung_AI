@@ -342,6 +342,20 @@ def sec_sources(x) -> str:
             rows.append([names.get(ds, ds), v["n_cv"], ml, num(r["general"][0]), num(r["general_queries"][0]),
                          num(r["paired"]["mean_diff"]), ci(r["paired"]["ci95"]), pval(r["paired"]["wilcoxon_p"])])
     out.append(table(["Tập CV", "n", "Chỉ số", "Lượt chung", "Lượt chung + từ khóa", "Chênh lệch", "KTC 95%", "Wilcoxon p"], rows))
+    if "gate_text" in d2["sets"]["all"]["p_at_k"]:
+        out.append("\nLọc cùng nhóm ngành (tin ngoài chỉ gợi ý khi nhóm ngành của tin thuộc top-3 nhóm ngành kNN của CV), trên kho "
+                   "lượt chung + từ khóa. (a) nhóm ngành của tin do kNN gán từ nội dung tin (không dùng N8); (b) như hệ thống triển "
+                   "khai: N8 nếu có, không thì kNN — dùng chung nhãn với tiêu chí chấm nên là cận trên. Chênh lệch, KTC, p: (a) so "
+                   "với không lọc.\n")
+        rows = []
+        for ds, v in d2["sets"].items():
+            for m in ("p_at_k", "hit_at_k"):
+                r = v[m]
+                rows.append([names.get(ds, ds), v["n_cv"], metr[m], num(r["general"][0]), num(r["general_queries"][0]),
+                             num(r["gate_text"][0]), num(r["paired_gate"]["mean_diff"]), ci(r["paired_gate"]["ci95"]),
+                             pval(r["paired_gate"]["wilcoxon_p"]), num(r["gate"][0]), n0(round(v["mean_pool"]["gate_text"]))])
+        out.append(table(["Tập CV", "n", "Chỉ số", "Lượt chung", "+ từ khóa", "+ từ khóa, lọc (a)", "Chênh lệch", "KTC 95%",
+                          "Wilcoxon p", "+ từ khóa, lọc (b)", "Tin qua lọc (a)/CV"], rows))
     return "\n".join(out)
 
 

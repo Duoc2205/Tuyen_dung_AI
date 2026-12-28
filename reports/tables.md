@@ -1,6 +1,6 @@
 # Bảng số liệu chương 4 (sinh tự động)
 
-Sinh bởi `scripts/eval/make_tables.py` lúc 2026-12-28 23:20 từ `reports/*.json`. Không sửa tay — chạy lại script sau khi cập nhật thực nghiệm. Dấu phẩy là dấu thập phân.
+Sinh bởi `scripts/eval/make_tables.py` lúc 2026-12-29 01:22 từ `reports/*.json`. Không sửa tay — chạy lại script sau khi cập nhật thực nghiệm. Dấu phẩy là dấu thập phân.
 
 ## Nguồn nhãn
 
@@ -283,6 +283,21 @@ Hướng 2 — tìm thêm theo từ khóa tổng hợp từ CV (accounting, sale
 | CV thuộc nhóm ngành khác | 436 | P@5 nhóm ngành | 0,105 | 0,091 | -0,015 | [-0,024; -0,006] | < 0,001 |
 | CV thuộc nhóm ngành khác | 436 | Hit@5 | 0,234 | 0,193 | -0,041 | [-0,062; -0,023] | < 0,001 |
 | CV thuộc nhóm ngành khác | 436 | Điểm cao nhất | 0,377 | 0,405 | 0,029 | [0,025; 0,032] | < 0,001 |
+
+Lọc cùng nhóm ngành (tin ngoài chỉ gợi ý khi nhóm ngành của tin thuộc top-3 nhóm ngành kNN của CV), trên kho lượt chung + từ khóa. (a) nhóm ngành của tin do kNN gán từ nội dung tin (không dùng N8); (b) như hệ thống triển khai: N8 nếu có, không thì kNN — dùng chung nhãn với tiêu chí chấm nên là cận trên. Chênh lệch, KTC, p: (a) so với không lọc.
+
+| Tập CV | n | Chỉ số | Lượt chung | + từ khóa | + từ khóa, lọc (a) | Chênh lệch | KTC 95% | Wilcoxon p | + từ khóa, lọc (b) | Tin qua lọc (a)/CV |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Tất cả | 599 | P@5 nhóm ngành | 0,139 | 0,152 | 0,182 | 0,030 | [0,018; 0,042] | < 0,001 | 0,262 | 63 |
+| Tất cả | 599 | Hit@5 | 0,317 | 0,302 | 0,319 | 0,017 | [-0,010; 0,042] | 0,211 | 0,384 | 63 |
+| LiveCareer tiếng Anh | 248 | P@5 nhóm ngành | 0,132 | 0,157 | 0,185 | 0,028 | [0,008; 0,050] | 0,008 | 0,249 | 101 |
+| LiveCareer tiếng Anh | 248 | Hit@5 | 0,339 | 0,327 | 0,355 | 0,028 | [-0,008; 0,065] | 0,144 | 0,383 | 101 |
+| CV tổng hợp tiếng Việt | 351 | P@5 nhóm ngành | 0,144 | 0,149 | 0,180 | 0,031 | [0,017; 0,046] | < 0,001 | 0,271 | 36 |
+| CV tổng hợp tiếng Việt | 351 | Hit@5 | 0,302 | 0,285 | 0,293 | 0,009 | [-0,029; 0,046] | 0,639 | 0,385 | 36 |
+| CV thuộc nhóm ngành được tìm riêng | 163 | P@5 nhóm ngành | 0,228 | 0,315 | 0,310 | -0,005 | [-0,032; 0,021] | 0,918 | 0,464 | 77 |
+| CV thuộc nhóm ngành được tìm riêng | 163 | Hit@5 | 0,540 | 0,595 | 0,528 | -0,068 | [-0,135; 0,000] | 0,063 | 0,742 | 77 |
+| CV thuộc nhóm ngành khác | 436 | P@5 nhóm ngành | 0,105 | 0,091 | 0,134 | 0,043 | [0,031; 0,057] | < 0,001 | 0,186 | 58 |
+| CV thuộc nhóm ngành khác | 436 | Hit@5 | 0,234 | 0,193 | 0,241 | 0,048 | [0,025; 0,071] | < 0,001 | 0,250 | 58 |
 
 ## 11. Chatbot chế độ cơ bản (phạm vi chatbot)
 

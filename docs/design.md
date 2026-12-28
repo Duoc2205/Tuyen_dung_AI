@@ -224,6 +224,10 @@ cho toàn hệ thống trong `GET /api/admin/stats` (khóa `pipeline`). Báo cá
   Chạy mô hình ngoài phiên CSDL: mã hóa vector, nhóm ngành = danh mục gốc ánh xạ được (`CATEGORY_MAP`) hoặc kNN trên tin nội bộ
   (tin ngoài không làm láng giềng cho kNN), lĩnh vực con theo `tdai.taxonomy`.
 - Vòng đời: tin có hạn nộp đóng khi quá hạn (như tin nội bộ); tin không có hạn đóng khi không còn thấy ở nguồn quá 3 ngày; thấy lại thì mở.
+- **Lọc cùng nhóm ngành** (`recommend.industry_ok`): tin ngoài chỉ vào danh sách gợi ý, chatbot và báo việc của CV khi nhóm ngành
+  của tin nằm trong top-3 nhóm ngành gợi ý cho CV. Lý do: tin ngoài không có yêu cầu học vấn, kinh nghiệm có cấu trúc nên điểm
+  thuật toán kém phân biệt, tin tìm thêm cho ngành này dễ chen vào top-5 của ngành khác (đo ở `eval_sources.py`). Ứng viên tự chọn
+  nhóm ngành thì không lọc; tin trong hệ thống không lọc.
 - Sau lượt đồng bộ: ứng viên bật nhận gợi ý được báo (Socket.IO, một thông báo/người) nếu có tin mới đủ ngưỡng phù hợp.
 - Ứng tuyển trên trang gốc: `POST /api/applications` với tin ngoài -> 409; giao diện hiện nút "Ứng tuyển trên …" mở trang gốc
   (`rel="noopener noreferrer"`) và ghi rõ nguồn. Thống kê tuyển dụng nội bộ (tổng quan, thị trường) không tính tin ngoài.

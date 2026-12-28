@@ -1131,7 +1131,8 @@ def test_tc45_external_jobs(w):
     """TC45: việc làm từ nguồn ngoài (nguồn giả lập, không gọi mạng) — một lượt đồng bộ thêm tin kèm nguồn, link gốc, thù lao
     gốc, hình thức làm việc, nhóm ngành (ánh xạ danh mục gốc; không ánh xạ được thì kNN) và lĩnh vực con; bỏ tin không phải
     tiếng Anh/Việt; chạy lại không nhân đôi, nguồn giới hạn số lần gọi (Remotive) không bị gọi lại trong 6 giờ; tin vào bộ
-    lọc hình thức/nguồn/lĩnh vực con, bộ đếm lĩnh vực, điểm phù hợp theo CV (thuật toán); không ứng tuyển trong hệ thống
+    lọc hình thức/nguồn/lĩnh vực con, bộ đếm lĩnh vực, điểm phù hợp theo CV (thuật toán), chỉ gợi ý/báo cho CV cùng nhóm
+    ngành (top-3); không ứng tuyển trong hệ thống
     (409); không lẫn vào thống kê thị trường; từ khóa tự tìm chỉ gồm kỹ năng có ở >= 2 ứng viên; tin không còn ở nguồn
     quá 3 ngày -> đóng; mỗi ứng viên nhiều nhất một thông báo gộp; quản trị xem trạng thái, người khác bị chặn."""
     from datetime import datetime, timedelta, timezone
@@ -1195,6 +1196,21 @@ def test_tc45_external_jobs(w):
     assert 0 <= m["score"] <= 1 and "matched_skills" in m["breakdown"]
     r = c.post("/api/applications", json={"job_id": j1["id"], "cv_id": w["cv"]}, headers=w["cand"])
     assert r.status_code == 409 and "trang gốc" in r.json()["detail"]
+    # lọc cùng nhóm ngành: tin ngoài chỉ vào gợi ý / báo việc của CV có nhóm ngành của tin trong top-3; tự chọn nhóm ngành thì thấy
+    from app.models import Job
+    from app.services.recommend import nearest_cvs, recommend_jobs
+    with SessionLocal() as db:
+        cv, job = db.get(CV, w["cv"]), db.get(Job, j1["id"])
+        recs = lambda **kw: {j.id for j, _ in recommend_jobs(db, cv, k=50, n=1000, **kw)}  # noqa: E731
+        alerted = lambda: cv.owner_id in {o for o, _, _ in nearest_cvs(db, job, n=1000)}  # noqa: E731
+        cv.category_suggestions = [{"category": j1["category"], "score": 1.0}]
+        db.flush()
+        assert j1["id"] in recs() and alerted()
+        cv.category_suggestions = [{"category": j7["category"], "score": 1.0}]
+        db.flush()
+        assert j1["id"] not in recs() and not alerted() and j1["id"] in recs(category=j1["category"])
+        assert w["job"] in recs()  # tin trong hệ thống không bị lọc
+        db.rollback()
     ov = c.get("/api/jobs/overview").json()
     assert ov["external_open"] == 3 and all(x["location"] != "Từ xa" for x in ov["top_locations"])
     # chạy lại: không nhân đôi; Remotive (tối đa 4 lần/ngày) không bị gọi lại trong 6 giờ

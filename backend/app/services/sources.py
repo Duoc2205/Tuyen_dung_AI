@@ -5,7 +5,8 @@ Gộp hai hướng GVHD góp ý (28/12/2026), không dùng LLM:
   2. Tự tìm theo CV: thêm từ khóa là kỹ năng và nhóm ngành phổ biến trong CV của ứng viên trên hệ thống — đếm gộp theo
      ứng viên, chỉ dùng mục có ở ít nhất EXTERNAL_MIN_CANDIDATES người, nên không gửi ra ngoài thứ gì gắn với một CV riêng.
 Tin lấy về được mã hóa vector, gán nhóm ngành (ánh xạ danh mục gốc của nguồn; không ánh xạ được thì kNN như CV), gán lĩnh
-vực con (tdai.taxonomy), rồi đi chung luồng gợi ý việc làm: mức phù hợp với từng CV tính bằng score_cv_job như mọi tin khác.
+vực con (tdai.taxonomy), rồi đi chung luồng gợi ý việc làm: mức phù hợp với từng CV tính bằng score_cv_job như mọi tin khác,
+nhưng chỉ gợi ý / báo cho CV có nhóm ngành của tin trong top-3 nhóm ngành gợi ý (recommend.industry_ok).
 Ứng viên có tin mới đủ điểm nhận MỘT thông báo gộp mỗi lượt.
 
 Chọn nguồn theo điều kiện sử dụng: API công khai cho phép hiển thị lại tin kèm ghi nguồn, nút ứng tuyển dẫn về trang gốc.

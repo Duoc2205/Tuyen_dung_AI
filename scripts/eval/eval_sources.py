@@ -15,6 +15,9 @@
     So sánh kho "chỉ lượt chung" với "lượt chung + từ khóa" trên cùng CV (tách nhóm CV có nhóm ngành được tìm riêng): P@5 nhóm ngành (tin top-5 theo điểm thuật
     toán score_cv_job có nhãn N8 trùng nhóm ngành CV; tin không có nhãn N8 tính là không liên quan — ước lượng thận
     trọng), Hit@5, điểm phù hợp cao nhất; so sánh cặp: bootstrap + Wilcoxon.
+ 5. Lọc cùng nhóm ngành (recommend.industry_ok): tin ngoài chỉ gợi ý khi nhóm ngành của tin thuộc top-3 nhóm ngành kNN
+    của CV. Hai cách lấy nhóm ngành của tin: (a) thận trọng — kNN trên nội dung tin, không dùng N8 (N8 là nhãn để chấm);
+    (b) như hệ thống triển khai — N8 nếu có, không thì kNN; (b) dùng chung nhãn với tiêu chí chấm nên là cận trên.
 Chỉ lưu số liệu tổng hợp vào reports/ (không chép nội dung tin của nguồn vào repo).
 """
 import argparse
@@ -42,6 +45,7 @@ from tdai.taxonomy import OTHER, subcategory  # noqa: E402
 
 from app.config import settings  # noqa: E402
 from app.services import sources as S  # noqa: E402
+from app.services.recommend import industry_ok  # noqa: E402
 from app.services.embedding import job_struct  # noqa: E402
 
 SNAP = ROOT / "data" / "external"
@@ -128,12 +132,20 @@ def collection(meta, jl) -> dict:
     return out
 
 
-def knn_eval(enc, jl, X) -> tuple[dict, list[str]]:
+def fit_knn(enc) -> IndustryKNN:
+    """kNN nhóm ngành của hệ thống (TUNED), láng giềng = JD VietJobs train — dùng cho cả tin ngoài và CV."""
     jds = load_jds()
     tj = jds[(jds.split == "train") & jds.category.notna() & jds.jd_id.str.startswith("vj_")]
     J = enc._cached("jd", tj.jd_id.tolist(), lambda i: jd_struct_text(jds.loc[i]))
-    knn = IndustryKNN(**TUNED).fit(np.stack([J[i] for i in tj.jd_id]), tj.category.to_numpy())
-    pred = [[x["category"] for x in p["top"]] for p in knn.predict(X, top=3)]
+    return IndustryKNN(**TUNED).fit(np.stack([J[i] for i in tj.jd_id]), tj.category.to_numpy())
+
+
+def top3(knn, X) -> list[list[str]]:
+    return [[x["category"] for x in p["top"]] for p in knn.predict(X, top=3)]
+
+
+def knn_eval(knn, jl, X) -> tuple[dict, list[list[str]], list[str]]:
+    pred = top3(knn, X)
     final = [j["n8"] or p[0] for j, p in zip(jl, pred)]  # đúng quy tắc của classify_new
     lab = [(j, p) for j, p in zip(jl, pred) if j["n8"]]
     res = {"n_labeled": len(lab), "n_unlabeled": len(jl) - len(lab), "config": TUNED,
@@ -147,7 +159,7 @@ def knn_eval(enc, jl, X) -> tuple[dict, list[str]]:
     for c, n in Counter(j["n8"] for j, _ in lab).most_common():
         s = [(j, p) for j, p in lab if j["n8"] == c]
         res["by_label"][c] = {"n": n, "top1": share(p[0] == c for j, p in s)}
-    return res, final
+    return res, pred, final
 
 
 def sub_coverage(jl, final) -> dict:
@@ -161,7 +173,10 @@ def sub_coverage(jl, final) -> dict:
             "external": {"n": len(ext), "covered": share(ext)}}
 
 
-def direction2(enc, jl, X, queries) -> dict:
+POOLS = ("general", "general_queries", "gate_text", "gate")  # chung | + từ khóa | + từ khóa, lọc (a) | + từ khóa, lọc (b)
+
+
+def direction2(enc, knn, jl, X, queries, pred, final) -> dict:
     pop = population()
     qset = set(queries)
     general = np.array([None in j["qs"] for j in jl])
@@ -170,6 +185,8 @@ def direction2(enc, jl, X, queries) -> dict:
     jobs = [SimpleNamespace(skills=jl[i]["skills"], edu_min="khong_yeu_cau", exp_months=jl[i]["exp_months"]) for i in idx]
     n8 = [jl[i]["n8"] for i in idx]
     gen = general[idx]
+    cat_text = [SimpleNamespace(source=jl[i]["source"], category=pred[i][0]) for i in idx]
+    cat_final = [SimpleNamespace(source=jl[i]["source"], category=final[i]) for i in idx]
     targeted = {c for c, q in S.CATEGORY_QUERY.items() if q in qset}  # nhóm ngành có từ khóa riêng trong lượt tìm thêm
     rows = []
     for src, df in pop.items():
@@ -177,27 +194,36 @@ def direction2(enc, jl, X, queries) -> dict:
         E = enc._cached(f"cv_{src}", df.cv_id.tolist(), lambda i: cv_struct_text(rec.loc[i].to_dict()))
         Q = np.stack([E[i] for i in df.cv_id])
         C = Q @ X[idx].T
-        for r, cos in zip(df.itertuples(), C):
+        for r, cos, c3 in zip(df.itertuples(), C, top3(knn, Q)):
             parsed = {"technical_skills": list(r.technical_skills), "education_level": r.education_level,
                       "total_experience_months": r.total_experience_months}
             tot = np.array([score_cv_job(parsed, j, float(c))["total"] for j, c in zip(jobs, cos)])
             order = np.argsort(-tot, kind="stable")
-            for pool, keep in (("general", order[gen[order]]), ("general_queries", order)):
+            cats = [{"category": c} for c in c3]
+            ok_text = np.array([industry_ok(j, cats) for j in cat_text])
+            ok_final = np.array([industry_ok(j, cats) for j in cat_final])
+            for pool, keep in (("general", order[gen[order]]), ("general_queries", order),
+                               ("gate_text", order[ok_text[order]]), ("gate", order[ok_final[order]])):
                 top = keep[:K]
                 rel = [n8[t] == r.category_vj for t in top]
-                rows.append({"set": src, "cv_id": r.cv_id, "pool": pool, "targeted": r.category_vj in targeted, "p_at_k": float(np.mean(rel)) if len(top) else 0.0,
-                             "hit_at_k": float(any(rel)), "best": float(tot[keep[0]]) if len(keep) else 0.0})
+                rows.append({"set": src, "cv_id": r.cv_id, "pool": pool, "targeted": r.category_vj in targeted,
+                             "p_at_k": float(np.mean(rel)) if len(top) else 0.0, "hit_at_k": float(any(rel)),
+                             "best": float(tot[keep[0]]) if len(keep) else 0.0, "n_pool": len(keep)})
     df = pd.DataFrame(rows)
     out = {"queries": queries, "k": K, "min_candidates": settings.external_min_candidates,
            "targeted_categories": sorted(targeted),
            "pool_size": {"general": int(general.sum()), "general_queries": int(full.sum())}, "sets": {}}
     groups = [("all", df), *df.groupby("set"), ("targeted", df[df.targeted]), ("untargeted", df[~df.targeted])]
     for name, d in groups:
-        res = {"n_cv": int(d.cv_id.nunique())}
+        res = {"n_cv": int(d.cv_id.nunique()),
+               "mean_pool": {p: round(float(d[d.pool == p].n_pool.mean()), 1) for p in POOLS}}
         for m in ("p_at_k", "hit_at_k", "best"):
-            a = d[d.pool == "general"].set_index("cv_id")[m]
-            b = d[d.pool == "general_queries"].set_index("cv_id")[m]
-            res[m] = {"general": mean_ci(a), "general_queries": mean_ci(b), "paired": paired_compare(a, b)}
+            v = {p: d[d.pool == p].set_index("cv_id")[m] for p in POOLS}
+            res[m] = {p: mean_ci(v[p]) for p in POOLS}
+            res[m]["paired"] = paired_compare(v["general"], v["general_queries"])  # tác dụng của hướng 2
+            if m != "best":  # lọc bớt tin thì điểm cao nhất chỉ có thể giảm — không phải chỉ số chất lượng
+                res[m]["paired_gate"] = paired_compare(v["general_queries"], v["gate_text"])  # tác dụng của bộ lọc (a)
+                res[m]["paired_gate_vs_general"] = paired_compare(v["general"], v["gate_text"])  # hệ thống mới vs lượt chung
         out["sets"][name] = res
     return out
 
@@ -215,9 +241,10 @@ def main():
     enc = Encoder()
     X = enc.encode([jd_struct_text(job_struct(SimpleNamespace(title=j["title"], requirements="", description=j["description"],
                                                                skills=j["skills"]))) for j in jl], "jd")
-    knn, final = knn_eval(enc, jl, X)
-    rep = {"fetched_at": meta["fetched_at"], "collection": collection(meta, jl), "industry_knn_vs_n8": knn,
-           "subcategory": sub_coverage(jl, final), "direction2": direction2(enc, jl, X, meta["queries"])}
+    knn = fit_knn(enc)
+    kres, pred, final = knn_eval(knn, jl, X)
+    rep = {"fetched_at": meta["fetched_at"], "collection": collection(meta, jl), "industry_knn_vs_n8": kres,
+           "subcategory": sub_coverage(jl, final), "direction2": direction2(enc, knn, jl, X, meta["queries"], pred, final)}
     OUT.write_text(json.dumps(rep, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
     print(json.dumps({k: rep[k] for k in ("industry_knn_vs_n8",)}, ensure_ascii=False)[:600])
     print(json.dumps(rep["direction2"]["sets"]["all"], ensure_ascii=False))
