@@ -121,8 +121,8 @@ class SourceSync(Base):
     source: Mapped[str] = mapped_column(String(20), index=True)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    trigger: Mapped[str] = mapped_column(String(10), default="schedule")  # schedule | admin
-    queries: Mapped[list] = mapped_column(JSON, default=list)   # từ khóa đã tìm (tổng hợp từ CV, không gắn với người nào)
+    trigger: Mapped[str] = mapped_column(String(10), default="schedule")  # schedule | admin | cv (ứng viên tự tìm cho một CV)
+    queries: Mapped[list] = mapped_column(JSON, default=list)   # từ khóa đã tìm (tổng hợp từ CV, không gắn với người nào; lượt "cv": để trống)
     fetched: Mapped[int] = mapped_column(Integer, default=0)    # số tin nhận về (sau lọc ngôn ngữ, trùng)
     created: Mapped[int] = mapped_column(Integer, default=0)
     updated: Mapped[int] = mapped_column(Integer, default=0)

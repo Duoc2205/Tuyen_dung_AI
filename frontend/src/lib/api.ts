@@ -354,6 +354,9 @@ export interface MyInvitation extends Invitation {
 
 // lọc gợi ý theo CV: nhóm ngành -> lĩnh vực con, hình thức làm việc, nguồn tin (máy chủ lọc ngay trong truy vấn vector)
 export type MatchFilter = Pick<JobQuery, "category" | "subcategory" | "work_type" | "origin">
+// ứng viên tự tìm thêm việc cho một CV trên trang khác: xem trước đúng từ khóa sẽ gửi (tối đa 3 tên kỹ năng), rồi mới tìm
+export type ExternalPreview = { queries: string[]; sources: string[]; remaining: number; daily: number }
+export type ExternalSearch = { queries: string[]; found: number; new: number; failed: string[]; remaining: number; jobs: JobMatch[] }
 
 export interface JobQuery {
   q?: string
@@ -481,6 +484,8 @@ export const api = {
   deleteCV: (id: number) => request<void>(`/api/cvs/${id}`, { method: "DELETE" }),
 
   matchJobs: (cvId: number, k = 10, f: MatchFilter = {}) => request<JobMatch[]>(`/api/match/jobs?${qs({ cv_id: cvId, k, ...f })}`),
+  externalPreview: (cvId: number) => request<ExternalPreview>(`/api/match/external/${cvId}`),
+  externalSearch: (cvId: number, k = 10) => request<ExternalSearch>(`/api/match/external/${cvId}?k=${k}`, { method: "POST" }),
   matchJob: (jobId: number, cvId: number) => request<JobMatch>(`/api/match/job/${jobId}?cv_id=${cvId}`),
   whatIf: (cvId: number, skills: string[], k = 10) =>
     request<WhatIf>("/api/match/what-if", { method: "POST", body: JSON.stringify({ cv_id: cvId, add_skills: skills, k }) }),

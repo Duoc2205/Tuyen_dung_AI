@@ -898,6 +898,8 @@ def test_tc42_authorization_matrix(w, monkeypatch):
         ("GET", f"/api/match/job/{jid}?cv_id={cv}", None, [other, rec]),
         ("POST", "/api/match/what-if", {"cv_id": cv, "add_skills": ["go"]}, [other, rec]),
         ("GET", f"/api/match/skill-gains?cv_id={cv}", None, [other, rec]),
+        ("GET", f"/api/match/external/{cv}", None, [other, rec, None]),
+        ("POST", f"/api/match/external/{cv}", None, [other, rec, None]),
         ("POST", "/api/applications", {"job_id": jid, "cv_id": cv}, [other, rec]),        # nộp bằng CV người khác
         ("DELETE", f"/api/applications/{aid}", None, [other, rec, None]),
         ("POST", f"/api/applications/{aid}/offer", {"accept": True}, [other, rec]),
@@ -1254,3 +1256,93 @@ def test_tc45_external_jobs(w):
     fr = next(s for s in st["sources"] if s["source"] == "freelancer")
     assert fr["open"] == 2 and fr["last"]["fetched"] == 2 and st["runs"][0]["error"] is None and not st["running"]
 
+
+
+def test_tc46_external_search_for_cv(w, monkeypatch):
+    """TC46: ứng viên tự tìm thêm việc cho một CV trên trang khác (nguồn giả lập, không gọi mạng) — xem trước đúng từ khóa sẽ
+    gửi: tối đa 3 tên kỹ năng có trong từ điển (kỹ năng tự ghi lạ, kỹ năng chung chung không gửi; thiếu thì bù từ khóa nhóm
+    ngành); mỗi nguồn tìm theo từ khóa gọi một lần cho mỗi từ khóa, không gọi Remotive; kết quả lưu kèm nguồn, chấm bằng
+    thuật toán, xếp giảm dần; nguồn lỗi không chặn nguồn khác, mọi nguồn lỗi thì không tính lượt; lịch sử không lưu từ khóa
+    và không chặn lượt đồng bộ; hết lượt trong ngày -> 429; CV người khác -> 404; nhà tuyển dụng -> 403; CV không có kỹ năng -> 422."""
+    from sqlalchemy import select
+
+    from app.config import settings
+    from app.db import SessionLocal
+    from app.models import CV, SourceSync
+    from app.services import sources as src
+    c, cv_id, daily = w["c"], w["cv"], settings.external_cv_search_daily
+    monkeypatch.setattr(src, "_cv_used", {})
+    monkeypatch.setattr(src.time, "sleep", lambda s: None)
+    with SessionLocal() as db:
+        cv = db.get(CV, cv_id)
+        keep = cv.parsed, cv.category_suggestions
+        cv.parsed = {**cv.parsed, "technical_skills": ["cobol-rieng", "java", "excel", "spring", "mysql", "docker"]}
+        db.commit()
+    url, n_ext = f"/api/match/external/{cv_id}", c.get("/api/jobs", params={"origin": "external"}).json()["total"]
+    pv = c.get(url, headers=w["cand"]).json()
+    assert pv["queries"] == ["java", "spring", "mysql"] and pv["remaining"] == daily
+    assert pv["sources"] == ["Freelancer.com", "Jobicy", "Himalayas"]
+    assert src.cv_queries({"technical_skills": ["java", "cobol-rieng"]}, [{"category": src.IT, "score": 1}]) == ["java", "software"]
+    ts = int(__import__("time").time())
+    fl = [{"id": 9101, "status": "active", "language": "en", "seo_url": "java/fake-9101", "title": "Java Spring developer for REST API",
+           "description": "Spring Boot, MySQL backend.", "budget": {"minimum": 300, "maximum": 600}, "currency": {"code": "USD"},
+           "jobs": [{"name": "Java", "category": {"name": "Websites, IT & Software"}}, {"name": "MySQL", "category": {"name": "Websites, IT & Software"}}],
+           "type": "fixed", "time_submitted": ts, "bidperiod": 7},
+          {"id": 9102, "status": "active", "language": "en", "seo_url": "logo/fake-9102", "title": "Logo design for a bakery",
+           "description": "Need a modern logo.", "budget": {"minimum": 30, "maximum": 80}, "currency": {"code": "USD"},
+           "jobs": [{"name": "Logo Design", "category": {"name": "Design, Media & Architecture"}}],
+           "type": "fixed", "time_submitted": ts, "bidperiod": 7}]
+    calls = []
+
+    def fake(name, out):
+        def page(cl, q):
+            calls.append((name, q))
+            if out is None:
+                raise RuntimeError("nguồn lỗi")
+            return out
+        return page
+    norms = {"freelancer": src.norm_freelancer, "jobicy": src.norm_jobicy, "himalayas": src.norm_himalayas, "remotive": src.norm_remotive}
+    use = lambda **o: [monkeypatch.setitem(src.FETCHERS, k, (fake(k, o.get(k, [])), norms[k])) for k in norms]  # noqa: E731
+    # mọi nguồn lỗi -> không tính lượt
+    use(freelancer=None, jobicy=None, himalayas=None)
+    r = c.post(url, headers=w["cand"]).json()
+    assert r["failed"] == ["Freelancer.com", "Jobicy", "Himalayas"] and r["jobs"] == [] and r["remaining"] == daily
+    calls.clear()
+    use(freelancer=fl, jobicy=None)
+    r = c.post(url, headers=w["cand"])
+    assert r.status_code == 200
+    d = r.json()
+    q = pv["queries"]
+    assert sorted(calls) == sorted([("freelancer", x) for x in q] + [("himalayas", x) for x in q] + [("jobicy", "java")])
+    assert d["queries"] == q and d["failed"] == ["Jobicy"] and d["new"] == 2 and d["found"] == 2 and d["remaining"] == daily - 1
+    scores = [m["score"] for m in d["jobs"]]
+    assert scores == sorted(scores, reverse=True) and d["jobs"][0]["job"]["title"] == "Java Spring developer for REST API"
+    assert all(m["job"]["source"] == "freelancer" and m["job"]["external_url"] and m["job"]["category"] for m in d["jobs"])
+    assert "java" in {s.lower() for s in d["jobs"][0]["breakdown"]["matched_skills"]}
+    assert c.get("/api/jobs", params={"origin": "external"}).json()["total"] == n_ext + 2  # lưu chung với tin đồng bộ
+    with SessionLocal() as db:
+        runs = db.scalars(select(SourceSync).where(SourceSync.trigger == "cv")).all()
+    assert len(runs) == 6 and all(x.queries == [] for x in runs)
+    # lượt tìm theo CV (Himalayas vừa gọi thành công) không chặn lượt đồng bộ, dù Himalayas cần cách nhau 2 giờ
+    calls.clear()
+    src.sync("admin", fetchers={"himalayas": (fake("himalayas", []), src.norm_himalayas)})
+    assert ("himalayas", None) in calls
+    # hết lượt trong ngày -> 429 (không gọi nguồn); quyền
+    for _ in range(daily - 1):
+        assert c.post(url, headers=w["cand"]).status_code == 200
+    calls.clear()
+    r = c.post(url, headers=w["cand"])
+    assert r.status_code == 429 and "lượt" in r.json()["detail"] and not calls
+    assert c.get(url, headers=w["cand"]).json()["remaining"] == 0
+    assert c.post(url, headers=w["cand2"]).status_code == 404 and c.get(url, headers=w["cand2"]).status_code == 404
+    assert c.post(url, headers=w["rec"]).status_code == 403
+    with SessionLocal() as db:
+        cv = db.get(CV, cv_id)
+        cv.parsed, cv.category_suggestions = {**cv.parsed, "technical_skills": ["cobol-rieng"]}, None
+        db.commit()
+    monkeypatch.setattr(src, "_cv_used", {})
+    assert c.get(url, headers=w["cand"]).json()["queries"] == [] and c.post(url, headers=w["cand"]).status_code == 422
+    with SessionLocal() as db:
+        cv = db.get(CV, cv_id)
+        cv.parsed, cv.category_suggestions = keep
+        db.commit()

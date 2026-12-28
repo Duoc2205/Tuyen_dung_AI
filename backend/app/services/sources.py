@@ -8,6 +8,8 @@ Tin lấy về được mã hóa vector, gán nhóm ngành (ánh xạ danh mục
 vực con (tdai.taxonomy), rồi đi chung luồng gợi ý việc làm: mức phù hợp với từng CV tính bằng score_cv_job như mọi tin khác,
 nhưng chỉ gợi ý / báo cho CV có nhóm ngành của tin trong top-3 nhóm ngành gợi ý (recommend.industry_ok).
 Ứng viên có tin mới đủ điểm nhận MỘT thông báo gộp mỗi lượt.
+Ngoài ra ứng viên tự bấm "Tìm thêm việc" cho một CV (search_for_cv): chỉ gửi tối đa 3 tên kỹ năng của CV có trong từ điển kỹ
+năng (cv_queries), không gửi văn bản CV hay thông tin cá nhân; giới hạn số lượt mỗi ngày (EXTERNAL_CV_SEARCH_DAILY).
 
 Chọn nguồn theo điều kiện sử dụng: API công khai cho phép hiển thị lại tin kèm ghi nguồn, nút ứng tuyển dẫn về trang gốc.
 vLance.vn chặn truy cập tự động (Cloudflare) nên không dùng — không vượt cơ chế chặn của trang nào.
@@ -271,14 +273,21 @@ FETCHERS = {"freelancer": (page_freelancer, norm_freelancer), "jobicy": (page_jo
             "remotive": (page_remotive, norm_remotive), "himalayas": (page_himalayas, norm_himalayas)}
 
 
-def collect(page, client: httpx.Client, queries: list[str]) -> list[tuple[str | None, dict]]:
-    """Lượt chung + một lượt cho mỗi từ khóa -> [(từ khóa, tin thô)]; nghỉ 1 giây giữa các lần gọi (nhẹ tay với nguồn)."""
+def collect(page, client: httpx.Client, queries: list[str], general: bool = True) -> list[tuple[str | None, dict]]:
+    """Lượt chung (general) + một lượt cho mỗi từ khóa -> [(từ khóa, tin thô)]; nghỉ 1 giây giữa các lần gọi (nhẹ tay với nguồn)."""
     out = []
-    for i, q in enumerate([None, *queries]):
+    for i, q in enumerate([None, *queries] if general else queries):
         if i:
             time.sleep(1)
         out += [(q, x) for x in page(client, q)]
     return out
+
+
+def fetch(page, norm, queries: list[str], general: bool = True) -> list[dict]:
+    """Gọi một nguồn rồi chuẩn hóa -> tin hợp lệ, không trùng source_id."""
+    with httpx.Client(timeout=TIMEOUT, headers={"User-Agent": UA}, follow_redirects=True) as client:
+        raw = collect(page, client, queries, general)
+    return list({i["source_id"]: i for i in (norm(x) for _, x in raw) if i}.values())
 
 
 # ---------------- hướng 2: từ khóa tổng hợp từ CV ----------------
@@ -412,6 +421,7 @@ def alerts(job_ids: list[int]) -> list[tuple]:
 
 # ---------------- một lượt đồng bộ ----------------
 _running = threading.Lock()
+_write = threading.Lock()  # lượt đồng bộ và các lượt tìm theo CV ghi tin lần lượt (tránh hai bên cùng thêm một source_id)
 
 
 def due(db, now: datetime) -> bool:
@@ -436,8 +446,9 @@ def sync(trigger: str = "schedule", now: datetime | None = None, fetchers: dict 
         now = now or datetime.now(timezone.utc)
         with SessionLocal() as db:
             queries = skill_queries(db)
-            last_ok = dict(db.execute(select(SourceSync.source, func.max(SourceSync.started_at))
-                                      .where(SourceSync.error.is_(None)).group_by(SourceSync.source)).all())
+            last_ok = dict(db.execute(select(SourceSync.source, func.max(SourceSync.started_at))  # lượt tìm theo CV không tính
+                                      .where(SourceSync.error.is_(None), SourceSync.trigger != "cv")
+                                      .group_by(SourceSync.source)).all())
         for src, (page, norm) in (fetchers or FETCHERS).items():
             gap = SOURCES[src]["min_gap_h"]
             if gap and last_ok.get(src) and now - last_ok[src] < timedelta(hours=gap):
@@ -445,11 +456,9 @@ def sync(trigger: str = "schedule", now: datetime | None = None, fetchers: dict 
             q = queries if SOURCES[src]["queries"] else []
             rec = SourceSync(source=src, started_at=datetime.now(timezone.utc), trigger=trigger, queries=q)
             try:
-                with httpx.Client(timeout=TIMEOUT, headers={"User-Agent": UA}, follow_redirects=True) as client:
-                    raw = collect(page, client, q)
-                items = list({i["source_id"]: i for i in (norm(x) for _, x in raw) if i}.values())
+                items = fetch(page, norm, q)
                 rec.fetched = len(items)
-                with SessionLocal() as db:
+                with _write, SessionLocal() as db:
                     st = upsert(db, items, now)
                     rec.created, rec.updated, rec.closed = st["created"], st["updated"], close_unseen(db, src, now)
                     db.commit()
@@ -482,3 +491,92 @@ def is_running() -> bool:
 
 def last_syncs(db, limit: int = 30) -> list[SourceSync]:
     return db.scalars(select(SourceSync).order_by(SourceSync.started_at.desc()).limit(limit)).all()
+
+
+# ---------------- ứng viên tự tìm thêm cho một CV ----------------
+CV_SOURCES = [k for k, v in SOURCES.items() if v["queries"]]  # Remotive không tìm theo từ khóa (và chỉ 4 lần gọi/ngày)
+_cv_used: dict[int, tuple] = {}  # user_id -> (ngày theo giờ VN, số lượt đã dùng)
+_cv_lock = threading.Lock()
+
+
+def cv_queries(parsed: dict | None, cats: list | None, n: int = 3) -> list[str]:
+    """Từ khóa gửi đi khi ứng viên bấm tìm cho một CV: tối đa n tên kỹ năng của CV có trong từ điển kỹ năng (học trên JD
+    VietJobs train), theo thứ tự trong CV. Kỹ năng tự ghi không có trong từ điển, văn bản CV, thông tin cá nhân không bao giờ
+    được gửi; CV ít kỹ năng thì bù bằng từ khóa tiếng Anh của nhóm ngành gợi ý top-1."""
+    from .cv_pipeline import _get_parser
+    tech = _get_parser().tech
+    out = []
+    for s in (parsed or {}).get("technical_skills") or []:
+        s = s.strip().lower()
+        if s in tech and SKILL_RX.match(s) and s not in GENERIC and s not in out:
+            out.append(s)
+    cat = CATEGORY_QUERY.get(cats[0]["category"]) if cats else None
+    if len(out) < n and cat and cat not in out:
+        out.append(cat)
+    return out[:n]
+
+
+def cv_left(uid: int, now: datetime | None = None) -> int:
+    """Số lượt tìm theo CV còn lại hôm nay (giờ Việt Nam) của một người dùng."""
+    day = (now or datetime.now(timezone.utc)).astimezone(VN).date()
+    d, k = _cv_used.get(uid, (day, 0))
+    return max(0, settings.external_cv_search_daily - (k if d == day else 0))
+
+
+def cv_take(uid: int, give_back: bool = False, now: datetime | None = None) -> bool:
+    """Dùng một lượt (False nếu hết lượt hôm nay); give_back=True trả lại lượt khi mọi nguồn đều lỗi.
+    shortcut: đếm trong bộ nhớ vì backend chạy một tiến trình uvicorn; khởi động lại thì đếm lại từ đầu — chạy nhiều tiến
+    trình thì chuyển sang bảng trong CSDL."""
+    day = (now or datetime.now(timezone.utc)).astimezone(VN).date()
+    with _cv_lock:
+        d, k = _cv_used.get(uid, (day, 0))
+        k = k if d == day else 0
+        if give_back:
+            _cv_used[uid] = (day, max(0, k - 1))
+            return True
+        if k >= settings.external_cv_search_daily:
+            return False
+        _cv_used[uid] = (day, k + 1)
+        return True
+
+
+def search_for_cv(queries: list[str], now: datetime | None = None) -> dict:
+    """Ứng viên bấm "Tìm thêm việc" cho một CV: mỗi nguồn tìm được theo từ khóa gọi một lần cho mỗi từ khóa (không có lượt
+    chung), các nguồn chạy song song; lưu tin như lượt đồng bộ, mã hóa + gán nhóm ngành
+    -> {"source_ids", "new", "ok", "failed"}. Không giữ kết nối CSDL trong lúc gọi mạng. Lịch sử (SourceSync, trigger "cv")
+    không lưu từ khóa để không gắn được với CV nào; lượt này không tính vào khoảng cách tối thiểu của lượt đồng bộ."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from ..db import SessionLocal
+    now = now or datetime.now(timezone.utc)
+
+    def one(src: str):
+        page, norm = FETCHERS[src]
+        rec = SourceSync(source=src, started_at=datetime.now(timezone.utc), trigger="cv", queries=[])
+        try:
+            items = fetch(page, norm, queries, general=False)
+        except Exception as e:  # nguồn lỗi: các nguồn khác vẫn trả kết quả
+            log.exception("Tìm theo CV ở %s lỗi", src)
+            rec.error, items = f"{type(e).__name__}: {e}"[:500], []
+        rec.fetched = len(items)
+        return rec, items
+
+    with ThreadPoolExecutor(len(CV_SOURCES)) as ex:
+        res = list(ex.map(one, CV_SOURCES))
+    ids, new = [], 0
+    with _write, SessionLocal() as db:
+        for rec, items in res:
+            if items:
+                st = upsert(db, items, now)
+                rec.created, rec.updated = st["created"], st["updated"]
+                new += st["created"]
+                ids += [i["source_id"] for i in items]
+            rec.finished_at = datetime.now(timezone.utc)
+            db.add(rec)
+        db.commit()
+    classify_new()
+    if new:
+        from ..routers.jobs import clear_caches
+        clear_caches()
+    return {"source_ids": ids, "new": new, "ok": sum(1 for r, _ in res if not r.error),
+            "failed": [SOURCES[r.source]["name"] for r, _ in res if r.error]}

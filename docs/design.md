@@ -18,8 +18,8 @@ Phân quyền theo vai trò bằng JWT (`security.require(*roles)`); mỗi vai t
 Quyền của NTD đi theo công ty: tài khoản NTD không gắn công ty bị chặn ở mọi API NTD (tin VietJobs nhập về không có công ty,
 tránh khớp nhầm khi so `company_id`). Token mang `iat`; `security.user_from_token` (dùng chung cho API và Socket.IO) từ chối
 token sai/hết hạn, tài khoản bị khóa, token cấp trước lần đổi mật khẩu gần nhất (`users.password_changed_at`) — đổi mật khẩu
-là đăng xuất mọi phiên cũ, phiên hiện tại nhận token mới. Kiểm thử tự động: TC42 gọi 43 API gắn tài nguyên bằng tài khoản
-không sở hữu (103 lần) và kiểm tra dữ liệu không đổi.
+là đăng xuất mọi phiên cũ, phiên hiện tại nhận token mới. Kiểm thử tự động: TC42 gọi 45 API gắn tài nguyên bằng tài khoản
+không sở hữu (109 lần) và kiểm tra dữ liệu không đổi.
 
 **Hỗ trợ tài khoản** (`routers/admin.py`, TC44). Hệ thống không gửi email nên quên mật khẩu đi qua quản trị: quản trị cấp
 mật khẩu tạm (sinh ngẫu nhiên, chỉ hiện một lần, mọi phiên cũ mất hiệu lực, gỡ khóa tạm do nhập sai), người dùng đổi lại ở
@@ -219,6 +219,12 @@ cho toàn hệ thống trong `GET /api/admin/stats` (khóa `pipeline`). Báo cá
 - **Hướng 2 — tự tìm theo CV**: `pick_queries` đếm theo người trên CV đã phân tích của ứng viên đang hoạt động: 2 nhóm ngành phổ biến
   nhất (đổi sang từ khóa tiếng Anh) + kỹ năng chữ Latin phổ biến, bỏ kỹ năng chung chung, **chỉ giữ mục có ở ≥ 2 ứng viên** — từ khóa
   gửi đi không truy ngược được một người cụ thể; không gửi CV ra ngoài. Mức phù hợp của tin tìm được vẫn tính bằng `score_cv_job`.
+- **Ứng viên tự tìm cho một CV** (`GET/POST /api/match/external/{cv_id}`, `sources.search_for_cv`): hộp thoại cho xem trước
+  đúng từ khóa sẽ gửi (`cv_queries`: ≤ 3 tên kỹ năng của CV có trong từ điển, bù từ khóa nhóm ngành top-1), ứng viên bấm
+  "Tìm ngay" thì Freelancer.com, Jobicy, Himalayas được gọi song song (mỗi từ khóa một lần, không lượt chung). Tin lưu chung
+  bảng `jobs`, kết quả xếp bằng `score_cv_job` với chính CV đó (không lọc cùng nhóm ngành vì ứng viên chủ động tìm). 3 lượt/người/ngày
+  (đếm trong bộ nhớ, một tiến trình uvicorn; mọi nguồn lỗi thì trả lượt); 429 khi hết lượt. Không giữ kết nối CSDL lúc gọi mạng;
+  `source_syncs` ghi trigger `cv`, không lưu từ khóa, không tính vào khoảng cách tối thiểu của lượt đồng bộ.
 - Chuẩn hóa (`norm_*`) về cột của bảng `jobs`: `source`, `source_id` (khóa chống trùng), `external_url`, `org_name`, `pay_text`,
   `work_type`, `source_category`, `deadline`, `seen_at`. Tin thiếu danh sách kỹ năng: tìm trong mô tả bằng từ điển của bộ đọc CV.
   Chạy mô hình ngoài phiên CSDL: mã hóa vector, nhóm ngành = danh mục gốc ánh xạ được (`CATEGORY_MAP`) hoặc kNN trên tin nội bộ

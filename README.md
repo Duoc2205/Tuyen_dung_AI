@@ -15,7 +15,8 @@
 - **Quản trị**: người dùng (khóa, cấp mật khẩu tạm, xóa tài khoản theo yêu cầu), tin tuyển dụng, nhóm ngành, thống kê,
   nguồn việc làm ngoài.
 - **Việc làm từ trang ngoài**: lấy thêm việc toàn thời gian / bán thời gian / freelance từ Freelancer.com, Jobicy, Remotive, Himalayas
-  qua API công khai — theo khung giờ cố định trong ngày, và tự tìm thêm theo từ khóa tổng hợp từ CV (không gửi CV ra ngoài).
+  qua API công khai — theo khung giờ cố định trong ngày, và tự tìm thêm theo từ khóa tổng hợp từ CV (không gửi CV ra ngoài);
+  ứng viên cũng tự bấm tìm thêm cho một CV (chỉ gửi tối đa 3 tên kỹ năng, xem trước trước khi gửi).
   Mức phù hợp vẫn do thuật toán tính; ứng tuyển trên trang gốc. Bấm một nhóm ngành để mở ra các lĩnh vực con.
 
 Nguyên tắc thiết kế:
@@ -77,7 +78,7 @@ Không có `ANTHROPIC_API_KEY`: CV được phân tích bằng bộ quy tắc, t
 Kiểm thử: `pytest` (đơn vị + tích hợp API), `cd frontend && npx playwright test` (e2e),
 `locust -f tests/load/locustfile.py` (hiệu năng, cài bằng `pip install -r requirements-dev.txt`).
 Kịch bản kiểm thử chức năng 3 phân hệ, gồm bảo mật và ma trận phân quyền: `scripts/eval/eval_functional.py --e2e` ->
-[reports/functional.md](reports/functional.md) (hiện 52/52 đạt).
+[reports/functional.md](reports/functional.md) (hiện 53/53 đạt).
 Kiểm thử e2e/Locust tạo tài khoản `@example.com`; trước khi demo dọn bằng `backend/scripts/cleanup_test_data.py --apply`.
 Dữ liệu demo (tài khoản hư cấu cho 3 phân hệ): `backend/scripts/seed_demo.py` — kịch bản trình bày ở `docs/demo.md`.
 Bảng số liệu chương 4: `scripts/eval/make_tables.py` -> `reports/tables.md`; ảnh giao diện: `docs/screenshots/` (`frontend/scripts/screenshots.mjs`).

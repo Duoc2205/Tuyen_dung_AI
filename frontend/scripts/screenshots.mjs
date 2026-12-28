@@ -129,6 +129,14 @@ await capture(s.page, "ungvien-goi-y-theo-linh-vuc", {  // gợi ý theo CV: ch�
     await box.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 80))  // chừa thanh tiêu đề dính
   },
 })
+await capture(s.page, "ungvien-tim-them-trang-khac", {  // hộp thoại xem trước từ khóa sẽ gửi (chỉ GET, không gọi trang ngoài)
+  path: "/cvs",
+  before: async (p) => {
+    await p.getByRole("button", { name: "Gợi ý việc làm phù hợp" }).first().click()
+    await p.getByRole("button", { name: "Tìm thêm trên trang khác" }).first().click()
+    await p.getByText(/lượt hôm nay/).waitFor()
+  },
+})
 await capture(s.page, "ungvien-muc-phu-hop", { path: `/jobs/${backendJob.id}`, full: true })
 await capture(s.page, "ungvien-da-ung-tuyen", { path: "/applications", full: true })
 await capture(s.page, "ungvien-viec-da-luu", { path: "/saved" })

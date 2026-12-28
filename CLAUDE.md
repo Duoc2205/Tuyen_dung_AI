@@ -8,7 +8,7 @@ Hệ thống tuyển dụng thông minh ứng dụng AI phân tích hồ sơ ứ
   - **Ứng viên**: tải CV (PDF/Word/ảnh scan), nhận gợi ý việc làm + nhóm ngành, ứng tuyển, **hỏi đáp chatbot** về CV và việc đã gợi ý.
   - **Nhà tuyển dụng**: đăng tin, xem ứng viên đã xếp hạng kèm giải thích, quản lý quá trình tuyển dụng.
   - **Quản trị**: người dùng, danh mục, thống kê.
-- Mở rộng theo GVHD (28/12): lấy thêm việc (toàn thời gian/bán thời gian/freelance) từ trang việc làm ngoài **qua API công khai** (Freelancer.com, Jobicy, Remotive, Himalayas — `services/sources.py`): đồng bộ theo khung giờ + tìm thêm theo từ khóa tổng hợp từ CV (≥ 2 ứng viên, không gửi CV ra ngoài); xếp hạng vẫn bằng thuật toán; ứng tuyển trên trang gốc. Không vượt chống bot (vlance.vn bị loại), tôn trọng giới hạn gọi + ghi nguồn. Lĩnh vực con theo nhóm ngành: `tdai.taxonomy`.
+- Mở rộng theo GVHD (28/12): lấy thêm việc (toàn thời gian/bán thời gian/freelance) từ trang việc làm ngoài **qua API công khai** (Freelancer.com, Jobicy, Remotive, Himalayas — `services/sources.py`): đồng bộ theo khung giờ + tìm thêm theo từ khóa tổng hợp từ CV (≥ 2 ứng viên, không gửi CV ra ngoài) + ứng viên tự bấm tìm cho một CV (chỉ gửi ≤ 3 tên kỹ năng trong từ điển, xem trước trước khi gửi, 3 lượt/ngày); xếp hạng vẫn bằng thuật toán; ứng tuyển trên trang gốc. Không vượt chống bot (vlance.vn bị loại), tôn trọng giới hạn gọi + ghi nguồn. Lĩnh vực con theo nhóm ngành: `tdai.taxonomy`.
 - Ngoài phạm vi: ứng dụng di động, đăng tin/ứng tuyển hộ lên trang ngoài. Hệ thống chỉ **hỗ trợ** sàng lọc/gợi ý — không tự quyết định tuyển hay loại.
 - Dữ liệu: VietJobs (đề cương ghi 48.092 tin, 16 nhóm ngành; sau khử trùng 35.440), 3 bộ CV Kaggle, CV tổng hợp từ VietJobs, CV thật có đồng ý. CV tiếng Việt + tiếng Anh, JD tiếng Việt.
 
@@ -79,7 +79,7 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build  #
 .venv/Scripts/python.exe -X utf8 scripts/docs/make_diagrams.py         # sơ đồ draw.io chương 3 -> docs/diagrams/*.drawio
 cd frontend && node scripts/render-diagrams.mjs                       # xuất PNG -> docs/diagrams/png/
 .venv/Scripts/python.exe -X utf8 scripts/eval/make_tables.py          # bảng số liệu chương 4 từ reports/*.json -> reports/tables.md (chạy lại sau mỗi thực nghiệm)
-cd frontend && DEMO_PASSWORD=<mật khẩu seed_demo> node scripts/screenshots.mjs   # 33 ảnh giao diện từ dữ liệu demo -> docs/screenshots/ (che tài khoản ngoài demo)
+cd frontend && DEMO_PASSWORD=<mật khẩu seed_demo> node scripts/screenshots.mjs   # 34 ảnh giao diện từ dữ liệu demo -> docs/screenshots/ (che tài khoản ngoài demo)
 ```
 Máy dev: Windows, GPU RTX 3050 4GB nhưng driver cũ → torch đang chạy CPU. Lệnh dài (mã hóa embedding) chạy nền.
 

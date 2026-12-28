@@ -21,7 +21,7 @@ import { Progress } from "@/components/ui/progress"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ResponseBadge, TimelineList, Where } from "@/components/pipeline"
 import { Textarea } from "@/components/ui/textarea"
-import { api, type Application, type CV, type Interview, type Job, type JobMatch, type JobQuery, type MatchFilter, type MyInvitation, type ParsedCV, type ScoreBreakdown } from "@/lib/api"
+import { api, type Application, type CV, type ExternalSearch, type Interview, type Job, type JobMatch, type JobQuery, type MatchFilter, type MyInvitation, type ParsedCV, type ScoreBreakdown } from "@/lib/api"
 import { useAuth } from "@/lib/auth"
 import {
   EDU_LABEL, MODE_LABEL, PARSE_LABEL, SOURCE_HOME, SOURCE_LABEL, STATUS_LABEL, STATUS_STYLE, WORK_TYPE_LABEL, categoryName, daysLeft, fmtDate, fmtDateTime, months, pct, salary as salaryText, timeAgo, titleCase,
@@ -1074,6 +1074,7 @@ function Recommendations({ cv }: { cv: CV }) {
   const [open, setOpen] = useState(false)
   const [applyJob, setApplyJob] = useState<Job | null>(null)
   const [f, setF] = useState<MatchFilter>({})
+  const [ext, setExt] = useState<ExternalSearch | null>(null)
   const recs = useQuery({ queryKey: ["match", cv.id, 10, f], queryFn: () => api.matchJobs(cv.id, 10, f), enabled: open })
   const facets = useQuery({ queryKey: ["facets", f.work_type ?? "", f.origin ?? ""], enabled: open && !!f.category,
     queryFn: () => api.facets({ work_type: f.work_type, origin: f.origin }) })
@@ -1083,7 +1084,22 @@ function Recommendations({ cv }: { cv: CV }) {
   if (!open) return <Button variant="outline" className="w-fit" onClick={() => setOpen(true)}><Sparkles />Gợi ý việc làm phù hợp</Button>
   return (
     <div className="grid gap-3 border-t pt-4" data-testid="recommendations">
-      <b>Việc làm phù hợp nhất</b>
+      <div className="flex flex-wrap items-center gap-2">
+        <b>Việc làm phù hợp nhất</b>
+        <span className="ml-auto"><ExternalSearchButton cv={cv} onResult={setExt} /></span>
+      </div>
+      {ext && (
+        <div className="grid gap-2 rounded-xl border border-primary/30 bg-primary/5 p-3" data-testid="external-results">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <Globe className="size-4 text-primary" /><b>Tìm thêm trên trang khác</b>
+            <span className="text-muted-foreground">{ext.found} tin đang mở{ext.new ? ` (${ext.new} tin mới)` : ""} · từ khóa: {ext.queries.join(", ")}</span>
+            <Button size="icon-sm" variant="ghost" className="ml-auto" aria-label="Đóng kết quả tìm thêm" onClick={() => setExt(null)}><X /></Button>
+          </div>
+          {ext.failed.length > 0 && <p className="text-xs text-amber-700">Chưa lấy được tin từ {ext.failed.join(", ")} — thử lại sau.</p>}
+          {ext.jobs.length === 0 ? <p className="text-sm text-muted-foreground">Không tìm thấy tin đang mở nào với các từ khóa này.</p>
+            : ext.jobs.map((m) => <MatchItem key={m.job.id} m={m} onApply={setApplyJob} />)}
+        </div>
+      )}
       <div className="grid gap-2 text-sm">
         <Chips value={f.category ?? ""} onChange={(v) => set("category", v)}
           items={[{ key: "", label: "Mọi nhóm ngành" },
@@ -1108,6 +1124,53 @@ function Recommendations({ cv }: { cv: CV }) {
       {recs.data?.map((m) => <MatchItem key={m.job.id} m={m} onApply={setApplyJob} />)}
       <ApplyDialog job={applyJob} onClose={() => setApplyJob(null)} />
     </div>
+  )
+}
+
+// Ứng viên tự tìm thêm việc cho CV trên trang việc làm khác: hộp thoại cho xem đúng từ khóa sẽ gửi đi trước khi tìm
+function ExternalSearchButton({ cv, onResult }: { cv: CV; onResult: (r: ExternalSearch) => void }) {
+  const qc = useQueryClient()
+  const [open, setOpen] = useState(false)
+  const pv = useQuery({ queryKey: ["external-preview", cv.id], queryFn: () => api.externalPreview(cv.id), enabled: open })
+  const run = useMutation({
+    mutationFn: () => api.externalSearch(cv.id),
+    onSuccess: (r) => {
+      onResult(r); setOpen(false)
+      toast.success(`Tìm thấy ${r.found} tin trên trang khác${r.new ? ` · ${r.new} tin mới` : ""}`)
+      for (const key of ["external-preview", "match", "facets", "jobs"]) qc.invalidateQueries({ queryKey: [key] })
+    },
+    onError: (e) => { toast.error(e.message); qc.invalidateQueries({ queryKey: ["external-preview"] }) },
+  })
+  const d = pv.data
+  return (
+    <>
+      <Button size="sm" variant="outline" onClick={() => setOpen(true)}><Globe />Tìm thêm trên trang khác</Button>
+      <Dialog open={open} onOpenChange={(o) => !run.isPending && setOpen(o)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Tìm thêm việc cho CV này trên trang khác</DialogTitle></DialogHeader>
+          {pv.isLoading && <Loading />}
+          {pv.error && <p className="text-sm text-destructive">{pv.error.message}</p>}
+          {d && (d.queries.length === 0 ? (
+            <p className="text-sm text-muted-foreground">CV chưa có kỹ năng nào để tìm — hãy bổ sung mục Kỹ năng trong CV.</p>
+          ) : (
+            <div className="grid gap-3 text-sm">
+              <p>Hệ thống tìm trên <b>{d.sources.join(", ")}</b> (API công khai) theo các từ khóa dưới đây, rồi chấm mức phù hợp với CV bằng cùng thuật toán như mọi tin khác.</p>
+              <div className="flex flex-wrap gap-1.5">{d.queries.map((q) => <Badge key={q} variant="secondary">{q}</Badge>)}</div>
+              <p className="flex items-start gap-2 rounded-lg bg-muted/50 p-2.5 text-muted-foreground">
+                <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" />
+                Chỉ gửi các từ khóa trên — không gửi CV, họ tên hay thông tin liên hệ của bạn. Bạn ứng tuyển trên trang gốc của tin.
+              </p>
+              <div className="flex items-center gap-2">
+                <span className="text-muted-foreground">Còn {d.remaining}/{d.daily} lượt hôm nay</span>
+                <Button className="ml-auto" disabled={!d.remaining || run.isPending} onClick={() => run.mutate()}>
+                  {run.isPending ? <><LoaderCircle className="animate-spin" />Đang tìm…</> : <><Search />Tìm ngay</>}
+                </Button>
+              </div>
+            </div>
+          ))}
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }
 

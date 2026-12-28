@@ -1,6 +1,6 @@
 # Bảng số liệu chương 4 (sinh tự động)
 
-Sinh bởi `scripts/eval/make_tables.py` lúc 2026-12-29 02:36 từ `reports/*.json`. Không sửa tay — chạy lại script sau khi cập nhật thực nghiệm. Dấu phẩy là dấu thập phân.
+Sinh bởi `scripts/eval/make_tables.py` lúc 2026-12-29 03:54 từ `reports/*.json`. Không sửa tay — chạy lại script sau khi cập nhật thực nghiệm. Dấu phẩy là dấu thập phân.
 
 ## Nguồn nhãn
 
@@ -395,13 +395,13 @@ Locust: 50 người dùng đồng thời, 2 phút, 35.440 tin trong CSDL. Thời
 
 Nguồn: `reports/functional.json`
 
-Chạy lúc 2026-12-29T02:25:01: 51/52 đạt, 1 trượt, 0 bỏ qua (chi tiết từng kịch bản: `reports/functional.md`).
+Chạy lúc 2026-12-29T03:53:45: 53/53 đạt, 0 trượt, 0 bỏ qua (chi tiết từng kịch bản: `reports/functional.md`).
 
 | Nhóm | Số kịch bản | Đạt |
 |---|---|---|
 | Luồng chính | 2 | 2 |
 | Xác thực | 3 | 3 |
-| Ứng viên | 13 | 13 |
+| Ứng viên | 14 | 14 |
 | Phân quyền | 1 | 1 |
 | Nhà tuyển dụng | 16 | 16 |
 | Quản trị | 5 | 5 |
@@ -410,7 +410,7 @@ Chạy lúc 2026-12-29T02:25:01: 51/52 đạt, 1 trượt, 0 bỏ qua (chi tiế
 | Bảo mật | 2 | 2 |
 | Trang chung | 2 | 2 |
 | Tự động hóa | 1 | 1 |
-| Giao diện (e2e) | 5 | 4 |
+| Giao diện (e2e) | 5 | 5 |
 
 ## 16. Đối chiếu nhãn người (N4) với nhãn tự động (N3) (kiểm tra nhãn)
 

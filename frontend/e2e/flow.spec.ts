@@ -27,6 +27,7 @@ async function register(page: Page, role: "candidate" | "recruiter", email: stri
   await page.getByLabel(/Mật khẩu/).fill("Passw0rd!")
   await page.getByRole("checkbox").check()                                  // đồng ý xử lý dữ liệu (bắt buộc)
   await page.getByRole("button", { name: "Đăng ký" }).click()
+  await expect(page).not.toHaveURL(/\/register/, { timeout: 20000 })     // container vừa khởi động: yêu cầu đầu có thể chậm
 }
 
 async function postJob(page: Page, title: string) {
@@ -76,6 +77,13 @@ test("luồng tuyển dụng đầy đủ", async ({ page }) => {
   await test.step("gợi ý việc làm và ứng tuyển", async () => {
     await page.getByRole("button", { name: "Gợi ý việc làm phù hợp" }).click()
     await expect(page.getByText("Việc làm phù hợp nhất")).toBeVisible()
+    // tìm thêm trên trang khác: hộp thoại cho xem trước từ khóa sẽ gửi (chỉ mở, không bấm "Tìm ngay" -> không gọi trang ngoài)
+    await page.getByRole("button", { name: "Tìm thêm trên trang khác" }).click()
+    const ext = page.getByRole("dialog")
+    await expect(ext.getByText(/Chỉ gửi các từ khóa trên/)).toBeVisible()
+    await expect(ext.getByText(/Còn 3\/3 lượt hôm nay/)).toBeVisible()
+    await page.keyboard.press("Escape")
+    await expect(ext).toBeHidden()
     await page.goto("/jobs")
     await page.getByPlaceholder("Tìm theo chức danh, yêu cầu…").fill(JOB_TITLE)
     // thẻ của đúng tin (ô tìm kiếm chờ 300 ms mới lọc: không bấm nút "Ứng tuyển" đầu tiên của trang)
