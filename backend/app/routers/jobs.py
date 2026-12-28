@@ -4,30 +4,37 @@ from collections import Counter
 import numpy as np
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import Category, Company, Job, Role, SavedJob, User
+from tdai.taxonomy import OTHER, OTHER_NAME, SUBCATEGORIES, WORK_TYPES, subcategory as sub_of
+
+from ..models import EXTERNAL_SOURCES, Category, Company, Job, Role, SavedJob, User
 from ..schemas import JobIn, JobOut, JobOwnerOut, Page
 from ..security import require
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
+WORK_TYPE_RX = "^(" + "|".join(WORK_TYPES) + ")$"
 
 
 @router.get("", response_model=Page)
 def list_jobs(q: str | None = None, category: str | None = None, location: str | None = None,
               salary_min: float | None = Query(None, ge=0), exp_max: int | None = Query(None, ge=0),
+              subcategory: str | None = None, work_type: str | None = Query(None, pattern=WORK_TYPE_RX),
+              origin: str | None = Query(None, pattern="^(internal|external)$"),
               sort: str = Query("new", pattern="^(new|salary)$"),
               page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=100), db: Session = Depends(get_db)):
-    """Danh sách tin đang mở (công khai), lọc từ khóa/nhóm ngành/địa điểm/lương/kinh nghiệm.
+    """Danh sách tin đang mở (công khai), lọc từ khóa/nhóm ngành/lĩnh vực con/hình thức làm việc/nguồn/địa điểm/lương/kinh nghiệm.
     Đây là tìm kiếm thường; gợi ý theo CV (thuật toán so khớp) nằm ở /api/match."""
-    stmt = select(Job).where(Job.is_open.is_(True))
+    stmt = _scope(select(Job).where(Job.is_open.is_(True)), work_type, origin)
     if q:
         like = f"%{q.strip()}%"
         stmt = stmt.where(or_(Job.title.ilike(like), Job.requirements.ilike(like)))
     if category:
         stmt = stmt.where(Job.category == category)
+        if subcategory:
+            stmt = stmt.where(Job.subcategory == subcategory)
     if location:
         stmt = stmt.where(Job.location.ilike(f"%{location.strip()}%"))
     if salary_min is not None:  # tin có mức lương (tối đa, hoặc tối thiểu nếu không ghi tối đa) đạt mức mong muốn
@@ -37,8 +44,62 @@ def list_jobs(q: str | None = None, category: str | None = None, location: str |
     total = db.scalar(select(func.count()).select_from(stmt.subquery()))
     order = ((func.coalesce(Job.salary_max, Job.salary_min).desc().nulls_last(), Job.id.desc()) if sort == "salary"
              else (Job.created_at.desc(), Job.id.desc()))
+    if origin is None:  # xem chung: tin trong hệ thống trước, tin trang ngoài (mới lấy về, thường "mới" hơn) sau
+        order = (Job.source.in_(EXTERNAL_SOURCES), *order)
     rows = db.scalars(stmt.order_by(*order).offset((page - 1) * size).limit(size)).all()
     return Page(total=total, items=[JobOut.model_validate(r) for r in rows])
+
+
+def _scope(stmt, work_type: str | None, origin: str | None):
+    if work_type:
+        stmt = stmt.where(Job.work_type == work_type)
+    if origin == "internal":
+        stmt = stmt.where(Job.source.not_in(EXTERNAL_SOURCES))
+    elif origin == "external":
+        stmt = stmt.where(Job.source.in_(EXTERNAL_SOURCES))
+    return stmt
+
+
+_FACETS: dict = {}
+
+
+@router.get("/facets")
+def facets(work_type: str | None = Query(None, pattern=WORK_TYPE_RX), origin: str | None = Query(None, pattern="^(internal|external)$"),
+           db: Session = Depends(get_db)):
+    """Bộ đếm cho trang tìm việc (công khai, cache 5 phút): số tin đang mở theo nhóm ngành -> lĩnh vực con (bấm một lĩnh vực
+    ra các lĩnh vực con của ngành đó), theo hình thức làm việc và theo nguồn."""
+    key, now = (work_type, origin), time.monotonic()
+    hit = _FACETS.get(key)
+    if hit and now - hit[0] < OVERVIEW_TTL:
+        return hit[1]
+    open_ = Job.is_open.is_(True)
+    rows = db.execute(_scope(select(Job.category, Job.subcategory, func.count()).where(open_, Job.category.is_not(None)),
+                             work_type, origin).group_by(Job.category, Job.subcategory)).all()
+    cats: dict[str, dict] = {}
+    for cat, sub, n in rows:
+        c = cats.setdefault(cat, {"category": cat, "count": 0, "subs": {}})
+        c["count"] += n
+        c["subs"][sub or OTHER] = c["subs"].get(sub or OTHER, 0) + n
+    for c in cats.values():
+        names = {s: name for s, name, _ in SUBCATEGORIES.get(c["category"], [])} | {OTHER: OTHER_NAME}
+        c["subs"] = sorted(({"slug": s, "name": names.get(s, s), "count": n} for s, n in c["subs"].items()),
+                           key=lambda x: (x["slug"] == OTHER, -x["count"]))
+    by_type = dict(db.execute(_scope(select(Job.work_type, func.count()).where(open_), None, origin).group_by(Job.work_type)).all())
+    by_src = dict(db.execute(_scope(select(Job.source, func.count()).where(open_), work_type, None)
+                             .where(Job.source.in_(EXTERNAL_SOURCES)).group_by(Job.source)).all())
+    data = {"total": sum(c["count"] for c in cats.values()), "all_work_types": sum(by_type.values()),
+            "categories": sorted(cats.values(), key=lambda c: -c["count"]),
+            "work_types": [{"slug": k, "name": v, "count": by_type.get(k, 0)} for k, v in WORK_TYPES.items()],
+            "sources": [{"source": k, "count": by_src.get(k, 0)} for k in EXTERNAL_SOURCES]}
+    _FACETS[key] = (now, data)
+    return data
+
+
+def clear_caches():
+    """Dữ liệu tin đổi -> bỏ cache số liệu trang chủ, thị trường, bộ đếm lĩnh vực."""
+    _OVERVIEW["data"] = None
+    _MARKET.clear()
+    _FACETS.clear()
 
 
 _OVERVIEW: dict = {"at": 0.0, "data": None}
@@ -52,7 +113,7 @@ def overview(db: Session = Depends(get_db)):
     now = time.monotonic()
     if _OVERVIEW["data"] is not None and now - _OVERVIEW["at"] < OVERVIEW_TTL:
         return _OVERVIEW["data"]
-    open_ = Job.is_open.is_(True)
+    open_ = and_(Job.is_open.is_(True), Job.source.not_in(EXTERNAL_SOURCES))
     by_cat = db.execute(select(Job.category, func.count()).where(open_).group_by(Job.category)
                         .order_by(func.count().desc())).all()
     # lương: điểm giữa khoảng (hoặc mức duy nhất được ghi), triệu VND/tháng; chỉ nhóm có >= 20 tin ghi lương
@@ -64,6 +125,7 @@ def overview(db: Session = Depends(get_db)):
         locs.update({x.strip() for x in (loc or "").split(",") if x.strip()})
         skills.update({x.strip().lower() for x in sk or [] if 2 <= len(x.strip()) <= 30})
     data = {"jobs_open": db.scalar(select(func.count()).where(open_)),
+            "external_open": db.scalar(select(func.count()).where(Job.is_open.is_(True), Job.source.in_(EXTERNAL_SOURCES))),
             "companies": db.scalar(select(func.count(Company.id))),
             "categories": db.scalar(select(func.count(Category.slug))),
             "candidates": db.scalar(select(func.count()).where(User.role == Role.candidate)),
@@ -98,7 +160,7 @@ def market(category: str | None = None, db: Session = Depends(get_db)):
     if hit and now - hit[0] < OVERVIEW_TTL:
         return hit[1]
     stmt = select(Job.category, Job.location, Job.skills, Job.salary_min, Job.salary_max, Job.exp_months, Job.edu_min
-                  ).where(Job.is_open.is_(True))
+                  ).where(Job.is_open.is_(True), Job.source.not_in(EXTERNAL_SOURCES))
     if category:
         stmt = stmt.where(Job.category == category)
     rows = db.execute(stmt).all()
@@ -199,10 +261,10 @@ def check_input(db: Session, body: JobIn) -> None:
 def create_job(body: JobIn, bg: BackgroundTasks, user: User = Depends(require(Role.recruiter)), db: Session = Depends(get_db)):
     check_input(db, body)
     job = Job(**body.model_dump(), company_id=user.company_id, created_by=user.id, source="user")
+    job.subcategory = sub_of(job.category, job.title, job.skills)
     db.add(job)
     db.commit()
-    _OVERVIEW["data"] = None  # số liệu trang chủ đổi
-    _MARKET.clear()
+    clear_caches()  # số liệu trang chủ, thị trường, bộ đếm lĩnh vực đổi
     bg.add_task(_embed_job, job.id)
     bg.add_task(_alert_candidates, job.id)  # chạy sau khi đã có vector của tin
     return job
@@ -281,10 +343,10 @@ def update_job(job_id: int, body: JobIn, bg: BackgroundTasks, user: User = Depen
     check_input(db, body)
     for k, v in body.model_dump().items():
         setattr(job, k, v)
+    job.subcategory = sub_of(job.category, job.title, job.skills)
     job.embedding = None  # nội dung đổi -> tính lại vector
     db.commit()
-    _OVERVIEW["data"] = None  # số liệu trang chủ đổi
-    _MARKET.clear()
+    clear_caches()  # số liệu trang chủ, thị trường, bộ đếm lĩnh vực đổi
     bg.add_task(_embed_job, job.id)
     return job
 
@@ -294,5 +356,4 @@ def close_job(job_id: int, user: User = Depends(require(Role.recruiter)), db: Se
     """Đóng tin (không xóa cứng để giữ lịch sử ứng tuyển)."""
     _own_job(job_id, user, db).is_open = False
     db.commit()
-    _OVERVIEW["data"] = None  # số liệu trang chủ đổi
-    _MARKET.clear()
+    clear_caches()  # số liệu trang chủ, thị trường, bộ đếm lĩnh vực đổi

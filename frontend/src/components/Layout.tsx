@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { api, type Notification, type Role } from "@/lib/api"
 import { useAuth } from "@/lib/auth"
-import { ROLE_LABEL, notificationText, timeAgo } from "@/lib/labels"
+import { ROLE_LABEL, SOURCE_HOME, SOURCE_LABEL, notificationText, timeAgo } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 
 const NAV: Record<Role, { to: string; label: string; icon: LucideIcon }[]> = {
@@ -107,7 +107,10 @@ function PublicShell() {
           </div>
         </div>
         <div className="border-t border-white/10">
-          <p className="mx-auto max-w-6xl px-4 py-4 text-xs text-white/50">© {new Date().getFullYear()} Tuyển dụng AI · Dữ liệu tin tuyển dụng: VietJobs</p>
+          <p className="mx-auto max-w-6xl px-4 py-4 text-xs text-white/50">© {new Date().getFullYear()} Tuyển dụng AI · Dữ liệu tin tuyển dụng: VietJobs; việc làm từ trang khác lấy qua API công khai của{" "}
+            {Object.entries(SOURCE_LABEL).map(([k, name], i) => (
+              <span key={k}>{i ? ", " : ""}<a href={SOURCE_HOME[k]} target="_blank" rel="noopener noreferrer" className="underline hover:text-white">{name}</a></span>
+            ))}</p>
         </div>
       </footer>
     </div>

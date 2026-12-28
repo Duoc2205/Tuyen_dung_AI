@@ -31,6 +31,8 @@ def apply(bg: BackgroundTasks, body: ApplyIn, user: User = Depends(require(Role.
     job = db.get(Job, body.job_id)
     if not job or not job.is_open:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Tin tuyển dụng không tồn tại hoặc đã đóng")
+    if job.external_url:  # tin từ nguồn ngoài: hệ thống chỉ gợi ý, ứng tuyển trên trang gốc (điều kiện sử dụng của nguồn)
+        raise HTTPException(status.HTTP_409_CONFLICT, "Tin này lấy từ trang việc làm khác — hãy ứng tuyển trên trang gốc")
     if job.deadline and job.deadline < today_vn():
         raise HTTPException(status.HTTP_409_CONFLICT, "Tin đã hết hạn nộp hồ sơ")
     cv = db.get(CV, body.cv_id)

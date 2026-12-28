@@ -59,6 +59,7 @@ class JobIn(BaseModel):
     is_open: bool = True
     deadline: date | None = None                           # hạn nộp hồ sơ (quá hạn tự đóng tin)
     auto_review_min: float | None = Field(None, ge=0.3, le=1)  # tự chuyển "Đang xem xét" khi điểm >= mức này
+    work_type: str = Field("full_time", pattern="^(full_time|part_time|freelance|internship)$")  # hình thức làm việc
 
 
 class JobOut(ORM):
@@ -79,6 +80,11 @@ class JobOut(ORM):
     source: str
     company_name: str | None = None
     created_at: datetime
+    work_type: str | None = None
+    subcategory: str | None = None
+    subcategory_name: str | None = None
+    external_url: str | None = None   # tin nguồn ngoài: ứng tuyển trên trang gốc
+    pay_text: str | None = None       # thù lao theo đơn vị gốc của nguồn ngoài
 
 
 class JobOwnerOut(JobOut):

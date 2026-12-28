@@ -1,19 +1,19 @@
 // Thành phần dùng chung giữa các trang: tiêu đề trang, thẻ số liệu, trạng thái trống, vòng điểm, thẻ tin tuyển dụng.
 import type { LucideIcon } from "lucide-react"
 import {
-  BriefcaseBusiness, Building2, Clock, Factory, GraduationCap, HeartPulse, Inbox, Landmark, Languages, Leaf, LoaderCircle, MapPin,
+  BriefcaseBusiness, Building2, Clock, ExternalLink, Factory, GraduationCap, HeartPulse, Inbox, Landmark, Languages, Leaf, LoaderCircle, MapPin,
   Megaphone, Monitor, Palette, Scale, Shapes, ShoppingBag, Truck, UtensilsCrossed, Wallet, Zap,
 } from "lucide-react"
 import { useEffect, useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
 
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import type { Job } from "@/lib/api"
 import { cn } from "@/lib/utils"
-import { EDU_LABEL, STATUS_LABEL, STATUS_STYLE, categoryName, months, salary, timeAgo, titleCase } from "@/lib/labels"
+import { EDU_LABEL, SOURCE_LABEL, STATUS_LABEL, STATUS_STYLE, WORK_TYPE_LABEL, categoryName, months, salary, timeAgo, titleCase } from "@/lib/labels"
 
 // tiêu đề tab trình duyệt theo trang (lịch sử duyệt, nhiều tab mở cùng lúc dễ phân biệt)
 export function useTitle(title?: string | null) {
@@ -140,11 +140,42 @@ export function CategoryTile({ slug, className }: { slug: string | null | undefi
 export function JobMeta({ job, className }: { job: Job; className?: string }) {
   return (
     <div className={cn("flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground", className)}>
-      <span className="inline-flex items-center gap-1 font-medium text-emerald-700"><Wallet className="size-3.5" />{salary(job.salary_min, job.salary_max)}</span>
+      <span className="inline-flex items-center gap-1 font-medium text-emerald-700"><Wallet className="size-3.5" />{job.pay_text ?? salary(job.salary_min, job.salary_max)}</span>
       <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{job.location ? titleCase(job.location) : "Không ghi"}</span>
       <span className="inline-flex items-center gap-1"><GraduationCap className="size-3.5" />{EDU_LABEL[job.edu_min] ?? "—"}</span>
       <span className="inline-flex items-center gap-1"><Clock className="size-3.5" />{job.exp_months ? months(job.exp_months) : "Không yêu cầu KN"}</span>
     </div>
+  )
+}
+
+export function employerName(job: Job) {
+  return job.company_name ?? (job.external_url ? `Đăng trên ${SOURCE_LABEL[job.source] ?? job.source}` : "Nhà tuyển dụng trên VietJobs")
+}
+
+// nhãn nhóm ngành › lĩnh vực con, hình thức làm việc (khác toàn thời gian) và nguồn (tin từ trang việc làm khác)
+export function JobTags({ job }: { job: Job }) {
+  return (
+    <>
+      <Badge variant="outline" className="font-normal">
+        {categoryName(job.category)}{job.subcategory && job.subcategory !== "khac" && job.subcategory_name ? ` › ${job.subcategory_name}` : ""}
+      </Badge>
+      {job.work_type && job.work_type !== "full_time" && <Badge className="bg-amber-50 font-normal text-amber-800">{WORK_TYPE_LABEL[job.work_type]}</Badge>}
+      {job.external_url && (
+        <Badge className="gap-1 bg-violet-50 font-normal text-violet-800" title="Tin lấy từ trang việc làm khác qua API công khai — ứng tuyển trên trang gốc">
+          <ExternalLink className="size-3" />{SOURCE_LABEL[job.source] ?? job.source}
+        </Badge>
+      )}
+    </>
+  )
+}
+
+// nút ứng tuyển ở trang gốc cho tin nguồn ngoài (điều kiện sử dụng của nguồn: nút ứng tuyển dẫn về tin gốc)
+export function ExternalApply({ job, size = "sm" }: { job: Job; size?: "sm" | "lg" }) {
+  return (
+    <a href={job.external_url!} target="_blank" rel="noopener noreferrer"
+      className={cn(buttonVariants({ size }), "shrink-0")}>
+      Ứng tuyển trên {SOURCE_LABEL[job.source] ?? job.source}<ExternalLink className="size-3.5" />
+    </a>
   )
 }
 
@@ -157,14 +188,14 @@ export function JobCard({ job, action, extra }: { job: Job; action?: ReactNode; 
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <Link to={`/jobs/${job.id}`} className="line-clamp-1 font-semibold hover:text-primary">{job.title}</Link>
-              <p className="line-clamp-1 text-sm text-muted-foreground">{job.company_name ?? "Nhà tuyển dụng trên VietJobs"}</p>
+              <p className="line-clamp-1 text-sm text-muted-foreground">{employerName(job)}</p>
             </div>
             {action}
           </div>
           <JobMeta job={job} />
           <div className="flex flex-wrap items-center gap-1.5 pt-1">
-            <Badge variant="outline" className="font-normal">{categoryName(job.category)}</Badge>
-            {job.skills.slice(0, 5).map((s) => <Badge key={s} variant="secondary" className="font-normal">{s}</Badge>)}
+            <JobTags job={job} />
+            {job.skills.slice(0, 4).map((s) => <Badge key={s} variant="secondary" className="font-normal">{s}</Badge>)}
             <span className="ml-auto text-xs text-muted-foreground">{timeAgo(job.created_at)}</span>
           </div>
           {extra}

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
-  Bot, BriefcaseBusiness, Building2, ChartColumn, Copy, Cpu, Database, FileText, KeyRound, Layers, Lightbulb, Pencil, Plus, Search, Send,
+  Bot, BriefcaseBusiness, Building2, ChartColumn, Copy, Cpu, Database, ExternalLink, FileText, Globe, KeyRound, Layers, Lightbulb, LoaderCircle, Pencil, Plus, RefreshCw, Search, Send,
   ShieldCheck, Trash2, TrendingUp, UserPlus, Users, Tags} from "lucide-react"
 import { useState, type FormEvent, type ReactNode } from "react"
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
@@ -17,7 +17,7 @@ import { Label } from "@/components/ui/label"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { api, type Category, type Role, type User } from "@/lib/api"
 import { useAuth } from "@/lib/auth"
-import { PARSE_LABEL, ROLE_LABEL, STATUS_BAR, STATUS_LABEL, STATUS_ORDER, categoryName, pct, salary, timeAgo, titleCase } from "@/lib/labels"
+import { PARSE_LABEL, ROLE_LABEL, SOURCE_LABEL, STATUS_BAR, STATUS_LABEL, STATUS_ORDER, categoryName, pct, salary, timeAgo, titleCase } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 
 const nf = (n?: number | null) => (n ?? 0).toLocaleString("vi-VN")
@@ -394,6 +394,54 @@ export function AdminUsers() {
   )
 }
 
+// Nguồn việc làm ngoài: lịch đồng bộ, từ khóa tự tìm (tổng hợp từ CV), số tin, lượt gần nhất, đồng bộ ngay
+function SourcesCard() {
+  const qc = useQueryClient()
+  const s = useQuery({ queryKey: ["sources"], queryFn: api.sources, refetchInterval: (q) => (q.state.data?.running ? 5000 : false) })
+  const sync = useMutation({
+    mutationFn: api.syncSources,
+    onSuccess: () => { toast("Đang đồng bộ — kết quả hiện ở bảng dưới khi xong"); qc.invalidateQueries({ queryKey: ["sources"] }) },
+    onError: (e) => toast.error(e.message),
+  })
+  const d = s.data
+  if (!d) return null
+  const hours = d.hours.split(",").map((h) => `${h.trim()}:00`).join(", ")
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2"><Globe className="size-5 text-primary" />Việc làm từ trang khác</CardTitle>
+        <CardDescription>
+          Lấy tin qua API công khai của các trang việc làm, {d.enabled ? <>tự đồng bộ mỗi ngày lúc <b>{hours}</b></> : <>đồng bộ theo lịch đang <b>tắt</b> (EXTERNAL_SYNC)</>}.
+          Ngoài lượt chung, hệ thống tự tìm thêm theo kỹ năng, nhóm ngành có trong CV của nhiều ứng viên. Mức phù hợp do thuật toán của hệ thống tính; ứng viên ứng tuyển trên trang gốc.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Từ khóa tự tìm:</span>
+          {d.queries.length ? d.queries.map((q) => <Badge key={q} variant="secondary">{q}</Badge>)
+            : <span className="text-muted-foreground">chưa có (cần kỹ năng xuất hiện ở CV của từ 2 ứng viên)</span>}
+          <Button size="sm" className="ml-auto" disabled={d.running || sync.isPending} onClick={() => sync.mutate()}>
+            {d.running ? <><LoaderCircle className="animate-spin" />Đang đồng bộ…</> : <><RefreshCw />Đồng bộ ngay</>}
+          </Button>
+        </div>
+        <div className="grid gap-3 md:grid-cols-3">
+          {d.sources.map((x) => (
+            <div key={x.source} className="grid gap-1 rounded-xl border p-3 text-sm">
+              <a href={x.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 font-medium hover:text-primary">{x.name}<ExternalLink className="size-3" /></a>
+              <span><b className="tabular-nums">{nf(x.open)}</b> <span className="text-muted-foreground">tin đang mở · {nf(x.total)} đã lấy</span></span>
+              {x.last ? (
+                <span className={cn("text-xs", x.last.error ? "text-destructive" : "text-muted-foreground")}>
+                  {timeAgo(x.last.started_at)} · {x.last.error ? `lỗi: ${x.last.error.slice(0, 80)}` : `${x.last.fetched} tin, ${x.last.created} mới, ${x.last.closed} đóng`}
+                </span>
+              ) : <span className="text-xs text-muted-foreground">Chưa đồng bộ</span>}
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
 export function AdminJobs() {
   const qc = useQueryClient()
   const [q, setQ] = useState("")
@@ -417,13 +465,15 @@ export function AdminJobs() {
         <StatCard icon={Layers} label="Từ VietJobs" value={nf(st?.jobs_by_source.vietjobs)} tone="violet" />
         <StatCard icon={Building2} label="Do NTD đăng" value={nf(st?.jobs_by_source.user)} tone="amber" />
       </div>
+      <SourcesCard />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
           <Chips value={state} onChange={(v) => { setState(v); setPage(1) }}
             items={[{ key: "all", label: "Tất cả" }, { key: "open", label: "Đang mở" }, { key: "closed", label: "Đã ẩn/đóng" }]} />
           <span className="mx-1 hidden w-px bg-border sm:block" />
           <Chips value={source} onChange={(v) => { setSource(v); setPage(1) }}
-            items={[{ key: "", label: "Mọi nguồn" }, { key: "user", label: "Nhà tuyển dụng" }, { key: "vietjobs", label: "VietJobs" }]} />
+            items={[{ key: "", label: "Mọi nguồn" }, { key: "user", label: "Nhà tuyển dụng" }, { key: "vietjobs", label: "VietJobs" },
+              { key: "external", label: "Trang việc làm khác" }]} />
         </div>
         <div className="relative w-full sm:w-72">
           <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -449,8 +499,13 @@ export function AdminJobs() {
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell>{j.company_name ?? <Badge variant="secondary">VietJobs</Badge>}</TableCell>
-                  <TableCell className="text-muted-foreground">{salary(j.salary_min, j.salary_max)}</TableCell>
+                  <TableCell>
+                    {j.external_url
+                      ? <a href={j.external_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-violet-700 hover:underline">
+                          {SOURCE_LABEL[j.source] ?? j.source}<ExternalLink className="size-3" /></a>
+                      : j.company_name ?? <Badge variant="secondary">VietJobs</Badge>}
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{j.pay_text ?? salary(j.salary_min, j.salary_max)}</TableCell>
                   <TableCell>{j.is_open ? <Badge className="bg-emerald-50 text-emerald-700">Đang mở</Badge> : <Badge variant="secondary">Đã ẩn</Badge>}</TableCell>
                   <TableCell className="pr-4 text-right">
                     <Button size="sm" variant="outline" onClick={() => toggle.mutate({ id: j.id, open: !j.is_open })}>{j.is_open ? "Ẩn tin" : "Mở lại"}</Button>

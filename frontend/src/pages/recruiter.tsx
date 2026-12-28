@@ -24,13 +24,13 @@ import { InterviewRounds, MODE_ICON, NextActions, ResponseBadge, Stars, Timeline
 import { api, type AppStatus, type CalendarItem, type Job, type JobInput, type RecruiterApplication, type TodoItem } from "@/lib/api"
 import { useAuth } from "@/lib/auth"
 import {
-  EDU_LABEL, MODE_LABEL, PART_LABEL, REC_LABEL, REC_STYLE, REJECT_LABEL, STATUS_BAR, STATUS_LABEL, STATUS_ORDER, categoryName, daysLeft,
+  EDU_LABEL, MODE_LABEL, PART_LABEL, REC_LABEL, REC_STYLE, REJECT_LABEL, STATUS_BAR, STATUS_LABEL, STATUS_ORDER, WORK_TYPE_LABEL, categoryName, daysLeft,
   fmtDate, fmtDateTime, fmtTime, months, pct, salary, timeAgo, titleCase,
 } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 
 const EMPTY: JobInput = { title: "", category: null, description: "", requirements: "", skills: [], edu_min: "khong_yeu_cau",
-  exp_months: 0, location: "", salary_min: null, salary_max: null, is_open: true, deadline: null, auto_review_min: null }
+  exp_months: 0, location: "", salary_min: null, salary_max: null, is_open: true, deadline: null, auto_review_min: null, work_type: "full_time" }
 
 // ---------------- Việc cần làm (tổng quan) ----------------
 const TODO_META: Record<TodoItem["kind"], { icon: typeof Clock; tone: string; text: (t: TodoItem, who: string) => string; cta: string }> = {
@@ -526,6 +526,12 @@ function JobForm({ job, onClose, reopen = false }: { job: Job | "new" | null; on
             </div>
             <div className="grid gap-1.5"><Label>Kinh nghiệm tối thiểu (tháng)</Label>
               <Input type="number" min={0} value={v.exp_months} onChange={(e) => set("exp_months", Number(e.target.value))} /></div>
+            <div className="grid gap-1.5"><Label>Hình thức làm việc</Label>
+              <Select items={WORK_TYPE_LABEL} value={v.work_type ?? "full_time"} onValueChange={(x) => set("work_type", x ?? "full_time")}>
+                <SelectTrigger className="w-full" aria-label="Hình thức làm việc"><SelectValue /></SelectTrigger>
+                <SelectContent>{Object.entries(WORK_TYPE_LABEL).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
             <div className="grid gap-1.5"><Label>Địa điểm</Label><Input value={v.location ?? ""} onChange={(e) => set("location", e.target.value)} /></div>
             <div className="grid gap-1.5"><Label>Lương từ (triệu/tháng)</Label>
               <Input type="number" min={0} value={v.salary_min ?? ""} onChange={(e) => set("salary_min", num(e.target.value))} /></div>

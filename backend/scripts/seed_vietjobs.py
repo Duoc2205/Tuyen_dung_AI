@@ -4,7 +4,7 @@
 
 --split: mặc định test (tin mô hình chưa từng học); all = cả train để gợi ý việc làm đa dạng hơn.
 Tin train trong CSDL KHÔNG ảnh hưởng số liệu thực nghiệm (scripts/eval đọc thẳng file parquet).
-Chạy lại an toàn (bỏ qua tin đã có theo source_id). --embed: gán embedding cho tin chưa có vector —
+Chạy lại an toàn (bỏ qua tin đã có theo source_id; tin đã có mà chưa có hình thức làm việc thì điền từ cột contract_type). --embed: gán embedding cho tin chưa có vector —
 lấy lại từ cache thực nghiệm data/cache/emb/<model>/jd.npz (cùng mô hình, cùng cách dựng văn bản),
 tin nào không có trong cache mới mã hóa lại.
 """
@@ -14,13 +14,14 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.db import SessionLocal, init_db  # noqa: E402
 from app.main import seed  # noqa: E402
 from app.models import Job  # noqa: E402
 from tdai.data import PROC  # noqa: E402
+from tdai.taxonomy import subcategory, work_type_vietjobs  # noqa: E402
 
 
 def _f(x):
@@ -77,9 +78,20 @@ def main():
                        edu_min=r.education_level_min or "khong_yeu_cau", exp_months=int(r.experience_months or 0),
                        location=", ".join(r.provinces)[:255] if r.provinces is not None and len(r.provinces) else None,
                        salary_min=_f(r.salary_min_mil), salary_max=_f(r.salary_max_mil),
-                       source="vietjobs", source_id=r.jd_id, is_open=True))
+                       source="vietjobs", source_id=r.jd_id, is_open=True,
+                       work_type=work_type_vietjobs(r.contract_type),
+                       subcategory=subcategory(r.category, r.job_title, list(r.technical_skills))))
             new += 1
         db.commit()
+        missing = set(db.scalars(select(Job.source_id).where(Job.source == "vietjobs", Job.work_type.is_(None))))
+        if missing:
+            by_id = dict(zip(df.jd_id, df.contract_type))
+            ids = dict(db.execute(select(Job.source_id, Job.id).where(Job.source_id.in_(missing))).all())
+            rows = [{"id": ids[sid], "work_type": work_type_vietjobs(by_id[sid])} for sid in missing if sid in by_id]
+            if rows:
+                db.execute(update(Job), rows)
+                db.commit()
+            print(f"Điền hình thức làm việc cho {len(rows)} tin đã có")
         print(f"Đã nạp {new} tin mới (tổng VietJobs trong CSDL: {len(have) + new})")
         if a.embed:
             from app.services.embedding import embed_missing_jobs

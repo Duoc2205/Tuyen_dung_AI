@@ -929,6 +929,8 @@ def test_tc42_authorization_matrix(w, monkeypatch):
         ("POST", f"/api/admin/users/{uid}/password", None, [owner, rec, None]),
         ("DELETE", f"/api/admin/users/{uid}", None, [owner, rec, None]),
         ("PATCH", f"/api/admin/jobs/{jid}", {"is_open": False}, [owner, rec]),
+        ("GET", "/api/admin/sources", None, [owner, rec, None]),
+        ("POST", "/api/admin/sources/sync", None, [owner, rec, None]),
     ]
     tried = 0
     for m, path, body, denied in cases:
@@ -1123,3 +1125,96 @@ def test_tc44_support_and_input_rules(w, monkeypatch):
     assert c.post("/api/auth/login", data={"username": "tc_rec44@example.com", "password": "Passw0rd!"}).status_code == 401
     assert c.get(f"/api/jobs/{j44}").status_code == 200
     assert c.delete(f"/api/admin/users/{me}", headers=admin).status_code == 400
+
+
+def test_tc45_external_jobs(w):
+    """TC45: việc làm từ nguồn ngoài (nguồn giả lập, không gọi mạng) — một lượt đồng bộ thêm tin kèm nguồn, link gốc, thù lao
+    gốc, hình thức làm việc, nhóm ngành (ánh xạ danh mục gốc; không ánh xạ được thì kNN) và lĩnh vực con; bỏ tin không phải
+    tiếng Anh/Việt; chạy lại không nhân đôi, nguồn giới hạn số lần gọi (Remotive) không bị gọi lại trong 6 giờ; tin vào bộ
+    lọc hình thức/nguồn/lĩnh vực con, bộ đếm lĩnh vực, điểm phù hợp theo CV (thuật toán); không ứng tuyển trong hệ thống
+    (409); không lẫn vào thống kê thị trường; từ khóa tự tìm chỉ gồm kỹ năng có ở >= 2 ứng viên; tin không còn ở nguồn
+    quá 3 ngày -> đóng; mỗi ứng viên nhiều nhất một thông báo gộp; quản trị xem trạng thái, người khác bị chặn."""
+    from datetime import datetime, timedelta, timezone
+
+    from app.db import SessionLocal
+    from app.models import CV
+    from app.services import sources as src
+    c, now = w["c"], datetime.now(timezone.utc)
+    _upload_cv(c, _register(c, "tc_cand45@example.com", "candidate"))  # thêm một ứng viên cùng ngành: kỹ năng chung thành từ khóa
+    ts = int(now.timestamp())
+    fl = [{"id": 9001, "status": "active", "language": "en", "seo_url": "python/fake-9001", "title": "Java Spring developer for REST API",
+           "description": "<p>We need a <b>Java</b> developer, Spring Boot, MySQL. 2+ years experience.</p><ul><li>Remote</li></ul>",
+           "jobs": [{"name": "Java", "category": {"name": "Websites, IT & Software"}}, {"name": "Spring", "category": {"name": "Websites, IT & Software"}}],
+           "budget": {"minimum": 250, "maximum": 750}, "currency": {"code": "USD"}, "type": "fixed", "time_submitted": ts, "bidperiod": 7},
+          {"id": 9002, "status": "active", "language": "es", "seo_url": "x/fake-9002", "title": "Diseño de logo", "jobs": [],
+           "budget": {}, "currency": {"code": "EUR"}, "type": "fixed", "time_submitted": ts, "bidperiod": 7},          # bị lọc
+          {"id": 9003, "status": "active", "language": "en", "seo_url": "matlab/fake-9003", "title": "Matlab simulation of a robot arm",
+           "description": "Simulink model", "jobs": [{"name": "Matlab", "category": {"name": "Engineering & Science"}}],
+           "budget": {"minimum": 20, "maximum": 40}, "currency": {"code": "USD"}, "type": "hourly", "time_submitted": ts, "bidperiod": 5}]
+    rm = [{"id": 7001, "url": "https://remotive.com/remote-jobs/fake-7001", "title": "Part-time Customer Support Agent",
+           "company_name": "Công ty Giả Lập", "category": "Customer Service", "tags": ["zendesk", "english"], "job_type": "part_time",
+           "publication_date": now.strftime("%Y-%m-%dT%H:%M:%S"), "candidate_required_location": "Worldwide",
+           "salary": "$15 - $20 / hour", "description": "<p>Answer tickets &amp; chats</p>"}]
+    calls = []
+    fake = {"freelancer": (lambda cl, q: calls.append(("freelancer", q)) or fl, src.norm_freelancer),
+            "remotive": (lambda cl, q: calls.append(("remotive", q)) or rm, src.norm_remotive)}
+    events = src.sync("admin", fetchers=fake)
+    first = list(calls)  # (nguồn, từ khóa) của lượt đầu: lượt chung (None) + mỗi từ khóa một lần gọi; Remotive chỉ lượt chung
+    assert len({e[0] for e in events}) == len(events) and all(e[1] == "job_match" and e[2]["external"] for e in events)
+
+    ext = c.get("/api/jobs", params={"origin": "external"}).json()
+    assert ext["total"] == 3                                                     # tin tiếng Tây Ban Nha bị bỏ
+    by = {j["title"]: j for j in ext["items"]}
+    j1, j3, j7 = by["Java Spring developer for REST API"], by["Matlab simulation of a robot arm"], by["Part-time Customer Support Agent"]
+    assert j1["source"] == "freelancer" and j1["external_url"] == "https://www.freelancer.com/projects/python/fake-9001"
+    assert j1["pay_text"] == "250–750 USD / dự án" and j1["work_type"] == "freelance" and j1["exp_months"] == 24
+    assert j1["category"] == "công_nghệ_thông_tin_kỹ_thuật_số" and j1["subcategory"] == "lap_trinh"
+    assert j1["subcategory_name"] == "Lập trình phần mềm và web" and {"java", "spring"} <= {s.lower() for s in j1["skills"]}
+    assert j3["category"] and j3["pay_text"] == "20–40 USD / giờ"                 # danh mục mơ hồ -> nhóm ngành do kNN gán
+    assert j7["work_type"] == "part_time" and j7["company_name"] == "Công ty Giả Lập" and j7["subcategory"] == "cskh"
+    assert j7["category"] == "kinh_doanh_bán_hàng_chăm_sóc_khách_hàng" and j7["pay_text"] == "$15 - $20 / hour"
+    assert "Answer tickets & chats" in j7["description"] and j7["location"] == "Từ xa"
+    # bộ lọc + bộ đếm
+    assert [j["id"] for j in c.get("/api/jobs", params={"origin": "external", "work_type": "part_time"}).json()["items"]] == [j7["id"]]
+    sub = c.get("/api/jobs", params={"category": j1["category"], "subcategory": "lap_trinh", "origin": "external"}).json()
+    assert [j["id"] for j in sub["items"]] == [j1["id"]]
+    assert all(j["source"] not in src.EXTERNAL for j in c.get("/api/jobs", params={"origin": "internal", "size": 100}).json()["items"])
+    # chuẩn hóa văn bản + kỹ năng tìm trong mô tả: không bắt từ tiếng Anh thường / cụm ngắn viết thường
+    assert src._text("<ul><li>\n<p>Guide customers</p></li></ul>") == "• Guide customers"
+    found = src._skills_from_text("Platform Engineer", "Work with pre-sales teams on Google Drive. Python, Kubernetes, SQL.")
+    assert not {"pre", "teams", "drive"} & set(found) and "kubernetes" in found
+    mixed = [j["source"] in src.EXTERNAL for j in c.get("/api/jobs", params={"size": 100}).json()["items"]]
+    assert mixed == sorted(mixed) and not mixed[0]  # xem chung: tin trong hệ thống trước, tin ngoài (dù mới hơn) sau
+    f = c.get("/api/jobs/facets", params={"origin": "external"}).json()
+    it = next(x for x in f["categories"] if x["category"] == j1["category"])
+    assert any(s["slug"] == "lap_trinh" and s["count"] == 1 for s in it["subs"]) and f["total"] == 3
+    assert {s["source"]: s["count"] for s in f["sources"]} == {"freelancer": 2, "jobicy": 0, "remotive": 1}
+    assert next(t for t in f["work_types"] if t["slug"] == "freelance")["count"] == 2
+    # gợi ý theo CV: cùng thuật toán chấm điểm; ứng tuyển trong hệ thống bị chặn
+    m = c.get(f"/api/match/job/{j1['id']}", params={"cv_id": w["cv"]}, headers=w["cand"]).json()
+    assert 0 <= m["score"] <= 1 and "matched_skills" in m["breakdown"]
+    r = c.post("/api/applications", json={"job_id": j1["id"], "cv_id": w["cv"]}, headers=w["cand"])
+    assert r.status_code == 409 and "trang gốc" in r.json()["detail"]
+    ov = c.get("/api/jobs/overview").json()
+    assert ov["external_open"] == 3 and all(x["location"] != "Từ xa" for x in ov["top_locations"])
+    # chạy lại: không nhân đôi; Remotive (tối đa 4 lần/ngày) không bị gọi lại trong 6 giờ
+    src.sync("admin", fetchers=fake)
+    assert c.get("/api/jobs", params={"origin": "external"}).json()["total"] == 3
+    assert [x for x, q in calls if q is None] == ["freelancer", "remotive", "freelancer"] and ("remotive", None) in first
+    assert all(q is None for x, q in calls if x == "remotive")
+    # hướng 2: từ khóa tự tìm = kỹ năng / nhóm ngành có ở >= 2 ứng viên; kỹ năng chỉ một người có thì không gửi ra ngoài
+    with SessionLocal() as db:
+        cv = db.get(CV, w["cv"])
+        cv.parsed = {**cv.parsed, "technical_skills": [*cv.parsed["technical_skills"], "cobol-rieng"]}
+        db.commit()
+        q, q6 = src.skill_queries(db, n=50), src.skill_queries(db, n=6)
+    assert "cobol-rieng" not in q and "software" in q and [q for x, q in first if x == "freelancer" and q] == q6
+    # 4 ngày sau: tin Remotive (không có hạn) không còn ở nguồn -> đóng; tin Freelancer còn hạn vẫn mở
+    later = {"freelancer": fake["freelancer"], "remotive": (lambda cl, q: [], src.norm_remotive)}
+    src.sync("admin", now=now + timedelta(days=4), fetchers=later)
+    assert not c.get(f"/api/jobs/{j7['id']}").json()["is_open"] and c.get(f"/api/jobs/{j1['id']}").json()["is_open"]
+    # quản trị
+    st = c.get("/api/admin/sources", headers=w["admin"]).json()
+    fr = next(s for s in st["sources"] if s["source"] == "freelancer")
+    assert fr["open"] == 2 and fr["last"]["fetched"] == 2 and st["runs"][0]["error"] is None and not st["running"]
+

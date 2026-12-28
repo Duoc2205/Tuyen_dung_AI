@@ -11,3 +11,4 @@ email-validator
 python-socketio
 anthropic
 tzdata
+httpx

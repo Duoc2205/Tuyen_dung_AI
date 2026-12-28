@@ -70,6 +70,9 @@ class Category(Base):
     name: Mapped[str] = mapped_column(String(255))
 
 
+EXTERNAL_SOURCES = ("freelancer", "jobicy", "remotive")  # tin lấy từ nguồn ngoài (services/sources) — không ứng tuyển trong hệ thống
+
+
 class Job(TimestampMixin, Base):
     __tablename__ = "jobs"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -88,14 +91,43 @@ class Job(TimestampMixin, Base):
     is_open: Mapped[bool] = mapped_column(Boolean, default=True, index=True)
     deadline: Mapped[date | None] = mapped_column(Date)            # hạn nộp; quá hạn -> tự đóng tin (services/automation)
     auto_review_min: Mapped[float | None] = mapped_column(Float)   # hồ sơ đạt điểm này tự chuyển "Đang xem xét" (không tự loại)
-    source: Mapped[str] = mapped_column(String(20), default="user")  # user | vietjobs
-    source_id: Mapped[str | None] = mapped_column(String(40), unique=True)  # jd_id VietJobs khi nạp sẵn
+    source: Mapped[str] = mapped_column(String(20), default="user", index=True)  # user | vietjobs | freelancer | jobicy | remotive
+    source_id: Mapped[str | None] = mapped_column(String(40), unique=True)  # jd_id VietJobs / "freelancer:123" ở nguồn ngoài
+    work_type: Mapped[str | None] = mapped_column(String(20), index=True)   # tdai.taxonomy.WORK_TYPES
+    subcategory: Mapped[str | None] = mapped_column(String(40), index=True)  # lĩnh vực con trong nhóm ngành (tdai.taxonomy)
+    # tin từ nguồn ngoài (services/sources): ứng tuyển trên trang gốc, ghi rõ nguồn
+    external_url: Mapped[str | None] = mapped_column(String(500))
+    org_name: Mapped[str | None] = mapped_column(String(255))       # tên bên đăng ở nguồn ngoài (không có tài khoản công ty)
+    pay_text: Mapped[str | None] = mapped_column(String(120))       # thù lao theo đơn vị gốc (USD/giờ, theo dự án...)
+    source_category: Mapped[str | None] = mapped_column(String(120))  # danh mục gốc của nguồn (để ánh xạ, đánh giá)
+    seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # lần đồng bộ gần nhất còn thấy tin ở nguồn
     embedding: Mapped[list[float] | None] = mapped_column(Vector(settings.embed_dim))
     company: Mapped["Company | None"] = relationship(lazy="joined")
 
     @property
     def company_name(self) -> str | None:
-        return self.company.name if self.company else None
+        return self.company.name if self.company else self.org_name
+
+    @property
+    def subcategory_name(self) -> str | None:
+        from tdai.taxonomy import subcategory_name
+        return subcategory_name(self.category, self.subcategory)
+
+
+class SourceSync(Base):
+    """Một lượt đồng bộ một nguồn việc làm ngoài (services/sources) — để quản trị theo dõi và đo trong thực nghiệm."""
+    __tablename__ = "source_syncs"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source: Mapped[str] = mapped_column(String(20), index=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    trigger: Mapped[str] = mapped_column(String(10), default="schedule")  # schedule | admin
+    queries: Mapped[list] = mapped_column(JSON, default=list)   # từ khóa đã tìm (tổng hợp từ CV, không gắn với người nào)
+    fetched: Mapped[int] = mapped_column(Integer, default=0)    # số tin nhận về (sau lọc ngôn ngữ, trùng)
+    created: Mapped[int] = mapped_column(Integer, default=0)
+    updated: Mapped[int] = mapped_column(Integer, default=0)
+    closed: Mapped[int] = mapped_column(Integer, default=0)
+    error: Mapped[str | None] = mapped_column(Text)
 
 
 class CV(TimestampMixin, Base):

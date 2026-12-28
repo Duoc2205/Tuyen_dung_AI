@@ -8,7 +8,8 @@ Hệ thống tuyển dụng thông minh ứng dụng AI phân tích hồ sơ ứ
   - **Ứng viên**: tải CV (PDF/Word/ảnh scan), nhận gợi ý việc làm + nhóm ngành, ứng tuyển, **hỏi đáp chatbot** về CV và việc đã gợi ý.
   - **Nhà tuyển dụng**: đăng tin, xem ứng viên đã xếp hạng kèm giải thích, quản lý quá trình tuyển dụng.
   - **Quản trị**: người dùng, danh mục, thống kê.
-- Ngoài phạm vi: ứng dụng di động, kết nối trang tuyển dụng bên ngoài. Hệ thống chỉ **hỗ trợ** sàng lọc/gợi ý — không tự quyết định tuyển hay loại.
+- Mở rộng theo GVHD (28/12): lấy thêm việc (toàn thời gian/bán thời gian/freelance) từ trang việc làm ngoài **qua API công khai** (Freelancer.com, Jobicy, Remotive — `services/sources.py`): đồng bộ theo khung giờ + tìm thêm theo từ khóa tổng hợp từ CV (≥ 2 ứng viên, không gửi CV ra ngoài); xếp hạng vẫn bằng thuật toán; ứng tuyển trên trang gốc. Không vượt chống bot (vlance.vn bị loại), tôn trọng giới hạn gọi + ghi nguồn. Lĩnh vực con theo nhóm ngành: `tdai.taxonomy`.
+- Ngoài phạm vi: ứng dụng di động, đăng tin/ứng tuyển hộ lên trang ngoài. Hệ thống chỉ **hỗ trợ** sàng lọc/gợi ý — không tự quyết định tuyển hay loại.
 - Dữ liệu: VietJobs (đề cương ghi 48.092 tin, 16 nhóm ngành; sau khử trùng 35.440), 3 bộ CV Kaggle, CV tổng hợp từ VietJobs, CV thật có đồng ý. CV tiếng Việt + tiếng Anh, JD tiếng Việt.
 
 ## Nguyên tắc thiết kế (không vi phạm)
@@ -67,6 +68,7 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build  #
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_anonymize.py       # tỷ lệ lọt thông tin cá nhân + che nhầm (bộ stress dev/test)
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_fairness.py        # kiểm định công bằng bằng CV đối chứng, có/không ẩn danh (~9 phút)
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_chatbot.py        # chatbot chế độ cơ bản: nhận dạng ý định (dev/test) + độ trung thực câu trả lời (~1 phút)
+.venv/Scripts/python.exe -X utf8 scripts/eval/eval_sources.py --fetch   # nguồn việc ngoài: thu thập, kNN vs N8, lĩnh vực con, lợi ích hướng 2 (gọi API công khai; bỏ --fetch = chấm lại ảnh chụp cũ)
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_jd_check.py       # tỷ lệ tin VietJobs có câu chữ phân biệt (tuổi, giới tính...) + mẫu cho người chấm
 .venv/Scripts/python.exe -X utf8 scripts/eval/label_jd_check.py     # xem/sửa nhãn 150 cảnh báo (nhãn N6, 127.0.0.1:8766) -> eval_jd_check.py --review
 .venv/Scripts/python.exe -X utf8 scripts/eval/label_review.py        # trang chấm nhãn cho người (127.0.0.1:8765, ghi thẳng review_sheet.csv)
@@ -77,7 +79,7 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build  #
 .venv/Scripts/python.exe -X utf8 scripts/docs/make_diagrams.py         # sơ đồ draw.io chương 3 -> docs/diagrams/*.drawio
 cd frontend && node scripts/render-diagrams.mjs                       # xuất PNG -> docs/diagrams/png/
 .venv/Scripts/python.exe -X utf8 scripts/eval/make_tables.py          # bảng số liệu chương 4 từ reports/*.json -> reports/tables.md (chạy lại sau mỗi thực nghiệm)
-cd frontend && DEMO_PASSWORD=<mật khẩu seed_demo> node scripts/screenshots.mjs   # 28 ảnh giao diện từ dữ liệu demo -> docs/screenshots/ (che tài khoản ngoài demo)
+cd frontend && DEMO_PASSWORD=<mật khẩu seed_demo> node scripts/screenshots.mjs   # 32 ảnh giao diện từ dữ liệu demo -> docs/screenshots/ (che tài khoản ngoài demo)
 ```
 Máy dev: Windows, GPU RTX 3050 4GB nhưng driver cũ → torch đang chạy CPU. Lệnh dài (mã hóa embedding) chạy nền.
 
@@ -90,7 +92,7 @@ Báo cáo 5 chương: 1 Tổng quan · 2 Cơ sở lý thuyết · 3 Phân tích 
 - Split train/val/test cố định (seed 42); không fit gì trên test. Nhãn 0–3. Các nhóm chống rò rỉ: `desc_group_id` (JD), `person_group` (CV thật); JD test gần trùng train có cờ `near_dup_train`.
 - Số liệu đưa vào báo cáo phải sinh từ script trong `scripts/eval/` và lưu ở `reports/`, không ghi tay; bảng tổng hợp lấy từ `reports/tables.md` (`make_tables.py`).
 - Ảnh đưa lên repo (công khai) không được có tài khoản/email thật của người dùng — chỉ dữ liệu demo hư cấu.
-- Nguồn nhãn: `docs/data.md` mục 6 (N1–N7). Nhãn gán bằng LLM (N3, N5, N6, N7) nêu **một lần** trong phần phương pháp, văn phong học thuật, dẫn chiếu bằng ký hiệu N*; không rải ghi chú "(do AI…)" khắp nơi, nhưng cũng không trình bày như nhãn người. `review_sheet.csv` (N4, 100 cặp) là nhãn người.
+- Nguồn nhãn: `docs/data.md` mục 6 (N1–N8). Nhãn gán bằng LLM (N3, N5, N6, N7) nêu **một lần** trong phần phương pháp, văn phong học thuật, dẫn chiếu bằng ký hiệu N*; không rải ghi chú "(do AI…)" khắp nơi, nhưng cũng không trình bày như nhãn người. `review_sheet.csv` (N4, 100 cặp) là nhãn người.
 - Test gọi LLM thì thay `services.llm.complete`/`complete_json` bằng hàm giả; không gọi API thật trong pytest.
 - shadcn trên Base UI: `<Button>` mặc định `type="button"` -> nút gửi form PHẢI ghi `type="submit"`.
 - Không commit trừ khi người dùng yêu cầu. Không commit `data/`, `.env`, `.venv/`.

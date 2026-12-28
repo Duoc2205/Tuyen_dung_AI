@@ -27,7 +27,7 @@ def num(x, d: int = 3) -> str:
     """0.8679 -> '0,868'; None -> '–'."""
     if x is None:
         return "–"
-    return f"{x:.{d}f}".replace(".", ",")
+    return f"{x + 0.0 if round(x, d) else 0.0:.{d}f}".replace(".", ",")  # tránh "-0,000"
 
 
 def n0(x) -> str:
@@ -65,7 +65,7 @@ DATASETS = {"synthetic_vi/test": "CV tổng hợp tiếng Việt (test, 351 CV �
             "synthetic_vi/manual": "Mẫu 300 cặp CV tổng hợp (nhãn N3)",
             "real_vi": "CV thật tiếng Việt (14 CV × 15 JD; nhãn N3)",
             "bitfest/test": "Bitfest tiếng Anh (test, 28 JD; nhãn N2)"}
-# Bộ nhãn N1–N7 — mô tả đầy đủ, cơ sở phương pháp và hạn chế ở docs/data.md mục 6
+# Bộ nhãn N1–N8 — mô tả đầy đủ, cơ sở phương pháp và hạn chế ở docs/data.md mục 6
 LABEL_SETS = [
     ("N1", "Mức phù hợp CV–JD theo cách sinh CV tổng hợp", "Quy tắc sinh dữ liệu"),
     ("N2", "Điểm khớp CV–JD của Bitfest", "Điểm gốc của bộ dữ liệu"),
@@ -75,11 +75,12 @@ LABEL_SETS = [
     ("N5", "Thông tin cấu trúc của 14 CV thật", "Mô hình ngôn ngữ lớn (bản nháp)"),
     ("N6", "Đúng/sai của 150 cảnh báo câu chữ phân biệt", "Mô hình ngôn ngữ lớn, tiêu chí cố định (BLLĐ 2019)"),
     ("N7", "200 câu hỏi kiểm thử chatbot kèm ý định", "Sinh bằng mô hình ngôn ngữ lớn"),
+    ("N8", "Nhóm ngành của tin từ trang việc làm ngoài", "Danh mục gốc của nguồn, ánh xạ sang 16 nhóm theo bảng cố định"),
 ]
 
 
 def sec_labels() -> str:
-    return ("Các bảng dưới dẫn chiếu nguồn nhãn theo ký hiệu N1–N7; mô tả đầy đủ, cơ sở phương pháp và hạn chế ở "
+    return ("Các bảng dưới dẫn chiếu nguồn nhãn theo ký hiệu N1–N8; mô tả đầy đủ, cơ sở phương pháp và hạn chế ở "
             "`docs/data.md` mục 6.\n\n" + table(["Ký hiệu", "Bộ nhãn", "Cách gán"], [list(r) for r in LABEL_SETS]))
 
 
@@ -309,6 +310,41 @@ def sec_human(h) -> str:
             table(["Tập", "n", "Khớp đúng", "Lệch ≤ 1", "Kappa bậc hai", "Spearman"], rows))
 
 
+SRC = {"freelancer": "Freelancer.com", "jobicy": "Jobicy", "remotive": "Remotive"}
+WT = {"full_time": "Toàn thời gian", "part_time": "Bán thời gian", "freelance": "Freelance", "internship": "Thực tập"}
+
+
+def sec_sources(x) -> str:
+    c, k, d2 = x["collection"], x["industry_knn_vs_n8"], x["direction2"]
+    rows = [[SRC[s], v.get("calls", "–"), n0(v.get("raw_unique", 0)), n0(v["jobs"]), num(v.get("seconds"), 1),
+             ", ".join(f"{WT.get(w, w)} {n0(n)}" for w, n in v["work_type"].items()), pct(v["has_pay"]),
+             pct(v["has_deadline"]), pct(v["n8_mapped"]), num(v["mean_skills"], 1)] for s, v in c.items() if s in SRC]
+    out = [f"Ảnh chụp lấy lúc {x['fetched_at']} (UTC); số liệu thay đổi theo ngày lấy.\n",
+           table(["Nguồn", "Lần gọi", "Tin thô (khác nhau)", "Tin giữ lại", "Thời gian (s)", "Hình thức", "Có thù lao", "Có hạn nộp",
+                  "Có nhãn N8", "Kỹ năng/tin"], rows),
+           f"\nGán nhóm ngành bằng kNN (cấu hình của hệ thống) so với nhãn N8 trên {n0(k['n_labeled'])} tin có nhãn "
+           f"({n0(k['n_unlabeled'])} tin còn lại không ánh xạ được, hệ thống dùng kNN):\n",
+           table(["Tập", "n", "Top-1", "KTC 95% Top-1", "Top-3"],
+                 [["Tất cả", n0(k["n_labeled"]), pct(k["top1"][0]), ci(k["top1"][1:], pct), pct(k["top3"][0])]] +
+                 [[SRC[s], n0(v["n"]), pct(v["top1"]), "–", pct(v["top3"])] for s, v in k["by_source"].items()]),
+           f"\nLĩnh vực con: {pct(x['subcategory']['vietjobs']['covered'])} tin VietJobs "
+           f"({n0(x['subcategory']['vietjobs']['n'])} tin) và {pct(x['subcategory']['external']['covered'])} tin ngoài "
+           "xếp được vào một lĩnh vực con cụ thể.\n",
+           f"Hướng 2 — tìm thêm theo từ khóa tổng hợp từ CV ({', '.join(d2['queries'])}; kho tin "
+           f"{n0(d2['pool_size']['general'])} → {n0(d2['pool_size']['general_queries'])}), top-{d2['k']} theo điểm phù hợp:\n"]
+    names = {"all": "Tất cả", "synthetic_vi": "CV tổng hợp tiếng Việt", "livecareer": "LiveCareer tiếng Anh",
+             "targeted": "CV thuộc nhóm ngành được tìm riêng", "untargeted": "CV thuộc nhóm ngành khác"}
+    metr = {"p_at_k": f"P@{d2['k']} nhóm ngành", "hit_at_k": f"Hit@{d2['k']}", "best": "Điểm cao nhất"}
+    rows = []
+    for ds, v in d2["sets"].items():
+        for m, ml in metr.items():
+            r = v[m]
+            rows.append([names.get(ds, ds), v["n_cv"], ml, num(r["general"][0]), num(r["general_queries"][0]),
+                         num(r["paired"]["mean_diff"]), ci(r["paired"]["ci95"]), pval(r["paired"]["wilcoxon_p"])])
+    out.append(table(["Tập CV", "n", "Chỉ số", "Lượt chung", "Lượt chung + từ khóa", "Chênh lệch", "KTC 95%", "Wilcoxon p"], rows))
+    return "\n".join(out)
+
+
 SECTIONS = [  # (tiêu đề, tên report, hàm, tiêu chí đề cương)
     ("Trích xuất thông tin CV theo quy tắc: phương pháp cơ sở và cải tiến", "parser", sec_parser, "tiêu chí 2"),
     ("Trích xuất bằng LLM kèm trích dẫn", "extraction", sec_extraction, "tiêu chí 2"),
@@ -319,6 +355,7 @@ SECTIONS = [  # (tiêu đề, tên report, hàm, tiêu chí đề cương)
     ("So sánh cách tách từ cho BM25", "tokenizer", sec_tokenizer, "tiêu chí 3"),
     ("Bộ chấm điểm của hệ thống (trọng số hiệu chỉnh)", "scoring", sec_scoring, "tiêu chí 3"),
     ("Gợi ý nhóm ngành (kNN theo JD đã biết)", "industry", sec_industry, "tiêu chí 4"),
+    ("Việc làm từ trang việc làm ngoài (đồng bộ theo lịch + tìm theo CV)", "sources", sec_sources, "mở rộng theo GVHD"),
     ("Chatbot chế độ cơ bản", "chatbot", sec_chatbot, "phạm vi chatbot"),
     ("Kiểm tra câu chữ phân biệt trong tin tuyển dụng", "jd_check", sec_jd_check, "mở rộng"),
     ("Thời gian phân tích CV", "latency", sec_latency, "tiêu chí 5"),

@@ -1,6 +1,6 @@
 # Kết quả kịch bản kiểm thử chức năng
 
-Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-28T05:56:13. Tổng 51 kịch bản: 51 đạt, 0 không đạt, 0 bỏ qua.
+Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-28T23:04:57. Tổng 52 kịch bản: 52 đạt, 0 không đạt, 0 bỏ qua.
 
 | Mã | Phân hệ | Kịch bản | Công cụ | Kết quả |
 |---|---|---|---|---|
@@ -50,6 +50,7 @@ Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-28T05:56:13. Tổng 51
 | TC42 | Bảo mật | Ma trận phân quyền — mọi API gắn với một tài nguyên cụ thể được gọi bằng tài khoản không sở hữu (ứng viên khác, NTD công ty khác, sai vai trò, khách) đều bị chặn (401/403/404) và dữ liệu không đổi; NTD không gắn công ty bị chặn ở mọi API NTD (không khớp nhầm tin VietJobs không có công ty); đổi mật khẩu -> token cũ bị từ chối ở cả API và Socket.IO; tài khoản bị khóa không kết nối Socket.IO được. | pytest | Đạt |
 | TC43 | Nhà tuyển dụng | Tìm ứng viên tiềm năng + lời mời ứng tuyển — chỉ ứng viên tự bật cho phép tìm thấy hồ sơ mới hiện (mặc định tắt), hồ sơ ẩn danh (không họ tên/email/văn bản CV), xếp theo điểm thuật toán, bỏ người đã nộp; NTD mời -> ứng viên nhận thông báo, thấy lời mời, tự quyết định (không quan tâm / nộp hồ sơ -> lời mời "đã ứng tuyển", NTD được báo); không mời trùng, không mời người chưa cho phép, NTD công ty khác không xem/mời được; báo cáo đếm lời mời. | pytest | Đạt |
 | TC44 | Quản trị | Quy trình hỗ trợ tài khoản và ràng buộc dữ liệu — quản trị cấp mật khẩu tạm (phiên cũ mất hiệu lực) và xóa tài khoản theo yêu cầu (ứng viên: xóa hẳn; NTD: ẩn danh, giữ tin của công ty); NTD mở lại tin đã đóng phải chọn hạn nộp mới; dữ liệu tin sai -> 422 (không phải 500); giới hạn số CV; không phân tích lại CV đang phân tích; CV kẹt "đang phân tích" sau khi khởi động lại được trả về trạng thái lỗi. | pytest | Đạt |
+| TC45 | Ứng viên | Việc làm từ nguồn ngoài (nguồn giả lập, không gọi mạng) — một lượt đồng bộ thêm tin kèm nguồn, link gốc, thù lao gốc, hình thức làm việc, nhóm ngành (ánh xạ danh mục gốc; không ánh xạ được thì kNN) và lĩnh vực con; bỏ tin không phải tiếng Anh/Việt; chạy lại không nhân đôi, nguồn giới hạn số lần gọi (Remotive) không bị gọi lại trong 6 giờ; tin vào bộ lọc hình thức/nguồn/lĩnh vực con, bộ đếm lĩnh vực, điểm phù hợp theo CV (thuật toán); không ứng tuyển trong hệ thống (409); không lẫn vào thống kê thị trường; từ khóa tự tìm chỉ gồm kỹ năng có ở >= 2 ứng viên; tin không còn ở nguồn quá 3 ngày -> đóng; mỗi ứng viên nhiều nhất một thông báo gộp; quản trị xem trạng thái, người khác bị chặn. | pytest | Đạt |
 | E2E01 | Giao diện (e2e) | Luồng tuyển dụng đầy đủ | playwright | Đạt |
 | E2E02 | Giao diện (e2e) | Phân quyền: ứng viên không vào được trang quản trị | playwright | Đạt |
 | E2E03 | Giao diện (e2e) | Quản trị: xem thống kê, khóa và mở khóa tài khoản | playwright | Đạt |

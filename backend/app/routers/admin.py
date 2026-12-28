@@ -2,21 +2,21 @@ import secrets
 from datetime import datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from pydantic import BaseModel
 from sqlalchemy import cast, func, or_, select
 from sqlalchemy.types import Date
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import CV, Application, Category, ChatMessage, Company, Job, ParseStatus, Role, User
+from ..models import CV, EXTERNAL_SOURCES, Application, Category, ChatMessage, Company, Job, ParseStatus, Role, User
 from ..schemas import JobOwnerOut, Page, UserOut
 from .. import login_guard
 from ..security import hash_password, require
 from ..services.automation import today_vn
 from ..services import report as rp
 from .auth import anonymize_member, purge_candidate
-from .jobs import _MARKET, _OVERVIEW, overview
+from .jobs import clear_caches, overview
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 admin_only = require(Role.admin)
@@ -149,7 +149,9 @@ def all_jobs(q: str | None = None, state: str = Query("all", pattern="^(all|open
         stmt = stmt.where(or_(Job.title.ilike(f"%{q.strip()}%"), Job.location.ilike(f"%{q.strip()}%")))
     if state != "all":
         stmt = stmt.where(Job.is_open.is_(state == "open"))
-    if source:
+    if source == "external":  # mọi nguồn việc làm ngoài
+        stmt = stmt.where(Job.source.in_(EXTERNAL_SOURCES))
+    elif source:
         stmt = stmt.where(Job.source == source)
     total = db.scalar(select(func.count()).select_from(stmt.subquery()))
     rows = db.scalars(stmt.order_by(Job.created_at.desc(), Job.id.desc()).offset((page - 1) * size).limit(size)).all()
@@ -170,8 +172,7 @@ def set_job_state(job_id: int, body: JobState, _: User = Depends(admin_only), db
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Tin đã quá hạn nộp hồ sơ — nhà tuyển dụng cần gia hạn trước khi mở lại")
     job.is_open = body.is_open
     db.commit()
-    _OVERVIEW["data"] = None  # số liệu trang chủ đổi
-    _MARKET.clear()
+    clear_caches()  # số liệu trang chủ đổi
     return job
 
 
@@ -203,3 +204,37 @@ def delete_category(slug: str, _: User = Depends(admin_only), db: Session = Depe
         raise HTTPException(status.HTTP_409_CONFLICT, "Nhóm ngành đang có tin tuyển dụng, không thể xóa")
     db.delete(cat)
     db.commit()
+
+
+# ---- nguồn việc làm ngoài (services/sources) ----
+def _run(r) -> dict:
+    return {"source": r.source, "started_at": r.started_at, "finished_at": r.finished_at, "trigger": r.trigger,
+            "fetched": r.fetched, "created": r.created, "updated": r.updated, "closed": r.closed, "error": r.error,
+            "queries": r.queries}
+
+
+@router.get("/sources")
+def sources_status(_: User = Depends(admin_only), db: Session = Depends(get_db)):
+    """Nguồn việc làm ngoài: số tin đang mở, lượt đồng bộ gần đây, lịch đồng bộ và từ khóa tự tìm hiện tại (tổng hợp từ CV,
+    chỉ gồm kỹ năng/nhóm ngành có ở nhiều ứng viên)."""
+    from ..config import settings
+    from ..services import sources as src
+    count = lambda *w: dict(db.execute(select(Job.source, func.count()).where(Job.source.in_(src.EXTERNAL), *w)  # noqa: E731
+                                       .group_by(Job.source)).all())
+    open_, total, runs = count(Job.is_open.is_(True)), count(), src.last_syncs(db)
+    return {"enabled": settings.external_sync, "hours": settings.external_sync_hours, "running": src.is_running(),
+            "queries": src.skill_queries(db),
+            "sources": [{"source": k, "name": v["name"], "url": v["url"], "open": open_.get(k, 0), "total": total.get(k, 0),
+                         "last": next((_run(r) for r in runs if r.source == k), None)} for k, v in src.SOURCES.items()],
+            "runs": [_run(r) for r in runs]}
+
+
+@router.post("/sources/sync", status_code=202)
+def sources_sync(bg: BackgroundTasks, _: User = Depends(admin_only)):
+    """Đồng bộ ngay (ngoài lịch). Nguồn có giới hạn số lần gọi (Remotive) vẫn được giữ khoảng cách tối thiểu."""
+    from ..services import sources as src
+    if src.is_running():
+        raise HTTPException(status.HTTP_409_CONFLICT, "Đang đồng bộ — đợi lượt hiện tại xong")
+    bg.add_task(src.run, "admin")
+    return {"started": True}
+

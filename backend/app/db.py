@@ -44,6 +44,12 @@ def init_db():
         c.execute(text("ALTER TABLE interviews ADD COLUMN IF NOT EXISTS reminded_at TIMESTAMPTZ"))
         c.execute(text("ALTER TABLE jobs ADD COLUMN IF NOT EXISTS deadline DATE"))
         c.execute(text("ALTER TABLE jobs ADD COLUMN IF NOT EXISTS auto_review_min DOUBLE PRECISION"))
+        for col, typ in [("work_type", "VARCHAR(20)"), ("subcategory", "VARCHAR(40)"), ("external_url", "VARCHAR(500)"),
+                         ("org_name", "VARCHAR(255)"), ("pay_text", "VARCHAR(120)"), ("source_category", "VARCHAR(120)"),
+                         ("seen_at", "TIMESTAMPTZ")]:
+            c.execute(text(f"ALTER TABLE jobs ADD COLUMN IF NOT EXISTS {col} {typ}"))
+        for col in ("work_type", "subcategory", "source"):
+            c.execute(text(f"CREATE INDEX IF NOT EXISTS ix_jobs_{col} ON jobs ({col})"))
         # hồ sơ có từ trước khi có bảng vòng phỏng vấn / nhật ký: tạo vòng 1 từ lịch cũ và sự kiện "nộp hồ sơ"
         c.execute(text("""INSERT INTO interviews (application_id, round, at, duration_min, mode, location, status, created_at)
             SELECT a.id, 1, a.interview_at, 60, CASE WHEN a.interview_location ~ '^https?://' THEN 'online' ELSE 'onsite' END,

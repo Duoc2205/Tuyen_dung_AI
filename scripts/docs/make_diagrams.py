@@ -70,12 +70,12 @@ class Diagram:
 # ---------------------------------------------------------------- ca sử dụng tổng quát
 def usecase_overview():
     """Mỗi nhóm tác nhân một cột ca sử dụng (trái: khách, ứng viên; phải: NTD, quản trị) để đường nối không cắt hình."""
-    d = Diagram("Biểu đồ ca sử dụng tổng quát", 1060, 960)
-    d.v("Hệ thống tuyển dụng thông minh ứng dụng AI", 170, 20, 680, 920, BOUNDARY)
+    d = Diagram("Biểu đồ ca sử dụng tổng quát", 1060, 1040)
+    d.v("Hệ thống tuyển dụng thông minh ứng dụng AI", 170, 20, 680, 1000, BOUNDARY)
     uw, uh, row, gap = 250, 52, 64, 34
     to_left, to_right = ASSOC + "entryX=0;entryY=0.5;", ASSOC + "entryX=1;entryY=0.5;"  # nối vào đầu elip phía tác nhân
     sec = ACTOR.replace("#FFFFFF", "#F1F5F9")
-    left = [("Khách", ["Tìm kiếm, xem việc làm", "Xem thị trường việc làm", "Đăng ký tài khoản", "Đăng nhập"]),
+    left = [("Khách", ["Tìm kiếm, xem việc làm<br>(cả việc từ trang ngoài)", "Xem thị trường việc làm", "Đăng ký tài khoản", "Đăng nhập"]),
             ("Ứng viên", ["Nhận gợi ý việc làm và nhóm ngành", "Thử thêm kỹ năng", "Lưu việc làm", "Ứng tuyển, theo dõi hồ sơ",
                           "Trả lời lời mời ứng tuyển / nhận việc", "Quản lý dữ liệu cá nhân", "Quản lý CV (tải lên, xem trích xuất)",
                           "Hỏi đáp trợ lý AI"])]
@@ -83,7 +83,7 @@ def usecase_overview():
                                  "Tìm ứng viên tiềm năng, mời ứng tuyển", "Quản lý quy trình tuyển dụng<br>(trạng thái, phỏng vấn)",
                                  "Xem tổng quan tuyển dụng"]),
              ("Quản trị viên", ["Quản lý người dùng, hỗ trợ tài khoản", "Quản lý tin tuyển dụng (ẩn tin vi phạm)", "Quản lý nhóm ngành",
-                                "Xem thống kê hệ thống"])]
+                                "Quản lý nguồn việc làm ngoài", "Xem thống kê hệ thống"])]
     uc = {}
     for groups, ucx, ax in ((left, 200, 60), (right, 570, 930)):
         y = 70
@@ -94,13 +94,13 @@ def usecase_overview():
                 d.e(a, uc[label.replace("<br>", " ")], "", to_left if groups is left else to_right)
             y += len(items) * row + gap
         if groups is right:
-            auto = d.v("Tự động hóa quy trình<br>(sàng lọc sơ bộ, nhắc lịch,<br>đóng tin quá hạn)", ucx - 10, y, uw + 20, 70, UC)
+            auto = d.v("Tự động hóa quy trình<br>(sàng lọc sơ bộ, nhắc lịch, đóng tin<br>quá hạn, lấy việc từ trang ngoài)", ucx - 10, y, uw + 20, 70, UC)
             d.e(d.v("Bộ hẹn giờ<br>(5 phút/lần)", ax, y - 5, 40, 80, sec), auto, "", to_right)
     claude = d.v("Claude API<br>(LLM)", 60, 850, 40, 80, sec)
     d.e(claude, uc["Quản lý CV (tải lên, xem trích xuất)"], "", to_left)
     d.e(claude, uc["Hỏi đáp trợ lý AI"], "", to_left)
     d.v("Ứng viên, nhà tuyển dụng, quản trị viên phải <b>đăng nhập</b> đúng vai trò; mỗi vai trò chỉ thấy dữ liệu của mình. "
-        "Claude API chỉ nhận văn bản <b>đã ẩn danh</b>.", 570, 850, 250, 76, NOTE)
+        "Claude API chỉ nhận văn bản <b>đã ẩn danh</b>.", 570, 940, 250, 76, NOTE)
     d.save("01_usecase_tong_quat")
 
 
@@ -145,7 +145,8 @@ def usecase_roles():
         ("Tải CV lên<br>(PDF, Word, ảnh scan)", [(inc, "Ẩn danh thông tin cá nhân"), (inc, "Trích xuất thông tin<br>kèm câu trích dẫn", True)], None),
         ("Xem gợi ý việc làm", [(inc, "Xem giải thích điểm<br>(kỹ năng khớp / thiếu)"), (ext, "Thử thêm kỹ năng")], None),
         ("Xem gợi ý nhóm ngành", [], None),
-        ("Tìm kiếm, lưu việc làm", [], None),
+        ("Tìm kiếm, lưu việc làm", [(ext, "Lọc theo lĩnh vực con,<br>hình thức làm việc"),
+                                    (ext, "Ứng tuyển trên trang gốc<br>(việc từ trang ngoài)")], None),
         ("Ứng tuyển", [(ext, "Rút hồ sơ")], None),
         ("Nhận lời mời ứng tuyển<br>của nhà tuyển dụng", [(ext, "Ứng tuyển từ lời mời"), (ext, "Báo không quan tâm")], None),
         ("Theo dõi hồ sơ,<br>lịch phỏng vấn", [(ext, "Nhận lời / từ chối<br>lời mời nhận việc")], None),
@@ -172,7 +173,8 @@ def usecase_roles():
         ("Quản lý tin tuyển dụng", [(ext, "Ẩn / hiện tin vi phạm")], None),
         ("Quản lý nhóm ngành", [(ext, "Thêm, sửa nhóm ngành")], None),
         ("Xem thống kê hệ thống", [], None),
-    ], note="Tiền điều kiện: đã đăng nhập với vai trò quản trị")
+        ("Quản lý nguồn việc làm ngoài", [(ext, "Xem lịch sử đồng bộ"), (ext, "Đồng bộ ngay")], "both"),
+    ], extra_actor="API việc làm<br>công khai", note="Tiền điều kiện: đã đăng nhập với vai trò quản trị")
 
 
 # ---------------------------------------------------------------- biểu đồ tuần tự
@@ -383,8 +385,11 @@ def erd():
         "companies": (40, 720, 230, ["<b>PK</b> id", "name", "description", "created_at"]),
         "jobs": (330, 340, 250, ["<b>PK</b> id", "<i>FK</i> company_id", "<i>FK</i> created_by", "title", "<i>FK</i> category",
                                  "description, requirements", "skills (json)", "edu_min, exp_months", "location",
-                                 "salary_min, salary_max", "is_open", "deadline", "auto_review_min", "source, source_id",
+                                 "salary_min, salary_max", "is_open", "deadline", "auto_review_min", "work_type, subcategory",
+                                 "source, source_id", "external_url, org_name", "pay_text, seen_at",
                                  "embedding vector(384)", "created_at"]),
+        "source_syncs": (40, 860, 230, ["<b>PK</b> id", "source, trigger", "started_at, finished_at", "queries (json)",
+                                         "fetched, created", "updated, closed", "error"]),
         "saved_jobs": (330, 860, 230, ["<b>PK</b> id", "<i>FK</i> user_id", "<i>FK</i> job_id", "created_at"]),
         "applications": (650, 340, 250, ["<b>PK</b> id", "<i>FK</i> job_id", "<i>FK</i> cv_id", "<i>FK</i> candidate_id", "status",
                                          "score", "score_breakdown (json)", "note", "interview_at, interview_location",
@@ -455,6 +460,7 @@ def architecture():
     pg = d.v("<b>db</b><br>PostgreSQL 17<br>+ pgvector, pg_trgm", 1180, 85, 180, 110, db)
     files = d.v("Thư mục tải lên<br>(file CV gốc, tên ngẫu nhiên)", 500, 290, 200, 60, ext)
     claude = d.v("<b>Claude API</b> (Anthropic)<br>trích xuất CV, trợ lý AI", 1440, 285, 180, 70, ext)
+    jobs_api = d.v("<b>API việc làm công khai</b><br>Freelancer.com, Jobicy,<br>Remotive", 1440, 100, 180, 80, ext)
     d.e(br, caddy, "HTTPS", arrow)
     d.e(caddy, nginx, "HTTP", arrow)
     d.e(nginx, be, "/api, WebSocket", arrow)
@@ -464,6 +470,8 @@ def architecture():
     d.e(be, files, "lưu / đọc", arrow + "edgeStyle=orthogonalEdgeStyle;rounded=1;exitX=0;exitY=0.85;entryX=1;entryY=0.5;",
         pts=((780, 178), (780, 320)))
     d.e(lib, claude, "chỉ văn bản ĐÃ ẨN DANH", arrow)
+    d.e(be, jobs_api, "theo khung giờ: từ khóa tổng hợp, không gửi CV",
+        arrow + "edgeStyle=orthogonalEdgeStyle;rounded=1;exitX=0.5;exitY=0;entryX=0.5;entryY=0;", pts=((965, 55), (1530, 55)))
     d.save("10_kien_truc")
 
 

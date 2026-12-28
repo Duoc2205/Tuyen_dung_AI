@@ -1,10 +1,10 @@
 # Bảng số liệu chương 4 (sinh tự động)
 
-Sinh bởi `scripts/eval/make_tables.py` lúc 2026-12-28 05:56 từ `reports/*.json`. Không sửa tay — chạy lại script sau khi cập nhật thực nghiệm. Dấu phẩy là dấu thập phân.
+Sinh bởi `scripts/eval/make_tables.py` lúc 2026-12-28 23:20 từ `reports/*.json`. Không sửa tay — chạy lại script sau khi cập nhật thực nghiệm. Dấu phẩy là dấu thập phân.
 
 ## Nguồn nhãn
 
-Các bảng dưới dẫn chiếu nguồn nhãn theo ký hiệu N1–N7; mô tả đầy đủ, cơ sở phương pháp và hạn chế ở `docs/data.md` mục 6.
+Các bảng dưới dẫn chiếu nguồn nhãn theo ký hiệu N1–N8; mô tả đầy đủ, cơ sở phương pháp và hạn chế ở `docs/data.md` mục 6.
 
 | Ký hiệu | Bộ nhãn | Cách gán |
 |---|---|---|
@@ -15,6 +15,7 @@ Các bảng dưới dẫn chiếu nguồn nhãn theo ký hiệu N1–N7; mô t�
 | N5 | Thông tin cấu trúc của 14 CV thật | Mô hình ngôn ngữ lớn (bản nháp) |
 | N6 | Đúng/sai của 150 cảnh báo câu chữ phân biệt | Mô hình ngôn ngữ lớn, tiêu chí cố định (BLLĐ 2019) |
 | N7 | 200 câu hỏi kiểm thử chatbot kèm ý định | Sinh bằng mô hình ngôn ngữ lớn |
+| N8 | Nhóm ngành của tin từ trang việc làm ngoài | Danh mục gốc của nguồn, ánh xạ sang 16 nhóm theo bảng cố định |
 
 ## 1. Trích xuất thông tin CV theo quy tắc: phương pháp cơ sở và cải tiến (tiêu chí 2)
 
@@ -240,7 +241,50 @@ kNN hiệu chỉnh so với kNN gốc (Top-1):
 | LiveCareer tiếng Anh | -0,016 | [-0,069; 0,032] | 18 | 22 | 0,636 |
 | CV thật tiếng Việt | 0,000 | [0,000; 0,000] | 0 | 0 | 1,000 |
 
-## 10. Chatbot chế độ cơ bản (phạm vi chatbot)
+## 10. Việc làm từ trang việc làm ngoài (đồng bộ theo lịch + tìm theo CV) (mở rộng theo GVHD)
+
+Nguồn: `reports/sources.json`
+
+Ảnh chụp lấy lúc 2026-12-28T15:54:17+00:00 (UTC); số liệu thay đổi theo ngày lấy.
+
+| Nguồn | Lần gọi | Tin thô (khác nhau) | Tin giữ lại | Thời gian (s) | Hình thức | Có thù lao | Có hạn nộp | Có nhãn N8 | Kỹ năng/tin |
+|---|---|---|---|---|---|---|---|---|---|
+| Freelancer.com | 19 | 389 | 360 | 25,6 | Freelance 360 | 100,0% | 100,0% | 83,3% | 7,6 |
+| Jobicy | 7 | 79 | 79 | 8,5 | Toàn thời gian 72, Freelance 5, Bán thời gian 2 | 67,1% | 100,0% | 88,6% | 9,9 |
+| Remotive | 1 | 10 | 10 | 0,3 | Toàn thời gian 6, Freelance 4 | 90,0% | 0,0% | 100,0% | 9,5 |
+
+Gán nhóm ngành bằng kNN (cấu hình của hệ thống) so với nhãn N8 trên 380 tin có nhãn (69 tin còn lại không ánh xạ được, hệ thống dùng kNN):
+
+| Tập | n | Top-1 | KTC 95% Top-1 | Top-3 |
+|---|---|---|---|---|
+| Tất cả | 380 | 51,3% | [46,3%; 56,3%] | 74,5% |
+| Freelancer.com | 300 | 51,7% | – | 73,0% |
+| Jobicy | 70 | 47,1% | – | 78,6% |
+| Remotive | 10 | 70,0% | – | 90,0% |
+
+Lĩnh vực con: 86,2% tin VietJobs (35.440 tin) và 86,2% tin ngoài xếp được vào một lĩnh vực con cụ thể.
+
+Hướng 2 — tìm thêm theo từ khóa tổng hợp từ CV (accounting, sales, customer service, quality, marketing, project management; kho tin 144 → 248), top-5 theo điểm phù hợp:
+
+| Tập CV | n | Chỉ số | Lượt chung | Lượt chung + từ khóa | Chênh lệch | KTC 95% | Wilcoxon p |
+|---|---|---|---|---|---|---|---|
+| Tất cả | 599 | P@5 nhóm ngành | 0,139 | 0,152 | 0,013 | [0,000; 0,026] | 0,075 |
+| Tất cả | 599 | Hit@5 | 0,317 | 0,302 | -0,015 | [-0,043; 0,015] | 0,311 |
+| Tất cả | 599 | Điểm cao nhất | 0,397 | 0,427 | 0,030 | [0,027; 0,033] | < 0,001 |
+| LiveCareer tiếng Anh | 248 | P@5 nhóm ngành | 0,132 | 0,157 | 0,024 | [0,000; 0,050] | 0,038 |
+| LiveCareer tiếng Anh | 248 | Hit@5 | 0,339 | 0,327 | -0,012 | [-0,061; 0,040] | 0,639 |
+| LiveCareer tiếng Anh | 248 | Điểm cao nhất | 0,505 | 0,540 | 0,035 | [0,030; 0,040] | < 0,001 |
+| CV tổng hợp tiếng Việt | 351 | P@5 nhóm ngành | 0,144 | 0,149 | 0,005 | [-0,010; 0,021] | 0,797 |
+| CV tổng hợp tiếng Việt | 351 | Hit@5 | 0,302 | 0,285 | -0,017 | [-0,051; 0,017] | 0,330 |
+| CV tổng hợp tiếng Việt | 351 | Điểm cao nhất | 0,321 | 0,348 | 0,026 | [0,023; 0,031] | < 0,001 |
+| CV thuộc nhóm ngành được tìm riêng | 163 | P@5 nhóm ngành | 0,228 | 0,315 | 0,087 | [0,048; 0,128] | < 0,001 |
+| CV thuộc nhóm ngành được tìm riêng | 163 | Hit@5 | 0,540 | 0,595 | 0,055 | [-0,037; 0,147] | 0,241 |
+| CV thuộc nhóm ngành được tìm riêng | 163 | Điểm cao nhất | 0,453 | 0,487 | 0,034 | [0,028; 0,041] | < 0,001 |
+| CV thuộc nhóm ngành khác | 436 | P@5 nhóm ngành | 0,105 | 0,091 | -0,015 | [-0,024; -0,006] | < 0,001 |
+| CV thuộc nhóm ngành khác | 436 | Hit@5 | 0,234 | 0,193 | -0,041 | [-0,062; -0,023] | < 0,001 |
+| CV thuộc nhóm ngành khác | 436 | Điểm cao nhất | 0,377 | 0,405 | 0,029 | [0,025; 0,032] | < 0,001 |
+
+## 11. Chatbot chế độ cơ bản (phạm vi chatbot)
 
 Nguồn: `reports/chatbot.json`
 
@@ -253,7 +297,7 @@ Bộ câu hỏi N7. Chế độ cơ bản (không gọi LLM).
 
 Độ trung thực: 8.000 câu trả lời trên 40 CV, 38.139 khẳng định, 0 khẳng định không có trong dữ liệu (tỷ lệ có căn cứ 100,0%), 29,7 s.
 
-## 11. Kiểm tra câu chữ phân biệt trong tin tuyển dụng (mở rộng)
+## 12. Kiểm tra câu chữ phân biệt trong tin tuyển dụng (mở rộng)
 
 Nguồn: `reports/jd_check.json`
 
@@ -278,7 +322,7 @@ Nguồn: `reports/jd_check.json`
 | Giới tính | 30 | 29 | 96,7% |
 | Hộ khẩu, quê quán | 30 | 26 | 86,7% |
 
-## 12. Thời gian phân tích CV (tiêu chí 5)
+## 13. Thời gian phân tích CV (tiêu chí 5)
 
 Nguồn: `reports/latency.json`
 
@@ -293,7 +337,7 @@ Máy: Intel64 Family 6 Model 154 Stepping 3, GenuineIntel, Python 3.12.6, không
 | Nhóm ngành | 2,2 / 2,5 | 2,2 / 2,4 | 2,2 / 2,3 |
 | Tổng | 190,7 / 242,2 | 129,4 / 170,1 | 1541,3 / 2284,3 |
 
-## 13. Kiểm thử tải (tiêu chí 5)
+## 14. Kiểm thử tải (tiêu chí 5)
 
 Nguồn: `reports/load/locust_stats.csv`
 
@@ -330,17 +374,17 @@ Locust: 50 người dùng đồng thời, 2 phút, 35.440 tin trong CSDL. Thời
 | POST | register | 21 | 0 | 300 | 660 | 759 | 0,2 |
 |  | Aggregated | 3.245 | 0 | 26 | 300 | 630 | 27,3 |
 
-## 14. Kiểm thử chức năng 3 phân hệ (tiêu chí 1)
+## 15. Kiểm thử chức năng 3 phân hệ (tiêu chí 1)
 
 Nguồn: `reports/functional.json`
 
-Chạy lúc 2026-12-28T05:56:13: 51/51 đạt, 0 trượt, 0 bỏ qua (chi tiết từng kịch bản: `reports/functional.md`).
+Chạy lúc 2026-12-28T23:04:57: 52/52 đạt, 0 trượt, 0 bỏ qua (chi tiết từng kịch bản: `reports/functional.md`).
 
 | Nhóm | Số kịch bản | Đạt |
 |---|---|---|
 | Luồng chính | 2 | 2 |
 | Xác thực | 3 | 3 |
-| Ứng viên | 12 | 12 |
+| Ứng viên | 13 | 13 |
 | Phân quyền | 1 | 1 |
 | Nhà tuyển dụng | 16 | 16 |
 | Quản trị | 5 | 5 |
@@ -351,7 +395,7 @@ Chạy lúc 2026-12-28T05:56:13: 51/51 đạt, 0 trượt, 0 bỏ qua (chi tiế
 | Tự động hóa | 1 | 1 |
 | Giao diện (e2e) | 5 | 5 |
 
-## 15. Đối chiếu nhãn người (N4) với nhãn tự động (N3) (kiểm tra nhãn)
+## 16. Đối chiếu nhãn người (N4) với nhãn tự động (N3) (kiểm tra nhãn)
 
 Nguồn: `reports/human_review.json`
 

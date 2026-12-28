@@ -1,0 +1,713 @@
+{
+ "fetched_at": "2026-12-28T15:54:17+00:00",
+ "collection": {
+  "freelancer": {
+   "calls": 19,
+   "raw": 594,
+   "raw_unique": 389,
+   "kept_unique": 360,
+   "seconds": 25.6,
+   "error": null,
+   "jobs": 360,
+   "work_type": {
+    "freelance": 360
+   },
+   "has_pay": 1.0,
+   "has_deadline": 1.0,
+   "n8_mapped": 0.8333,
+   "mean_skills": 7.57,
+   "top_source_categories": [
+    [
+     "Design, Media & Architecture",
+     73,
+     "thiết_kế_nghệ_thuật_giải_trí_truyền_hình_báo_chí"
+    ],
+    [
+     "Websites, IT & Software",
+     71,
+     "công_nghệ_thông_tin_kỹ_thuật_số"
+    ],
+    [
+     "Sales & Marketing",
+     66,
+     "marketing_truyền_thông_quảng_cáo_nội_dung"
+    ],
+    [
+     "Writing & Content",
+     55,
+     "marketing_truyền_thông_quảng_cáo_nội_dung"
+    ],
+    [
+     "Business, Accounting, Human Resources & Legal",
+     31,
+     null
+    ],
+    [
+     "Engineering & Science",
+     28,
+     null
+    ],
+    [
+     "Data Entry & Admin",
+     24,
+     "nhân_sự_hành_chính_pháp_chế_tư_vấn"
+    ],
+    [
+     "Artificial Intelligence",
+     4,
+     "công_nghệ_thông_tin_kỹ_thuật_số"
+    ],
+    [
+     "Translation & Languages",
+     3,
+     "ngôn_ngữ_dịch_thuật"
+    ],
+    [
+     "Mobile Phones & Computing",
+     3,
+     "công_nghệ_thông_tin_kỹ_thuật_số"
+    ],
+    [
+     "Product Sourcing & Manufacturing",
+     1,
+     "sản_xuất_lao_động_phổ_thông_cơ_khí"
+    ],
+    [
+     "Jobs for Anyone",
+     1,
+     null
+    ]
+   ]
+  },
+  "jobicy": {
+   "calls": 7,
+   "raw": 170,
+   "raw_unique": 79,
+   "kept_unique": 79,
+   "seconds": 8.5,
+   "error": null,
+   "jobs": 79,
+   "work_type": {
+    "full_time": 72,
+    "freelance": 5,
+    "part_time": 2
+   },
+   "has_pay": 0.6709,
+   "has_deadline": 1.0,
+   "n8_mapped": 0.8861,
+   "mean_skills": 9.91,
+   "top_source_categories": [
+    [
+     "Finance & Accounting",
+     13,
+     "tài_chính_kế_toán_ngân_hàng_bảo_hiểm"
+    ],
+    [
+     "Sales",
+     12,
+     "kinh_doanh_bán_hàng_chăm_sóc_khách_hàng"
+    ],
+    [
+     "Product & Operations",
+     9,
+     null
+    ],
+    [
+     "DevOps & Infrastructure",
+     7,
+     "công_nghệ_thông_tin_kỹ_thuật_số"
+    ],
+    [
+     "Software Engineering",
+     7,
+     "công_nghệ_thông_tin_kỹ_thuật_số"
+    ],
+    [
+     "Technical Support",
+     6,
+     "công_nghệ_thông_tin_kỹ_thuật_số"
+    ],
+    [
+     "Legal & Compliance",
+     6,
+     "nhân_sự_hành_chính_pháp_chế_tư_vấn"
+    ],
+    [
+     "Project & Program Management",
+     3,
+     "công_nghệ_thông_tin_kỹ_thuật_số"
+    ],
+    [
+     "Customer Support & Success",
+     3,
+     "kinh_doanh_bán_hàng_chăm_sóc_khách_hàng"
+    ],
+    [
+     "Marketing & Sales",
+     3,
+     "marketing_truyền_thông_quảng_cáo_nội_dung"
+    ],
+    [
+     "Cybersecurity",
+     2,
+     "công_nghệ_thông_tin_kỹ_thuật_số"
+    ],
+    [
+     "Business Development",
+     2,
+     "kinh_doanh_bán_hàng_chăm_sóc_khách_hàng"
+    ]
+   ]
+  },
+  "remotive": {
+   "calls": 1,
+   "raw": 10,
+   "raw_unique": 10,
+   "kept_unique": 10,
+   "seconds": 0.3,
+   "error": null,
+   "jobs": 10,
+   "work_type": {
+    "full_time": 6,
+    "freelance": 4
+   },
+   "has_pay": 0.9,
+   "has_deadline": 0.0,
+   "n8_mapped": 1.0,
+   "mean_skills": 9.5,
+   "top_source_categories": [
+    [
+     "Software Development",
+     2,
+     "công_nghệ_thông_tin_kỹ_thuật_số"
+    ],
+    [
+     "Customer Service",
+     2,
+     "kinh_doanh_bán_hàng_chăm_sóc_khách_hàng"
+    ],
+    [
+     "Writing",
+     2,
+     "marketing_truyền_thông_quảng_cáo_nội_dung"
+    ],
+    [
+     "Finance",
+     1,
+     "tài_chính_kế_toán_ngân_hàng_bảo_hiểm"
+    ],
+    [
+     "Marketing",
+     1,
+     "marketing_truyền_thông_quảng_cáo_nội_dung"
+    ],
+    [
+     "Sales",
+     1,
+     "kinh_doanh_bán_hàng_chăm_sóc_khách_hàng"
+    ],
+    [
+     "Information Technology",
+     1,
+     "công_nghệ_thông_tin_kỹ_thuật_số"
+    ]
+   ]
+  },
+  "all": {
+   "jobs": 449,
+   "work_type": {
+    "freelance": 369,
+    "full_time": 78,
+    "part_time": 2
+   },
+   "n8_mapped": 0.8463
+  }
+ },
+ "industry_knn_vs_n8": {
+  "n_labeled": 380,
+  "n_unlabeled": 69,
+  "config": {
+   "k": 50,
+   "power": 16.0,
+   "prior": 0.75
+  },
+  "top1": [
+   0.5132,
+   0.4632,
+   0.5632
+  ],
+  "top3": [
+   0.7447,
+   0.7,
+   0.7895
+  ],
+  "by_source": {
+   "freelancer": {
+    "n": 300,
+    "top1": 0.5167,
+    "top3": 0.73
+   },
+   "jobicy": {
+    "n": 70,
+    "top1": 0.4714,
+    "top3": 0.7857
+   },
+   "remotive": {
+    "n": 10,
+    "top1": 0.7,
+    "top3": 0.9
+   }
+  },
+  "by_label": {
+   "marketing_truyền_thông_quảng_cáo_nội_dung": {
+    "n": 129,
+    "top1": 0.3643
+   },
+   "công_nghệ_thông_tin_kỹ_thuật_số": {
+    "n": 107,
+    "top1": 0.9159
+   },
+   "thiết_kế_nghệ_thuật_giải_trí_truyền_hình_báo_chí": {
+    "n": 74,
+    "top1": 0.5676
+   },
+   "nhân_sự_hành_chính_pháp_chế_tư_vấn": {
+    "n": 32,
+    "top1": 0.0312
+   },
+   "kinh_doanh_bán_hàng_chăm_sóc_khách_hàng": {
+    "n": 20,
+    "top1": 0.15
+   },
+   "tài_chính_kế_toán_ngân_hàng_bảo_hiểm": {
+    "n": 14,
+    "top1": 0.2143
+   },
+   "ngôn_ngữ_dịch_thuật": {
+    "n": 3,
+    "top1": 0.3333
+   },
+   "sản_xuất_lao_động_phổ_thông_cơ_khí": {
+    "n": 1,
+    "top1": 0.0
+   }
+  },
+  "top_confusions": [
+   [
+    "marketing_truyền_thông_quảng_cáo_nội_dung",
+    "công_nghệ_thông_tin_kỹ_thuật_số",
+    47
+   ],
+   [
+    "nhân_sự_hành_chính_pháp_chế_tư_vấn",
+    "công_nghệ_thông_tin_kỹ_thuật_số",
+    24
+   ],
+   [
+    "thiết_kế_nghệ_thuật_giải_trí_truyền_hình_báo_chí",
+    "marketing_truyền_thông_quảng_cáo_nội_dung",
+    17
+   ],
+   [
+    "kinh_doanh_bán_hàng_chăm_sóc_khách_hàng",
+    "công_nghệ_thông_tin_kỹ_thuật_số",
+    14
+   ],
+   [
+    "marketing_truyền_thông_quảng_cáo_nội_dung",
+    "ngôn_ngữ_dịch_thuật",
+    11
+   ],
+   [
+    "tài_chính_kế_toán_ngân_hàng_bảo_hiểm",
+    "công_nghệ_thông_tin_kỹ_thuật_số",
+    11
+   ]
+  ]
+ },
+ "subcategory": {
+  "vietjobs": {
+   "n": 35440,
+   "covered": 0.8624,
+   "min_category": [
+    "nhóm_nghề_khác",
+    0.3152
+   ],
+   "by_category": {
+    "công_nghệ_thông_tin_kỹ_thuật_số": 0.8799,
+    "du_lịch_nhà_hàng_khách_sạn_dịch_vụ": 0.7764,
+    "giáo_dục_đào_tạo_nghiên_cứu": 0.804,
+    "kinh_doanh_bán_hàng_chăm_sóc_khách_hàng": 0.9119,
+    "kỹ_thuật_điện_điện_tử_viễn_thông": 0.805,
+    "logistics_vận_tải_chuỗi_cung_ứng": 0.8318,
+    "marketing_truyền_thông_quảng_cáo_nội_dung": 0.8659,
+    "ngôn_ngữ_dịch_thuật": 0.8444,
+    "nhân_sự_hành_chính_pháp_chế_tư_vấn": 0.8761,
+    "nhóm_nghề_khác": 0.3152,
+    "nông_nghiệp_năng_lượng_môi_trường": 0.7381,
+    "sản_xuất_lao_động_phổ_thông_cơ_khí": 0.8596,
+    "thiết_kế_nghệ_thuật_giải_trí_truyền_hình_báo_chí": 0.914,
+    "tài_chính_kế_toán_ngân_hàng_bảo_hiểm": 0.8739,
+    "xây_dựng_kiến_trúc_bất_động_sản": 0.7995,
+    "y_tế_dược_chăm_sóc_sức_khỏe_công_nghệ_sinh_học": 0.8218
+   }
+  },
+  "external": {
+   "n": 449,
+   "covered": 0.8619
+  }
+ },
+ "direction2": {
+  "queries": [
+   "accounting",
+   "sales",
+   "customer service",
+   "quality",
+   "marketing",
+   "project management"
+  ],
+  "k": 5,
+  "min_candidates": 2,
+  "targeted_categories": [
+   "kinh_doanh_bán_hàng_chăm_sóc_khách_hàng",
+   "marketing_truyền_thông_quảng_cáo_nội_dung",
+   "tài_chính_kế_toán_ngân_hàng_bảo_hiểm"
+  ],
+  "pool_size": {
+   "general": 144,
+   "general_queries": 248
+  },
+  "sets": {
+   "all": {
+    "n_cv": 599,
+    "p_at_k": {
+     "general": [
+      0.1389,
+      0.1199,
+      0.1583
+     ],
+     "general_queries": [
+      0.1519,
+      0.1299,
+      0.1746
+     ],
+     "paired": {
+      "n": 599,
+      "mean_diff": 0.013,
+      "ci95": [
+       -0.0,
+       0.0264
+      ],
+      "wilcoxon_p": 0.074608
+     }
+    },
+    "hit_at_k": {
+     "general": [
+      0.3172,
+      0.2805,
+      0.354
+     ],
+     "general_queries": [
+      0.3022,
+      0.2654,
+      0.3389
+     ],
+     "paired": {
+      "n": 599,
+      "mean_diff": -0.015,
+      "ci95": [
+       -0.0434,
+       0.015
+      ],
+      "wilcoxon_p": 0.311261
+     }
+    },
+    "best": {
+     "general": [
+      0.3973,
+      0.3875,
+      0.4072
+     ],
+     "general_queries": [
+      0.4273,
+      0.4173,
+      0.4373
+     ],
+     "paired": {
+      "n": 599,
+      "mean_diff": 0.03,
+      "ci95": [
+       0.0268,
+       0.0333
+      ],
+      "wilcoxon_p": 0.0
+     }
+    }
+   },
+   "livecareer": {
+    "n_cv": 248,
+    "p_at_k": {
+     "general": [
+      0.1323,
+      0.1056,
+      0.1597
+     ],
+     "general_queries": [
+      0.1565,
+      0.1242,
+      0.1903
+     ],
+     "paired": {
+      "n": 248,
+      "mean_diff": 0.0242,
+      "ci95": [
+       0.0,
+       0.05
+      ],
+      "wilcoxon_p": 0.038152
+     }
+    },
+    "hit_at_k": {
+     "general": [
+      0.3387,
+      0.2823,
+      0.3992
+     ],
+     "general_queries": [
+      0.3266,
+      0.2702,
+      0.3871
+     ],
+     "paired": {
+      "n": 248,
+      "mean_diff": -0.0121,
+      "ci95": [
+       -0.0606,
+       0.0403
+      ],
+      "wilcoxon_p": 0.639412
+     }
+    },
+    "best": {
+     "general": [
+      0.505,
+      0.4946,
+      0.5151
+     ],
+     "general_queries": [
+      0.54,
+      0.5302,
+      0.5495
+     ],
+     "paired": {
+      "n": 248,
+      "mean_diff": 0.035,
+      "ci95": [
+       0.0299,
+       0.0402
+      ],
+      "wilcoxon_p": 0.0
+     }
+    }
+   },
+   "synthetic_vi": {
+    "n_cv": 351,
+    "p_at_k": {
+     "general": [
+      0.1436,
+      0.1174,
+      0.1709
+     ],
+     "general_queries": [
+      0.1487,
+      0.1197,
+      0.1789
+     ],
+     "paired": {
+      "n": 351,
+      "mean_diff": 0.0051,
+      "ci95": [
+       -0.0097,
+       0.0205
+      ],
+      "wilcoxon_p": 0.797438
+     }
+    },
+    "hit_at_k": {
+     "general": [
+      0.302,
+      0.2564,
+      0.3504
+     ],
+     "general_queries": [
+      0.2849,
+      0.2393,
+      0.3333
+     ],
+     "paired": {
+      "n": 351,
+      "mean_diff": -0.0171,
+      "ci95": [
+       -0.0513,
+       0.0171
+      ],
+      "wilcoxon_p": 0.33039
+     }
+    },
+    "best": {
+     "general": [
+      0.3212,
+      0.3124,
+      0.3304
+     ],
+     "general_queries": [
+      0.3477,
+      0.3386,
+      0.357
+     ],
+     "paired": {
+      "n": 351,
+      "mean_diff": 0.0265,
+      "ci95": [
+       0.0227,
+       0.0307
+      ],
+      "wilcoxon_p": 0.0
+     }
+    }
+   },
+   "targeted": {
+    "n_cv": 163,
+    "p_at_k": {
+     "general": [
+      0.2282,
+      0.1877,
+      0.2699
+     ],
+     "general_queries": [
+      0.3153,
+      0.2626,
+      0.3706
+     ],
+     "paired": {
+      "n": 163,
+      "mean_diff": 0.0871,
+      "ci95": [
+       0.0479,
+       0.1276
+      ],
+      "wilcoxon_p": 3.6e-05
+     }
+    },
+    "hit_at_k": {
+     "general": [
+      0.5399,
+      0.4663,
+      0.6135
+     ],
+     "general_queries": [
+      0.5951,
+      0.5215,
+      0.6687
+     ],
+     "paired": {
+      "n": 163,
+      "mean_diff": 0.0552,
+      "ci95": [
+       -0.0368,
+       0.1472
+      ],
+      "wilcoxon_p": 0.241317
+     }
+    },
+    "best": {
+     "general": [
+      0.4526,
+      0.4351,
+      0.4705
+     ],
+     "general_queries": [
+      0.4867,
+      0.4683,
+      0.5049
+     ],
+     "paired": {
+      "n": 163,
+      "mean_diff": 0.034,
+      "ci95": [
+       0.0277,
+       0.0408
+      ],
+      "wilcoxon_p": 0.0
+     }
+    }
+   },
+   "untargeted": {
+    "n_cv": 436,
+    "p_at_k": {
+     "general": [
+      0.1055,
+      0.0853,
+      0.1266
+     ],
+     "general_queries": [
+      0.0908,
+      0.0711,
+      0.1115
+     ],
+     "paired": {
+      "n": 436,
+      "mean_diff": -0.0147,
+      "ci95": [
+       -0.0239,
+       -0.006
+      ],
+      "wilcoxon_p": 0.000797
+     }
+    },
+    "hit_at_k": {
+     "general": [
+      0.2339,
+      0.195,
+      0.2752
+     ],
+     "general_queries": [
+      0.1927,
+      0.156,
+      0.2317
+     ],
+     "paired": {
+      "n": 436,
+      "mean_diff": -0.0413,
+      "ci95": [
+       -0.0619,
+       -0.0229
+      ],
+      "wilcoxon_p": 5.7e-05
+     }
+    },
+    "best": {
+     "general": [
+      0.3766,
+      0.3653,
+      0.3883
+     ],
+     "general_queries": [
+      0.4051,
+      0.3937,
+      0.4167
+     ],
+     "paired": {
+      "n": 436,
+      "mean_diff": 0.0285,
+      "ci95": [
+       0.025,
+       0.0323
+      ],
+      "wilcoxon_p": 0.0
+     }
+    }
+   }
+  }
+ }
+}

@@ -4,7 +4,8 @@ Nguyên tắc đề cương: hệ thống chỉ hỗ trợ, KHÔNG tự quyết 
   - sàng lọc sơ bộ (tùy chọn theo tin): hồ sơ "Đã nộp" đạt điểm >= auto_review_min -> "Đang xem xét" (không bao giờ tự từ chối);
   - nhắc lịch phỏng vấn trước 24 giờ cho ứng viên và nhà tuyển dụng;
   - đóng tin khi quá hạn nộp hồ sơ và báo cho nhà tuyển dụng;
-  - lời mời nhận việc quá hạn trả lời: báo cho cả hai bên (trạng thái giữ nguyên — NTD quyết định gia hạn hay kết thúc).
+  - lời mời nhận việc quá hạn trả lời: báo cho cả hai bên (trạng thái giữ nguyên — NTD quyết định gia hạn hay kết thúc);
+  - đến giờ theo lịch: lấy tin mới từ các nguồn việc làm ngoài (services/sources).
 Mỗi hàm nghiệp vụ trả danh sách sự kiện (user_id, loại, dữ liệu) để gửi thông báo sau khi commit.
 """
 import asyncio
@@ -91,9 +92,8 @@ def run_once(db: Session, now: datetime | None = None) -> list[tuple]:
         events += auto_review(db, job)
     db.commit()
     if any(e[1] == "job_closed" for e in events):
-        from ..routers.jobs import _MARKET, _OVERVIEW
-        _OVERVIEW["data"] = None
-        _MARKET.clear()
+        from ..routers.jobs import clear_caches
+        clear_caches()
     return events
 
 
@@ -116,6 +116,28 @@ async def tick(now: datetime | None = None) -> list[tuple]:
     return events
 
 
+_sync_task = None  # giữ tham chiếu lượt đồng bộ nguồn ngoài đang chạy (asyncio chỉ giữ tham chiếu yếu)
+
+
+async def maybe_sync_sources(now: datetime | None = None):
+    """Đến giờ đồng bộ theo lịch (EXTERNAL_SYNC_HOURS) -> chạy một lượt lấy tin nguồn ngoài ở tác vụ riêng (lượt dài: gọi mạng
+    + mã hóa vector), không chặn các việc tự động khác."""
+    global _sync_task
+    from starlette.concurrency import run_in_threadpool
+
+    from ..config import settings
+    from ..db import SessionLocal
+    from . import sources
+    if not settings.external_sync or sources.is_running() or (_sync_task and not _sync_task.done()):
+        return
+
+    def check():
+        with SessionLocal() as db:
+            return sources.due(db, now or datetime.now(timezone.utc))
+    if await run_in_threadpool(check):
+        _sync_task = asyncio.create_task(sources.run("schedule"))
+
+
 async def loop(interval: int):
     """Chạy nền suốt vòng đời ứng dụng; lỗi một lượt không dừng vòng lặp."""
     await asyncio.sleep(10)
@@ -124,6 +146,7 @@ async def loop(interval: int):
             ev = await tick()
             if ev:
                 log.info("Tự động hóa: %d sự kiện", len(ev))
+            await maybe_sync_sources()
         except Exception:
             log.exception("Lượt tự động hóa lỗi")
         await asyncio.sleep(interval)

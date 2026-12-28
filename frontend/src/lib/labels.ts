@@ -10,6 +10,17 @@ export const EDU_LABEL: Record<string, string> = {
   tien_si: "Tiến sĩ",
 }
 
+// hình thức làm việc (tdai.taxonomy.WORK_TYPES)
+export const WORK_TYPE_LABEL: Record<string, string> = {
+  full_time: "Toàn thời gian", part_time: "Bán thời gian, thời vụ", freelance: "Freelance, cộng tác viên", internship: "Thực tập",
+}
+// nguồn việc làm ngoài (services/sources) — tin hiển thị lại phải ghi rõ nguồn
+export const SOURCE_LABEL: Record<string, string> = { freelancer: "Freelancer.com", jobicy: "Jobicy", remotive: "Remotive" }
+export const SOURCE_HOME: Record<string, string> = {
+  freelancer: "https://www.freelancer.com", jobicy: "https://jobicy.com", remotive: "https://remotive.com",
+}
+export const isExternal = (j: { external_url?: string | null }) => !!j.external_url
+
 export const STATUS_LABEL: Record<string, string> = {
   submitted: "Đã nộp",
   reviewing: "Đang xem xét",
@@ -151,7 +162,8 @@ export function notificationText(n: { type: string; data: Record<string, unknown
   if (n.type === "application_withdrawn") return `Một ứng viên đã rút hồ sơ khỏi “${d.job_title ?? "tin tuyển dụng"}”`
   if (n.type === "interview_scheduled")
     return `${d.rescheduled ? "Lịch phỏng vấn đã đổi" : "Bạn được mời phỏng vấn"}${d.round && Number(d.round) > 1 ? ` vòng ${d.round}` : ""} “${d.job_title ?? ""}”: ${fmtDateTime(String(d.at))} · ${d.location ?? ""}`
-  if (n.type === "job_match") return `Việc làm mới phù hợp với CV của bạn (${Math.round(Number(d.score ?? 0) * 100)}%): “${d.job_title ?? ""}”`
+  if (n.type === "job_match")
+    return `${d.external ? "Việc mới từ trang việc làm khác" : "Việc làm mới"} phù hợp với CV của bạn (${Math.round(Number(d.score ?? 0) * 100)}%): “${d.job_title ?? ""}”${Number(d.more) > 0 ? ` và ${d.more} việc khác` : ""}`
   if (n.type === "interview_cancelled") return `Lịch phỏng vấn “${d.job_title ?? ""}” đã bị hủy`
   if (n.type === "application_status")
     return `Hồ sơ “${d.job_title ?? ""}” chuyển sang: ${STATUS_LABEL[String(d.status)] ?? d.status}${d.auto ? " (sàng lọc sơ bộ tự động theo điểm phù hợp)" : ""}${d.message ? " · có thư từ nhà tuyển dụng" : ""}`

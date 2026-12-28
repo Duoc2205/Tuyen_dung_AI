@@ -12,7 +12,7 @@ from sqlalchemy import select, update
 
 from .config import settings
 from .db import SessionLocal, init_db
-from .models import CV, Category, ParseStatus, Role, User
+from .models import CV, Category, Job, ParseStatus, Role, User
 from .realtime import sio
 from .routers import admin, applications, auth, chat, cvs, interviews, jobs, match, notifications, talent
 from .security import hash_password
@@ -41,7 +41,21 @@ def seed():
         db.execute(update(CV).where(CV.parse_status.in_([ParseStatus.pending, ParseStatus.processing]))
                    .values(parse_status=ParseStatus.failed,
                            parse_error="Máy chủ khởi động lại khi đang phân tích — hãy bấm Phân tích lại"))
+        db.execute(update(Job).where(Job.source == "user", Job.work_type.is_(None)).values(work_type="full_time"))
+        fill_subcategories(db)
         db.commit()
+
+
+def fill_subcategories(db, batch: int = 5000) -> int:
+    """Tin chưa có lĩnh vực con (tin nạp trước khi có tdai.taxonomy) -> gán theo tiêu đề/kỹ năng. Đổi bảng từ khóa thì
+    đặt lại cột subcategory = NULL rồi khởi động lại để gán lại."""
+    from tdai.taxonomy import subcategory
+    n = 0
+    while rows := db.execute(select(Job.id, Job.category, Job.title, Job.skills)
+                             .where(Job.subcategory.is_(None), Job.category.is_not(None)).limit(batch)).all():
+        db.execute(update(Job), [{"id": r.id, "subcategory": subcategory(r.category, r.title, r.skills)} for r in rows])
+        n += len(rows)
+    return n
 
 
 def warm_up():

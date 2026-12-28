@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
-  ArrowLeft, ArrowRight, Bookmark, Bot, BriefcaseBusiness, CalendarClock, CalendarDays, Check, ChevronDown, Circle, CircleCheck, CircleX, Clock, Download,
+  ArrowLeft, ArrowRight, Bookmark, Bot, BriefcaseBusiness, CalendarClock, CalendarDays, Check, ChevronDown, ChevronRight, Circle, CircleCheck, CircleX, Clock, Download, Globe,
   FileImage, FileText, FileUp, FolderOpen, GraduationCap, History, Layers, Lightbulb, ListChecks, LoaderCircle, MailOpen, MapPin, ScanSearch, Search, Send, ShieldCheck,
   SlidersHorizontal, PartyPopper, Sparkles, Target, Trash2, TrendingUp, TriangleAlert, Undo2, UserRound, Wallet, X, type LucideIcon,
 } from "lucide-react"
@@ -10,7 +10,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
 
 import {
-  CompanyLogo, ConfirmButton, EmptyState, JobCard, Loading, PageHeader, ScoreRing, StatCard, StatusBadge, categoryIcon, useTitle,
+  CompanyLogo, ConfirmButton, EmptyState, ExternalApply, JobCard, JobTags, Loading, PageHeader, ScoreRing, StatCard, StatusBadge, categoryIcon, employerName, useTitle,
 } from "@/components/common"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -24,7 +24,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { api, type Application, type CV, type Interview, type Job, type JobMatch, type JobQuery, type MyInvitation, type ParsedCV, type ScoreBreakdown } from "@/lib/api"
 import { useAuth } from "@/lib/auth"
 import {
-  EDU_LABEL, MODE_LABEL, PARSE_LABEL, STATUS_LABEL, STATUS_STYLE, categoryName, daysLeft, fmtDate, fmtDateTime, months, pct, salary as salaryText, timeAgo, titleCase,
+  EDU_LABEL, MODE_LABEL, PARSE_LABEL, SOURCE_HOME, SOURCE_LABEL, STATUS_LABEL, STATUS_STYLE, WORK_TYPE_LABEL, categoryName, daysLeft, fmtDate, fmtDateTime, months, pct, salary as salaryText, timeAgo, titleCase,
 } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 
@@ -322,9 +322,10 @@ function MatchItem({ m: { job, score, breakdown }, onApply }: { m: JobMatch; onA
       <div className="grid min-w-0 gap-1.5">
         <Link to={`/jobs/${job.id}`} className="line-clamp-1 font-semibold hover:text-primary">{job.title}</Link>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1"><Wallet className="size-3.5" />{salaryText(job.salary_min, job.salary_max)}</span>
+          <span className="inline-flex items-center gap-1"><Wallet className="size-3.5" />{job.pay_text ?? salaryText(job.salary_min, job.salary_max)}</span>
           <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{job.location ? titleCase(job.location) : "Không ghi"}</span>
           <span className="inline-flex items-center gap-1"><BriefcaseBusiness className="size-3.5" />{categoryName(job.category)}</span>
+          {job.external_url && <span className="inline-flex items-center gap-1 text-violet-700"><Globe className="size-3.5" />{SOURCE_LABEL[job.source] ?? job.source}</span>}
         </div>
         <div className="flex flex-wrap gap-1">
           {breakdown.matched_skills.slice(0, 4).map((s) => (
@@ -338,7 +339,7 @@ function MatchItem({ m: { job, score, breakdown }, onApply }: { m: JobMatch; onA
         <p className="line-clamp-2 text-xs text-muted-foreground">{breakdown.reasons.filter((r) => !r.startsWith("Còn thiếu")).join(" · ")}</p>
       </div>
       <div className="flex items-start gap-1 sm:flex-col sm:items-end">
-        <Button size="sm" onClick={() => onApply(job)}>Ứng tuyển</Button>
+        {job.external_url ? <ExternalApply job={job} /> : <Button size="sm" onClick={() => onApply(job)}>Ứng tuyển</Button>}
         <SaveJobButton job={job} />
       </div>
     </div>
@@ -422,6 +423,48 @@ function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (
   )
 }
 
+const ORIGIN_OPTS = [["", "Tất cả nguồn"], ["internal", "Trong hệ thống"], ["external", "Trang việc làm khác"]] as const
+// Lĩnh vực: bấm một nhóm ngành -> mở các lĩnh vực con của ngành đó (kèm số tin), bấm lĩnh vực con để lọc tiếp
+function CategoryTree({ data, category, sub, onCategory, onSub }: {
+  data: { category: string; count: number; subs: { slug: string; name: string; count: number }[] }[]
+  category: string; sub: string; onCategory: (c: string) => void; onSub: (s: string) => void
+}) {
+  const row = "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors"
+  return (
+    <div className="grid grid-cols-1 gap-0.5" aria-label="Lĩnh vực">
+      <span className="mb-1 text-sm font-medium">Lĩnh vực</span>
+      <button type="button" onClick={() => onCategory("")}
+        className={cn(row, !category ? "bg-primary/10 font-medium text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+        <Layers className="size-3.5" /><span className="flex-1">Tất cả lĩnh vực</span>
+      </button>
+      {data.map((c) => {
+        const Icon = categoryIcon(c.category), open = c.category === category
+        return (
+          <div key={c.category} className="grid grid-cols-1">
+            <button type="button" aria-expanded={open} onClick={() => onCategory(open && !sub ? "" : c.category)}
+              className={cn(row, open ? "font-medium text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground", open && !sub && "bg-primary/10")}>
+              <Icon className="size-3.5 shrink-0" /><span className="min-w-0 flex-1 truncate" title={categoryName(c.category)}>{categoryName(c.category)}</span>
+              <span className="text-xs tabular-nums">{c.count.toLocaleString("vi-VN")}</span>
+              <ChevronRight className={cn("size-3.5 shrink-0 transition-transform", open && "rotate-90")} />
+            </button>
+            {open && (
+              <div className="ml-4 grid grid-cols-1 border-l pl-2">
+                {c.subs.map((s) => (
+                  <button key={s.slug} type="button" aria-pressed={sub === s.slug} onClick={() => onSub(sub === s.slug ? "" : s.slug)}
+                    className={cn(row, "py-1", sub === s.slug ? "bg-primary/10 font-medium text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+                    <span className="min-w-0 flex-1 truncate" title={s.name}>{s.name}</span>
+                    <span className="text-xs tabular-nums">{s.count.toLocaleString("vi-VN")}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 export function JobsPage() {
   const { user } = useAuth()
   const [params, setParams] = useSearchParams()
@@ -433,6 +476,8 @@ export function JobsPage() {
     q: params.get("q") ?? "", category: params.get("category") ?? "", location: params.get("location") ?? "",
     salary_min: params.get("salary_min") ? Number(params.get("salary_min")) : undefined,
     exp_max: params.get("exp_max") ? Number(params.get("exp_max")) : undefined,
+    subcategory: params.get("subcategory") ?? "", work_type: params.get("work_type") ?? "",
+    origin: (params.get("origin") as JobQuery["origin"]) || undefined,
     sort: (params.get("sort") as JobQuery["sort"]) || "new", page: Number(params.get("page") ?? 1),
   }
   const set = (k: string, v: string | number | undefined) => {
@@ -440,6 +485,7 @@ export function JobsPage() {
     if (v === undefined || v === "" || v === "all") p.delete(k)
     else p.set(k, String(v))
     if (k !== "page") p.delete("page")
+    if (k === "category") p.delete("subcategory")  // đổi nhóm ngành -> bỏ lĩnh vực con của nhóm cũ
     setParams(p)
   }
   // gõ tìm kiếm: chờ người dùng dừng gõ 300 ms rồi mới gọi API
@@ -448,12 +494,16 @@ export function JobsPage() {
     return () => clearTimeout(t)
   }, [q])
   const overview = useQuery({ queryKey: ["overview"], queryFn: api.overview })
+  const facets = useQuery({ queryKey: ["facets", f.work_type, f.origin], queryFn: () => api.facets({ work_type: f.work_type, origin: f.origin }) })
   const jobs = useQuery({ queryKey: ["jobs", f], queryFn: () => api.jobs(f) })
   const pages = Math.max(1, Math.ceil((jobs.data?.total ?? 0) / 20))
   const reset = () => { setQ(""); setLoc(""); setParams(new URLSearchParams()) }
   const active = [
     f.q && { k: "q", l: `“${f.q}”` },
+    f.work_type && { k: "work_type", l: WORK_TYPE_LABEL[f.work_type] ?? f.work_type },
+    f.origin && { k: "origin", l: f.origin === "external" ? "Trang việc làm khác" : "Trong hệ thống" },
     f.category && { k: "category", l: categoryName(f.category) },
+    f.subcategory && { k: "subcategory", l: facets.data?.categories.find((c) => c.category === f.category)?.subs.find((s) => s.slug === f.subcategory)?.name ?? f.subcategory },
     f.location && { k: "location", l: titleCase(f.location) },
     f.salary_min != null && { k: "salary_min", l: `Từ ${f.salary_min} triệu` },
     f.exp_max != null && { k: "exp_max", l: EXP_OPTS.find(([v]) => v === String(f.exp_max))?.[1] ?? "" },
@@ -467,7 +517,8 @@ export function JobsPage() {
           <div className="grid gap-1">
             <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Việc làm</h1>
             <p className="text-white/85">
-              <b>{(overview.data?.jobs_open ?? jobs.data?.total ?? 0).toLocaleString("vi-VN")}</b> việc làm đang tuyển ·{" "}
+              <b>{((overview.data?.jobs_open ?? 0) + (overview.data?.external_open ?? 0)).toLocaleString("vi-VN")}</b> việc làm đang tuyển
+              {!!overview.data?.external_open && <> (gồm <b>{overview.data.external_open.toLocaleString("vi-VN")}</b> việc freelance, làm từ xa từ trang việc làm khác)</>} ·{" "}
               {overview.data?.categories ?? 16} nhóm ngành · {user?.role === "candidate" ? "ứng tuyển và lưu tin ngay trên danh sách" : "đăng nhập để ứng tuyển"}
             </p>
           </div>
@@ -486,15 +537,14 @@ export function JobsPage() {
             <Button type="submit" size="lg" className="h-10 px-6">Tìm việc</Button>
           </form>
           <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-            {[{ category: "", count: overview.data?.jobs_open ?? 0 }, ...(overview.data?.by_category ?? [])].map((c) => {
-              const Icon = c.category ? categoryIcon(c.category) : Layers
-              const on = (f.category ?? "") === c.category
+            {[{ slug: "", name: "Tất cả hình thức", count: facets.data?.all_work_types ?? 0 }, ...(facets.data?.work_types ?? [])].map((t) => {
+              const on = (f.work_type ?? "") === t.slug
               return (
-                <button key={c.category || "all"} type="button" onClick={() => set("category", c.category)}
+                <button key={t.slug || "all"} type="button" role="tab" aria-selected={on} onClick={() => set("work_type", t.slug)}
                   className={cn("flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-colors",
                     on ? "border-white bg-white text-primary" : "border-white/25 bg-white/10 text-white hover:bg-white/20")}>
-                  <Icon className="size-3.5" />{c.category ? categoryName(c.category) : "Tất cả ngành"}
-                  <span className={cn("text-xs tabular-nums", on ? "text-primary/70" : "text-white/70")}>{c.count.toLocaleString("vi-VN")}</span>
+                  {t.slug ? <BriefcaseBusiness className="size-3.5" /> : <Layers className="size-3.5" />}{t.name}
+                  <span className={cn("text-xs tabular-nums", on ? "text-primary/70" : "text-white/70")}>{t.count.toLocaleString("vi-VN")}</span>
                 </button>
               )
             })}
@@ -503,8 +553,8 @@ export function JobsPage() {
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
-        <Card className="h-fit lg:sticky lg:top-20">
-          <CardContent className="grid gap-5">
+        <Card className="h-fit min-w-0 lg:sticky lg:top-20">
+          <CardContent className="grid grid-cols-1 gap-5">
             <div className="flex items-center justify-between">
               <button type="button" className="flex items-center gap-2 font-semibold lg:pointer-events-none" aria-expanded={showFilters}
                 onClick={() => setShowFilters((v) => !v)}>
@@ -513,7 +563,10 @@ export function JobsPage() {
               </button>
               {active.length > 0 && <button type="button" className="text-xs text-primary hover:underline" onClick={reset}>Xóa tất cả</button>}
             </div>
-            <div className={cn("gap-5 lg:grid", showFilters ? "grid" : "hidden")}>
+            <div className={cn("grid-cols-1 gap-5 lg:grid", showFilters ? "grid" : "hidden")}>
+            <CategoryTree data={facets.data?.categories ?? []} category={f.category ?? ""} sub={f.subcategory ?? ""}
+              onCategory={(c) => set("category", c)} onSub={(s) => set("subcategory", s)} />
+            <OptionList label="Nguồn tin" value={f.origin ?? ""} options={ORIGIN_OPTS} onChange={(v) => set("origin", v)} />
             <OptionList label="Mức lương" value={f.salary_min != null ? String(f.salary_min) : ""} options={SALARY_OPTS} onChange={(v) => set("salary_min", v)} />
             <OptionList label="Kinh nghiệm yêu cầu" value={f.exp_max != null ? String(f.exp_max) : ""} options={EXP_OPTS} onChange={(v) => set("exp_max", v)} />
             </div>
@@ -552,7 +605,7 @@ export function JobsPage() {
               action={user?.role === "candidate" && (
                 <div className="flex shrink-0 items-center gap-1">
                   <SaveJobButton job={j} />
-                  <Button size="sm" onClick={() => setApplyJob(j)}>Ứng tuyển</Button>
+                  {j.external_url ? <ExternalApply job={j} /> : <Button size="sm" onClick={() => setApplyJob(j)}>Ứng tuyển</Button>}
                 </div>)} />
           ))}
           {pages > 1 && <Pager page={f.page ?? 1} pages={pages} onPage={(n) => { set("page", n); window.scrollTo({ top: 0, behavior: "smooth" }) }} />}
@@ -609,9 +662,8 @@ export function SavedJobsPage() {
             action={
               <div className="flex shrink-0 items-center gap-1">
                 <SaveJobButton job={j} />
-                {j.is_open
-                  ? <Button size="sm" onClick={() => setApplyJob(j)}>Ứng tuyển</Button>
-                  : <Badge variant="destructive">Đã đóng</Badge>}
+                {!j.is_open ? <Badge variant="destructive">Đã đóng</Badge>
+                  : j.external_url ? <ExternalApply job={j} /> : <Button size="sm" onClick={() => setApplyJob(j)}>Ứng tuyển</Button>}
               </div>} />
         ))}
       </div>
@@ -641,7 +693,7 @@ export function JobDetailPage() {
   const j = job.data
   const CatIcon = categoryIcon(j.category)
   const facts: [LucideIcon, string, string][] = [
-    [Wallet, "Mức lương", salaryText(j.salary_min, j.salary_max)],
+    [Wallet, j.pay_text ? "Thù lao" : "Mức lương", j.pay_text ?? salaryText(j.salary_min, j.salary_max)],
     [MapPin, "Địa điểm", j.location ? titleCase(j.location) : "Không ghi"],
     [GraduationCap, "Học vấn tối thiểu", EDU_LABEL[j.edu_min] ?? "—"],
     [Clock, "Kinh nghiệm", j.exp_months ? months(j.exp_months) : "Không yêu cầu"],
@@ -662,33 +714,44 @@ export function JobDetailPage() {
                   : <span className="grid size-16 shrink-0 place-items-center rounded-xl border-4 border-background bg-blue-50 text-primary shadow-sm"><CatIcon className="size-7" /></span>}
                 <div className="grid min-w-0 flex-1 gap-0.5 pt-8">
                   <h1 className="text-2xl font-semibold tracking-tight">{j.title}</h1>
-                  <p className="text-muted-foreground">{j.company_name ?? "Nhà tuyển dụng trên VietJobs"}</p>
+                  <p className="text-muted-foreground">{employerName(j)}</p>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
                 {facts.map(([Icon, l, v]) => (
                   <div key={l} className="grid gap-0.5 rounded-xl bg-muted/50 p-3">
                     <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Icon className="size-3.5" />{l}</span>
-                    <span className={cn("text-sm font-semibold", l === "Mức lương" && "text-emerald-700")}>{v}</span>
+                    <span className={cn("text-sm font-semibold", l === facts[0][1] && "text-emerald-700")}>{v}</span>
                   </div>
                 ))}
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="outline" className="gap-1"><CatIcon className="size-3" />{categoryName(j.category)}</Badge>
+                <JobTags job={j} />
                 {j.is_open ? <Badge className="bg-emerald-50 text-emerald-700">Đang tuyển</Badge> : <Badge variant="destructive">Đã đóng</Badge>}
                 <span className="text-xs text-muted-foreground">Đăng {timeAgo(j.created_at)}</span>
                 {j.deadline && <span className="flex items-center gap-1 text-xs text-muted-foreground"><CalendarClock className="size-3.5" />
                   Hạn nộp {new Date(j.deadline).toLocaleDateString("vi-VN")}</span>}
               </div>
               {invited && !applied && <InvitationNote inv={invited} />}
-              {user?.role === "candidate" && (
+              {j.external_url && (
+                <div className="grid gap-3 rounded-xl border border-violet-200 bg-violet-50/60 p-4 text-sm">
+                  <p className="flex items-start gap-2 text-violet-900"><Globe className="mt-0.5 size-4 shrink-0" />
+                    <span>Tin này lấy từ <a href={SOURCE_HOME[j.source]} target="_blank" rel="noopener noreferrer" className="font-medium underline">{SOURCE_LABEL[j.source] ?? j.source}</a> qua
+                      API công khai và được hệ thống cập nhật mỗi ngày. Mức phù hợp với CV vẫn do thuật toán của hệ thống tính; bạn ứng tuyển và trao đổi trực tiếp trên trang gốc.</span></p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {j.is_open && <ExternalApply job={j} size="lg" />}
+                    {user?.role === "candidate" && <SaveJobButton job={j} withLabel />}
+                  </div>
+                </div>
+              )}
+              {user?.role === "candidate" && !j.external_url && (
                 <div className="flex flex-wrap items-center gap-2">
                   {applied
                     ? <div className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800"><CircleCheck className="size-4" />Bạn đã ứng tuyển · <StatusBadge status={applied.status} /></div>
                     : <Button size="lg" disabled={!j.is_open} onClick={() => setApplying(true)}><Send />Ứng tuyển ngay</Button>}
                   <SaveJobButton job={j} withLabel />
                 </div>)}
-              {!user && <Link to="/login" className={cn(buttonVariants({ size: "lg" }), "w-fit")}>Đăng nhập để ứng tuyển</Link>}
+              {!user && !j.external_url && <Link to="/login" className={cn(buttonVariants({ size: "lg" }), "w-fit")}>Đăng nhập để ứng tuyển</Link>}
             </CardContent>
           </Card>
           <Card>
@@ -739,7 +802,7 @@ export function JobDetailPage() {
                     <span className="grid min-w-0">
                       <span className="line-clamp-1 text-sm font-medium">{s.title}</span>
                       <span className="line-clamp-1 text-xs text-muted-foreground">
-                        <span className="text-emerald-700">{salaryText(s.salary_min, s.salary_max)}</span> · {s.location ? titleCase(s.location) : categoryName(s.category)}
+                        <span className="text-emerald-700">{s.pay_text ?? salaryText(s.salary_min, s.salary_max)}</span> · {s.location ? titleCase(s.location) : categoryName(s.category)}
                       </span>
                     </span>
                   </Link>

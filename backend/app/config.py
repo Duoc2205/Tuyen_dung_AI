@@ -37,6 +37,12 @@ class Settings(BaseSettings):
     automation_interval: int = 300   # giây giữa hai lượt tự động hóa (nhắc phỏng vấn, đóng tin quá hạn, sàng lọc sơ bộ); 0 = tắt
     warm_up: bool = True  # nạp sẵn mô hình khi khởi động (WARM_UP=false để tắt)
     embed_dim: int = 384
+    # việc làm từ nguồn ngoài (services/sources): Freelancer.com, Jobicy, Remotive — API công khai, ghi nguồn, ứng tuyển trên trang gốc
+    external_sync: bool = False          # bật trong docker-compose; tắt khi chạy pytest/CI (không gọi mạng)
+    external_sync_hours: str = "7,19"    # giờ Việt Nam đồng bộ mỗi ngày (cố định, theo lịch)
+    external_skill_queries: int = 6      # số kỹ năng phổ biến trong CV dùng để tự tìm thêm việc (hướng 2)
+    external_min_candidates: int = 2     # kỹ năng phải có ở CV của ít nhất từng này ứng viên mới thành từ khóa (không lộ CV riêng ai)
+    external_close_after_days: int = 3   # tin không còn thấy ở nguồn sau từng này ngày -> đóng
 
     def production_problems(self) -> list[str]:
         """Các cấu hình mặc định/yếu không được phép khi APP_ENV=prod."""

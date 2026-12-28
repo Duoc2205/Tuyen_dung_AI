@@ -28,6 +28,7 @@ Trên máy dev có thể chạy seed thẳng từ máy: `.venv/Scripts/python.ex
 | Quản trị | `ADMIN_EMAIL` / `ADMIN_PASSWORD` trong `.env` |
 
 **Trước 30 phút**
+- Quản trị → Tin tuyển dụng → Việc làm từ trang khác: bấm **Đồng bộ ngay** một lần nếu chưa có tin ngoài (bản Docker bật đồng bộ theo lịch 7h, 19h).
 - Mở 3 cửa sổ trình duyệt riêng (ví dụ Chrome thường, Chrome ẩn danh, Edge), đăng nhập sẵn `ungvien`, `ntd`, quản trị. Phóng to 110–125% cho hội đồng dễ nhìn.
 - Bấm thử "Tìm việc" một lần để mô hình embedding nạp sẵn (lần đầu chậm hơn).
 - Tắt thông báo hệ điều hành, chế độ không làm phiền; sạc pin; chuẩn bị điểm phát Wi-Fi dự phòng nếu demo trên VPS.
@@ -36,6 +37,7 @@ Trên máy dev có thể chạy seed thẳng từ máy: `.venv/Scripts/python.ex
 
 ### 2.1 Khách (1 phút) — chưa đăng nhập
 1. Trang chủ: 16 nhóm ngành, số tin (35.440 tin VietJobs). Gõ "python" ở ô tìm kiếm → danh sách + lọc.
+   **Việc làm**: các thẻ Toàn thời gian / Bán thời gian / Freelance / Thực tập; bấm một nhóm ngành ở cột trái → mở ra các **lĩnh vực con** kèm số tin; "Nguồn tin" → **Trang việc làm khác** (Freelancer.com, Jobicy, Remotive): tin ghi rõ nguồn, nút **Ứng tuyển trên trang gốc**. *Nói:* lấy qua API công khai theo khung giờ cố định trong ngày, có ghi nguồn; trang chặn truy cập tự động thì không lấy.
 2. **Thị trường việc làm**: lương trung vị theo kinh nghiệm/nhóm ngành, kỹ năng được tuyển nhiều.
 
 ### 2.2 Ứng viên (4–5 phút) — cửa sổ `ungvien`
@@ -62,6 +64,7 @@ Trên máy dev có thể chạy seed thẳng từ máy: `.venv/Scripts/python.ex
 1. **Thống kê** tổng quan hệ thống (người dùng, tin, CV, hồ sơ) + phễu, thời gian tuyển, thư mời của toàn hệ thống.
 2. **Người dùng**: khóa/mở một tài khoản (ví dụ `uv6`), đổi lại sau.
 3. **Danh mục ngành**, **Tin tuyển dụng** (ẩn tin vi phạm).
+4. **Tin tuyển dụng → Việc làm từ trang khác**: khung giờ đồng bộ, **từ khóa tự tìm theo CV** (nhóm ngành / kỹ năng có ở ≥ 2 ứng viên — không gửi CV ra ngoài), lịch sử từng lượt (lấy về, thêm mới, cập nhật, đóng, lỗi); bấm **Đồng bộ ngay** (cần mạng; Remotive tự bỏ qua nếu lượt trước chưa quá 6 giờ). Ứng viên hợp với tin mới nhận một thông báo gộp.
 
 ### 2.5 Chốt (30 giây)
 Nhắc lại 4 nguyên tắc: ẩn danh trước khi xử lý và trước LLM · LLM chỉ đọc CV/diễn giải, xếp hạng là thuật toán · mỗi trường trích xuất bằng LLM phải có trích dẫn được kiểm tra · hệ thống chỉ hỗ trợ, con người quyết định.

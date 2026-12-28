@@ -18,8 +18,8 @@ Phân quyền theo vai trò bằng JWT (`security.require(*roles)`); mỗi vai t
 Quyền của NTD đi theo công ty: tài khoản NTD không gắn công ty bị chặn ở mọi API NTD (tin VietJobs nhập về không có công ty,
 tránh khớp nhầm khi so `company_id`). Token mang `iat`; `security.user_from_token` (dùng chung cho API và Socket.IO) từ chối
 token sai/hết hạn, tài khoản bị khóa, token cấp trước lần đổi mật khẩu gần nhất (`users.password_changed_at`) — đổi mật khẩu
-là đăng xuất mọi phiên cũ, phiên hiện tại nhận token mới. Kiểm thử tự động: TC42 gọi 41 API gắn tài nguyên bằng tài khoản
-không sở hữu (97 lần) và kiểm tra dữ liệu không đổi.
+là đăng xuất mọi phiên cũ, phiên hiện tại nhận token mới. Kiểm thử tự động: TC42 gọi 43 API gắn tài nguyên bằng tài khoản
+không sở hữu (103 lần) và kiểm tra dữ liệu không đổi.
 
 **Hỗ trợ tài khoản** (`routers/admin.py`, TC44). Hệ thống không gửi email nên quên mật khẩu đi qua quản trị: quản trị cấp
 mật khẩu tạm (sinh ngẫu nhiên, chỉ hiện một lần, mọi phiên cũ mất hiệu lực, gỡ khóa tạm do nhập sai), người dùng đổi lại ở
@@ -50,6 +50,7 @@ flowchart LR
   B --> AI[Thư viện tdai<br/>đọc CV, ẩn danh, trích xuất,<br/>embedding, BM25, kNN, chấm điểm]
   AI -->|chỉ văn bản đã ẩn danh| LLM[Claude API]
   AI --> M[Sentence Transformers<br/>multilingual-e5-small]
+  B -->|theo khung giờ: từ khóa tổng hợp, không gửi CV| X[API việc làm công khai<br/>Freelancer.com, Jobicy, Remotive]
 ```
 
 - Triển khai: Docker Compose gồm 3 dịch vụ `db`, `backend`, `frontend` (nginx phục vụ giao diện và chuyển tiếp `/api`, `/socket.io`).
@@ -69,7 +70,8 @@ erDiagram
   users ||--o{ saved_jobs : "lưu"
   jobs ||--o{ saved_jobs : "được lưu"
   users { int id PK; string email UK; string password_hash; string role; bool is_active; int company_id FK; string phone; bool job_alerts; datetime consent_at }
-  jobs { int id PK; string title; string category FK; json skills; string edu_min; int exp_months; text requirements; vector embedding; bool is_open; date deadline; float auto_review_min }
+  jobs { int id PK; string title; string category FK; string subcategory; string work_type; json skills; string edu_min; int exp_months; text requirements; vector embedding; bool is_open; date deadline; float auto_review_min; string source; string source_id; string external_url; string org_name; string pay_text; datetime seen_at }
+  source_syncs { int id PK; string source; string trigger; json queries; int fetched; int created; int updated; int closed; string error; datetime started_at }
   cvs { int id PK; int owner_id FK; text text_anonymized; json parsed; string parse_method; string parse_status; json category_suggestions; vector embedding }
   applications { int id PK; int job_id FK; int cv_id FK; int candidate_id FK; string status; float score; json score_breakdown; text note; datetime interview_at; datetime interview_reminded_at; float offer_salary; date offer_start; date offer_deadline; text offer_message; string offer_response; string reject_reason }
   interviews { int id PK; int application_id FK; int round; datetime at; int duration_min; string mode; string location; string interviewer; text message; string status; string candidate_response; json scorecard; text notes; string result; datetime reminded_at }
@@ -207,6 +209,27 @@ cho toàn hệ thống trong `GET /api/admin/stats` (khóa `pipeline`). Báo cá
 - Ứng viên thấy lời mời ở Việc cần làm, trang tin (biểu ngữ) và trang Việc đã ứng tuyển; **tự quyết định**: nộp hồ sơ (lời mời chuyển
   "đã nộp", nhật ký hồ sơ ghi "từ lời mời", NTD được báo) hoặc "Không quan tâm" (NTD chỉ thấy trạng thái). Hồ sơ nộp từ lời mời đi
   theo quy trình thường, vẫn ẩn danh tới vòng phỏng vấn. Tải dữ liệu của tôi có lời mời; xóa tài khoản xóa lời mời.
+
+**Việc làm từ trang việc làm ngoài** (mở rộng theo GVHD; `services/sources.py`, `tdai/taxonomy.py`, TC45, `reports/sources.json`):
+- Nguồn: Freelancer.com, Jobicy, Remotive — API công khai, không cần khóa. Trang chặn truy cập tự động (vlance.vn) không dùng.
+- **Hướng 1 — đồng bộ theo lịch**: vòng tự động hóa (5 phút/lần) kiểm tra khung giờ `EXTERNAL_SYNC_HOURS` (mặc định 7h, 19h giờ VN);
+  mỗi khung chạy một lượt nền (khóa không chặn: không chạy chồng). Quản trị có thể bấm "Đồng bộ ngay" (`POST /api/admin/sources/sync`).
+  Mỗi nguồn có khoảng cách tối thiểu giữa hai lượt thành công (Remotive ≥ 6 giờ, 1 lần gọi/lượt); lỗi của một nguồn được ghi
+  vào `source_syncs` và không ảnh hưởng nguồn khác.
+- **Hướng 2 — tự tìm theo CV**: `pick_queries` đếm theo người trên CV đã phân tích của ứng viên đang hoạt động: 2 nhóm ngành phổ biến
+  nhất (đổi sang từ khóa tiếng Anh) + kỹ năng chữ Latin phổ biến, bỏ kỹ năng chung chung, **chỉ giữ mục có ở ≥ 2 ứng viên** — từ khóa
+  gửi đi không truy ngược được một người cụ thể; không gửi CV ra ngoài. Mức phù hợp của tin tìm được vẫn tính bằng `score_cv_job`.
+- Chuẩn hóa (`norm_*`) về cột của bảng `jobs`: `source`, `source_id` (khóa chống trùng), `external_url`, `org_name`, `pay_text`,
+  `work_type`, `source_category`, `deadline`, `seen_at`. Tin thiếu danh sách kỹ năng: tìm trong mô tả bằng từ điển của bộ đọc CV.
+  Chạy mô hình ngoài phiên CSDL: mã hóa vector, nhóm ngành = danh mục gốc ánh xạ được (`CATEGORY_MAP`) hoặc kNN trên tin nội bộ
+  (tin ngoài không làm láng giềng cho kNN), lĩnh vực con theo `tdai.taxonomy`.
+- Vòng đời: tin có hạn nộp đóng khi quá hạn (như tin nội bộ); tin không có hạn đóng khi không còn thấy ở nguồn quá 3 ngày; thấy lại thì mở.
+- Sau lượt đồng bộ: ứng viên bật nhận gợi ý được báo (Socket.IO, một thông báo/người) nếu có tin mới đủ ngưỡng phù hợp.
+- Ứng tuyển trên trang gốc: `POST /api/applications` với tin ngoài -> 409; giao diện hiện nút "Ứng tuyển trên …" mở trang gốc
+  (`rel="noopener noreferrer"`) và ghi rõ nguồn. Thống kê tuyển dụng nội bộ (tổng quan, thị trường) không tính tin ngoài.
+- **Lĩnh vực con + hình thức**: `tdai.taxonomy` — mỗi nhóm ngành có các lĩnh vực con theo từ khóa trên tiêu đề rồi kỹ năng; hình thức
+  làm việc: toàn thời gian / bán thời gian, thời vụ / freelance, cộng tác viên / thực tập. `GET /api/jobs/facets` trả cây nhóm ngành ->
+  lĩnh vực con kèm số tin (cache 5 phút); trang Việc làm bấm một nhóm ngành thì mở ra các lĩnh vực con.
 
 **Dữ liệu nội bộ của NTD** không bao giờ trả cho ứng viên hay khách: schema tách bản công khai và bản nội bộ —
 `ApplicationOut` (ứng viên) / `RecruiterApplicationOut` (thêm ghi chú hồ sơ, điểm phiếu, lý do từ chối),

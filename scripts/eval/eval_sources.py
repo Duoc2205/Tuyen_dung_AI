@@ -1,0 +1,228 @@
+"""Nguồn việc làm ngoài (Freelancer.com, Jobicy, Remotive — API công khai) -> reports/sources.json.
+
+  python -X utf8 scripts/eval/eval_sources.py --fetch   # lấy ảnh chụp mới -> data/external/ (không commit), rồi chấm
+  python -X utf8 scripts/eval/eval_sources.py           # chấm lại trên ảnh chụp đã lưu
+
+Đo (kết quả phụ thuộc ngày lấy ảnh chụp, ghi trong report):
+ 1. Thu thập: số tin thô / giữ lại sau chuẩn hóa của từng nguồn, số lần gọi, thời gian; phân bố hình thức làm việc,
+    tỷ lệ có thù lao, hạn nộp, danh mục gốc ánh xạ được sang 16 nhóm ngành; số kỹ năng trung bình mỗi tin.
+ 2. Gán nhóm ngành cho tin ngoài bằng kNN (cấu hình của hệ thống tdai.industry.TUNED, láng giềng = JD VietJobs train)
+    so với nhãn N8 (danh mục gốc của nguồn ánh xạ tay sang 16 nhóm — services.sources.CATEGORY_MAP): Top-1/Top-3 + KTC 95%.
+    Đây là độ tin cậy của nhánh dự phòng: tin có danh mục mơ hồ hoặc không ánh xạ được thì hệ thống dùng kNN.
+ 3. Lĩnh vực con (tdai.taxonomy): tỷ lệ tin VietJobs và tin ngoài xếp được vào một lĩnh vực con cụ thể (khác "Khác").
+ 4. Hướng 2 — tìm thêm theo từ khóa tổng hợp từ CV: tập ứng viên mô phỏng = CV test synthetic_vi + livecareer (kỹ năng
+    và nhóm ngành vàng); từ khóa chọn đúng quy tắc của hệ thống (sources.pick_queries: đếm theo người, >= N người).
+    So sánh kho "chỉ lượt chung" với "lượt chung + từ khóa" trên cùng CV (tách nhóm CV có nhóm ngành được tìm riêng): P@5 nhóm ngành (tin top-5 theo điểm thuật
+    toán score_cv_job có nhãn N8 trùng nhóm ngành CV; tin không có nhãn N8 tính là không liên quan — ước lượng thận
+    trọng), Hit@5, điểm phù hợp cao nhất; so sánh cặp: bootstrap + Wilcoxon.
+Chỉ lưu số liệu tổng hợp vào reports/ (không chép nội dung tin của nguồn vào repo).
+"""
+import argparse
+import json
+import sys
+import time
+from collections import Counter
+from datetime import datetime, timezone
+from pathlib import Path
+from types import SimpleNamespace
+
+import httpx
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "src"), str(ROOT / "backend")]
+
+from tdai.data import load_cvs, load_jds  # noqa: E402
+from tdai.embed import Encoder, cv_struct_text, jd_struct_text  # noqa: E402
+from tdai.industry import TUNED, IndustryKNN  # noqa: E402
+from tdai.metrics import mean_ci, paired_compare  # noqa: E402
+from tdai.scoring import score_cv_job  # noqa: E402
+from tdai.taxonomy import OTHER, subcategory  # noqa: E402
+
+from app.config import settings  # noqa: E402
+from app.services import sources as S  # noqa: E402
+from app.services.embedding import job_struct  # noqa: E402
+
+SNAP = ROOT / "data" / "external"
+OUT = ROOT / "reports" / "sources.json"
+CV_SETS = ("synthetic_vi", "livecareer")
+K = 5
+
+
+def population() -> dict[str, pd.DataFrame]:
+    out = {}
+    for src in CV_SETS:
+        cv = load_cvs(src)
+        out[src] = cv[(cv.split == "test") & cv.category_vj.notna()].reset_index(drop=True)
+    return out
+
+
+def queries_of(pop) -> list[str]:
+    people = [({s.strip().lower() for s in r.technical_skills}, {r.category_vj}) for df in pop.values() for r in df.itertuples()]
+    return S.pick_queries(people, settings.external_skill_queries, settings.external_min_candidates)
+
+
+def fetch(queries: list[str]) -> None:
+    """Lượt chung + từ khóa hướng 2 cho mọi nguồn có tìm kiếm; Freelancer thêm từ khóa theo nhóm ngành để có đủ tin có nhãn
+    N8 ở nhiều ngành. Remotive: một lần gọi (giới hạn của nguồn). Nghỉ 1 giây giữa các lần gọi (S.collect)."""
+    extra = [q for q in dict.fromkeys(S.CATEGORY_QUERY.values()) if q not in queries]
+    plan = {"freelancer": queries + extra, "jobicy": queries, "remotive": []}
+    rows, meta = [], {"fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "queries": queries, "sources": {}}
+    with httpx.Client(headers={"User-Agent": S.UA}, timeout=S.TIMEOUT, follow_redirects=True) as c:
+        for src, qs in plan.items():
+            page, norm = S.FETCHERS[src]
+            t0, err = time.perf_counter(), None
+            try:
+                raw = S.collect(page, c, qs)
+            except Exception as e:  # ghi lỗi, các nguồn khác vẫn chạy
+                raw, err = [], f"{type(e).__name__}: {e}"[:300]
+            kept = [(q, norm(x)) for q, x in raw]
+            rows += [{"q": q, **it} for q, it in kept if it]
+            meta["sources"][src] = {"calls": 1 + len(qs), "raw": len(raw), "raw_unique": len({x.get("id") for _, x in raw}),
+                                    "kept_unique": len({it["source_id"] for _, it in kept if it}),
+                                    "seconds": round(time.perf_counter() - t0, 1), "error": err}
+            print(src, meta["sources"][src])
+    SNAP.mkdir(parents=True, exist_ok=True)
+    with open(SNAP / "snapshot.jsonl", "w", encoding="utf-8") as f:
+        for r in rows:
+            f.write(json.dumps(r, ensure_ascii=False, default=str) + "\n")
+    (SNAP / "snapshot_meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def load_jobs() -> tuple[dict, list[dict]]:
+    meta = json.loads((SNAP / "snapshot_meta.json").read_text(encoding="utf-8"))
+    jobs: dict[str, dict] = {}
+    with open(SNAP / "snapshot.jsonl", encoding="utf-8") as f:
+        for line in f:
+            r = json.loads(line)
+            j = jobs.setdefault(r["source_id"], {**r, "qs": set()})
+            j["qs"].add(r["q"])
+    jl = list(jobs.values())
+    for j in jl:  # như services.sources.upsert / classify_new
+        j["description"] = j["description"] or ""
+        j["skills"] = j["skills"] or S._skills_from_text(j["title"], j["description"])
+        j["exp_months"] = S._exp_months(j["description"])
+        j["n8"] = S.CATEGORY_MAP.get((j["source_category"] or "").lower())
+    return meta, jl
+
+
+def share(xs) -> float:
+    xs = list(xs)
+    return round(float(np.mean(xs)), 4) if xs else None
+
+
+def collection(meta, jl) -> dict:
+    out = {}
+    for src in S.SOURCES:
+        js = [j for j in jl if j["source"] == src]
+        out[src] = {**meta["sources"].get(src, {}), "jobs": len(js),
+                    "work_type": dict(Counter(j["work_type"] for j in js).most_common()),
+                    "has_pay": share(bool(j["pay_text"]) for j in js), "has_deadline": share(bool(j["deadline"]) for j in js),
+                    "n8_mapped": share(bool(j["n8"]) for j in js),
+                    "mean_skills": round(float(np.mean([len(j["skills"]) for j in js])), 2) if js else None,
+                    "top_source_categories": [[c, n, S.CATEGORY_MAP.get(c.lower())] for c, n in
+                                              Counter(j["source_category"] for j in js if j["source_category"]).most_common(12)]}
+    out["all"] = {"jobs": len(jl), "work_type": dict(Counter(j["work_type"] for j in jl).most_common()),
+                  "n8_mapped": share(bool(j["n8"]) for j in jl)}
+    return out
+
+
+def knn_eval(enc, jl, X) -> tuple[dict, list[str]]:
+    jds = load_jds()
+    tj = jds[(jds.split == "train") & jds.category.notna() & jds.jd_id.str.startswith("vj_")]
+    J = enc._cached("jd", tj.jd_id.tolist(), lambda i: jd_struct_text(jds.loc[i]))
+    knn = IndustryKNN(**TUNED).fit(np.stack([J[i] for i in tj.jd_id]), tj.category.to_numpy())
+    pred = [[x["category"] for x in p["top"]] for p in knn.predict(X, top=3)]
+    final = [j["n8"] or p[0] for j, p in zip(jl, pred)]  # đúng quy tắc của classify_new
+    lab = [(j, p) for j, p in zip(jl, pred) if j["n8"]]
+    res = {"n_labeled": len(lab), "n_unlabeled": len(jl) - len(lab), "config": TUNED,
+           "top1": mean_ci([p[0] == j["n8"] for j, p in lab]), "top3": mean_ci([j["n8"] in p for j, p in lab]),
+           "by_source": {}, "by_label": {},
+           "top_confusions": [[a, b, n] for (a, b), n in Counter((j["n8"], p[0]) for j, p in lab if p[0] != j["n8"]).most_common(6)]}
+    for src in S.SOURCES:
+        s = [(j, p) for j, p in lab if j["source"] == src]
+        if s:
+            res["by_source"][src] = {"n": len(s), "top1": share(p[0] == j["n8"] for j, p in s), "top3": share(j["n8"] in p for j, p in s)}
+    for c, n in Counter(j["n8"] for j, _ in lab).most_common():
+        s = [(j, p) for j, p in lab if j["n8"] == c]
+        res["by_label"][c] = {"n": n, "top1": share(p[0] == c for j, p in s)}
+    return res, final
+
+
+def sub_coverage(jl, final) -> dict:
+    jds = load_jds()
+    vj = jds[jds.jd_id.str.startswith("vj_") & jds.category.notna()]
+    vs = [subcategory(c, t, list(s)) != OTHER for c, t, s in zip(vj.category, vj.title, vj.skills)]
+    by_cat = {c: share(x for x, cc in zip(vs, vj.category) if cc == c) for c in sorted(set(vj.category))}
+    ext = [subcategory(c, j["title"], j["skills"]) != OTHER for j, c in zip(jl, final)]
+    return {"vietjobs": {"n": len(vs), "covered": share(vs), "min_category": min(by_cat.items(), key=lambda x: x[1]),
+                         "by_category": by_cat},
+            "external": {"n": len(ext), "covered": share(ext)}}
+
+
+def direction2(enc, jl, X, queries) -> dict:
+    pop = population()
+    qset = set(queries)
+    general = np.array([None in j["qs"] for j in jl])
+    full = np.array([None in j["qs"] or bool(j["qs"] & qset) for j in jl])
+    idx = np.flatnonzero(full)
+    jobs = [SimpleNamespace(skills=jl[i]["skills"], edu_min="khong_yeu_cau", exp_months=jl[i]["exp_months"]) for i in idx]
+    n8 = [jl[i]["n8"] for i in idx]
+    gen = general[idx]
+    targeted = {c for c, q in S.CATEGORY_QUERY.items() if q in qset}  # nhóm ngành có từ khóa riêng trong lượt tìm thêm
+    rows = []
+    for src, df in pop.items():
+        rec = df.set_index("cv_id")
+        E = enc._cached(f"cv_{src}", df.cv_id.tolist(), lambda i: cv_struct_text(rec.loc[i].to_dict()))
+        Q = np.stack([E[i] for i in df.cv_id])
+        C = Q @ X[idx].T
+        for r, cos in zip(df.itertuples(), C):
+            parsed = {"technical_skills": list(r.technical_skills), "education_level": r.education_level,
+                      "total_experience_months": r.total_experience_months}
+            tot = np.array([score_cv_job(parsed, j, float(c))["total"] for j, c in zip(jobs, cos)])
+            order = np.argsort(-tot, kind="stable")
+            for pool, keep in (("general", order[gen[order]]), ("general_queries", order)):
+                top = keep[:K]
+                rel = [n8[t] == r.category_vj for t in top]
+                rows.append({"set": src, "cv_id": r.cv_id, "pool": pool, "targeted": r.category_vj in targeted, "p_at_k": float(np.mean(rel)) if len(top) else 0.0,
+                             "hit_at_k": float(any(rel)), "best": float(tot[keep[0]]) if len(keep) else 0.0})
+    df = pd.DataFrame(rows)
+    out = {"queries": queries, "k": K, "min_candidates": settings.external_min_candidates,
+           "targeted_categories": sorted(targeted),
+           "pool_size": {"general": int(general.sum()), "general_queries": int(full.sum())}, "sets": {}}
+    groups = [("all", df), *df.groupby("set"), ("targeted", df[df.targeted]), ("untargeted", df[~df.targeted])]
+    for name, d in groups:
+        res = {"n_cv": int(d.cv_id.nunique())}
+        for m in ("p_at_k", "hit_at_k", "best"):
+            a = d[d.pool == "general"].set_index("cv_id")[m]
+            b = d[d.pool == "general_queries"].set_index("cv_id")[m]
+            res[m] = {"general": mean_ci(a), "general_queries": mean_ci(b), "paired": paired_compare(a, b)}
+        out["sets"][name] = res
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--fetch", action="store_true", help="lấy ảnh chụp mới từ API của các nguồn")
+    args = ap.parse_args()
+    queries = queries_of(population())
+    if args.fetch:
+        fetch(queries)
+    meta, jl = load_jobs()
+    if meta["queries"] != queries:
+        print("CẢNH BÁO: từ khóa của ảnh chụp khác từ khóa hiện tại — chạy lại với --fetch", meta["queries"], queries)
+    enc = Encoder()
+    X = enc.encode([jd_struct_text(job_struct(SimpleNamespace(title=j["title"], requirements="", description=j["description"],
+                                                               skills=j["skills"]))) for j in jl], "jd")
+    knn, final = knn_eval(enc, jl, X)
+    rep = {"fetched_at": meta["fetched_at"], "collection": collection(meta, jl), "industry_knn_vs_n8": knn,
+           "subcategory": sub_coverage(jl, final), "direction2": direction2(enc, jl, X, meta["queries"])}
+    OUT.write_text(json.dumps(rep, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+    print(json.dumps({k: rep[k] for k in ("industry_knn_vs_n8",)}, ensure_ascii=False)[:600])
+    print(json.dumps(rep["direction2"]["sets"]["all"], ensure_ascii=False))
+    print("->", OUT)
+
+
+if __name__ == "__main__":
+    main()

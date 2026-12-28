@@ -1,0 +1,417 @@
+"""Việc làm từ nguồn ngoài: lấy tin từ các trang việc làm có API công khai, đồng bộ theo lịch, gợi ý bằng thuật toán sẵn có.
+
+Gộp hai hướng GVHD góp ý (28/12/2026), không dùng LLM:
+  1. Theo lịch: mỗi ngày vào các giờ cố định (EXTERNAL_SYNC_HOURS, giờ Việt Nam) lấy một lượt tin mới của từng nguồn.
+  2. Tự tìm theo CV: thêm từ khóa là kỹ năng và nhóm ngành phổ biến trong CV của ứng viên trên hệ thống — đếm gộp theo
+     ứng viên, chỉ dùng mục có ở ít nhất EXTERNAL_MIN_CANDIDATES người, nên không gửi ra ngoài thứ gì gắn với một CV riêng.
+Tin lấy về được mã hóa vector, gán nhóm ngành (ánh xạ danh mục gốc của nguồn; không ánh xạ được thì kNN như CV), gán lĩnh
+vực con (tdai.taxonomy), rồi đi chung luồng gợi ý việc làm: mức phù hợp với từng CV tính bằng score_cv_job như mọi tin khác.
+Ứng viên có tin mới đủ điểm nhận MỘT thông báo gộp mỗi lượt.
+
+Chọn nguồn theo điều kiện sử dụng: API công khai cho phép hiển thị lại tin kèm ghi nguồn, nút ứng tuyển dẫn về trang gốc.
+vLance.vn chặn truy cập tự động (Cloudflare) nên không dùng — không vượt cơ chế chặn của trang nào.
+Remotive khuyên gọi tối đa 4 lần/ngày -> mỗi lượt gọi 1 lần, hai lượt cách nhau >= 6 giờ (kể cả khi quản trị bấm đồng bộ).
+"""
+import html
+import logging
+import re
+import threading
+import time
+from collections import Counter
+from datetime import datetime, timedelta, timezone
+
+import httpx
+from sqlalchemy import func, select, update
+
+from tdai.taxonomy import subcategory
+
+from ..config import settings
+from ..models import CV, EXTERNAL_SOURCES, Job, ParseStatus, Role, SourceSync, User
+from .automation import VN
+
+log = logging.getLogger(__name__)
+
+SOURCES = {
+    "freelancer": {"name": "Freelancer.com", "url": "https://www.freelancer.com", "min_gap_h": 0, "queries": True},
+    "jobicy": {"name": "Jobicy", "url": "https://jobicy.com", "min_gap_h": 0, "queries": True},
+    "remotive": {"name": "Remotive", "url": "https://remotive.com", "min_gap_h": 6, "queries": False},
+}
+EXTERNAL = EXTERNAL_SOURCES
+assert set(SOURCES) == set(EXTERNAL)
+UA = "TuyenDungAI-sync/1.0"
+TIMEOUT = httpx.Timeout(30.0)
+
+IT, SALES, MKT = "công_nghệ_thông_tin_kỹ_thuật_số", "kinh_doanh_bán_hàng_chăm_sóc_khách_hàng", "marketing_truyền_thông_quảng_cáo_nội_dung"
+FIN, HR, MFG = "tài_chính_kế_toán_ngân_hàng_bảo_hiểm", "nhân_sự_hành_chính_pháp_chế_tư_vấn", "sản_xuất_lao_động_phổ_thông_cơ_khí"
+DES, CON = "thiết_kế_nghệ_thuật_giải_trí_truyền_hình_báo_chí", "xây_dựng_kiến_trúc_bất_động_sản"
+HOS, LOG, ELE = "du_lịch_nhà_hàng_khách_sạn_dịch_vụ", "logistics_vận_tải_chuỗi_cung_ứng", "kỹ_thuật_điện_điện_tử_viễn_thông"
+EDU, MED = "giáo_dục_đào_tạo_nghiên_cứu", "y_tế_dược_chăm_sóc_sức_khỏe_công_nghệ_sinh_học"
+LANG, AGR = "ngôn_ngữ_dịch_thuật", "nông_nghiệp_năng_lượng_môi_trường"
+
+# danh mục gốc (chữ thường) -> nhóm ngành; danh mục mơ hồ ("Engineering & Science", "Operations"...) để kNN quyết định
+CATEGORY_MAP = {
+    # Freelancer.com
+    "websites, it & software": IT, "mobile phones & computing": IT, "artificial intelligence": IT, "writing & content": MKT,
+    "sales & marketing": MKT, "design, media & architecture": DES, "data entry & admin": HR, "translation & languages": LANG,
+    "education": EDU, "product sourcing & manufacturing": MFG, "freight, shipping & transportation": LOG, "telecommunications": ELE,
+    # Remotive
+    "software development": IT, "information technology": IT, "data and analytics": IT, "devops": IT, "quality assurance": IT,
+    "product management": IT, "project management": IT, "customer service": SALES, "sales": SALES, "account management": SALES,
+    "business development": SALES, "marketing": MKT, "communications": MKT, "writing": MKT, "finance": FIN,
+    "human resources": HR, "legal": HR, "compliance": HR, "strategy": HR, "design": DES, "medical": MED, "teaching": EDU,
+    "research": EDU, "travel and hospitality": HOS, "supply chain": LOG,
+    # Jobicy
+    "software engineering": IT, "devops & infrastructure": IT, "cybersecurity": IT, "technical support": IT,
+    "data science & analytics": IT, "project & program management": IT, "customer support & success": SALES,
+    "marketing & sales": MKT, "seo": MKT, "content & editorial": MKT, "creative & design": DES, "hr & recruiting": HR,
+    "legal & compliance": HR, "accounting & finance": FIN, "finance & accounting": FIN, "education & training": EDU,
+    "healthcare": MED,
+}
+# nhóm ngành phổ biến trong CV -> từ khóa tiếng Anh để tìm ở nguồn ngoài (hướng 2; CV ngành này thường ghi kỹ năng tiếng Việt)
+CATEGORY_QUERY = {IT: "software", SALES: "sales", MKT: "marketing", FIN: "accounting", HR: "recruitment", MFG: "manufacturing",
+                  DES: "graphic design", CON: "architecture", HOS: "travel", LOG: "logistics", ELE: "electronics",
+                  EDU: "tutoring", MED: "medical", LANG: "translation", AGR: "environmental"}
+SKILL_RX = re.compile(r"^[a-z0-9][a-z0-9 .+#/-]{1,24}$")  # chỉ kỹ năng viết bằng chữ Latin không dấu (nguồn ngoài là tiếng Anh)
+GENERIC = {"english", "excel", "word", "office", "ms office", "microsoft office", "powerpoint", "internet", "email", "teamwork",
+           "communication", "it", "ai", "microsoft excel", "microsoft word", "microsoft powerpoint", "microsoft outlook", "outlook",
+           "ms excel", "ms word", "ms powerpoint", "budget", "management", "training", "reporting", "scheduling", "research"}
+
+
+# ---------------- chuẩn hóa tin của từng nguồn -> dict theo cột của bảng jobs ----------------
+def _text(h: str | None, limit: int = 6000) -> str:
+    """HTML -> văn bản (giữ xuống dòng của đoạn/mục liệt kê)."""
+    if not h:
+        return ""
+    s = re.sub(r"(?i)<\s*li[^>]*>", "\n• ", h)
+    s = re.sub(r"(?i)<\s*(br|/p|/li|/h\d|/div|/ul|/ol)\s*/?>", "\n", s)
+    s = html.unescape(re.sub(r"<[^>]+>", " ", s))
+    s = re.sub(r"[ \t\xa0]+", " ", s)
+    s = re.sub(r"•\s+", "• ", s)  # <li>\n<p>…</p> -> dấu mục và nội dung trên cùng một dòng
+    return re.sub(r"\s*\n\s*(\n\s*)*", lambda m: "\n\n" if m.group(1) else "\n", s).strip()[:limit]
+
+
+EXP_RX = re.compile(r"(?<!\d)(\d{1,2})\s*\+?\s*(?:(?:-|–|to)\s*\d{1,2}\s*)?(?:years?|yrs?)\b", re.I)
+
+
+def _exp_months(text: str) -> int:
+    m = EXP_RX.search(text or "")
+    return min(int(m.group(1)), 20) * 12 if m else 0
+
+
+def _num(x) -> str:
+    return f"{x:,.0f}".replace(",", ".")
+
+
+def _pay(lo, hi, cur: str, unit: str) -> str | None:
+    if not (lo or hi):
+        return None
+    amount = f"{_num(lo)}–{_num(hi)}" if lo and hi and lo != hi else _num(lo or hi)
+    return f"{amount} {cur} / {unit}".replace("  ", " ")[:120]
+
+
+def _remote(geo: str | None) -> str:
+    geo = html.unescape((geo or "").strip())
+    return "Từ xa" + (f" · {geo}" if geo and geo.lower() not in ("anywhere", "worldwide", "remote") else "")
+
+
+def _dt(s: str | None) -> datetime | None:
+    if not s:
+        return None
+    try:
+        d = datetime.fromisoformat(s.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
+def norm_freelancer(p: dict) -> dict | None:
+    if (p.get("status") != "active" or p.get("nonpublic") or p.get("deleted") or p.get("local")
+            or p.get("language") not in ("en", "vi") or not p.get("seo_url")):
+        return None
+    jobs = p.get("jobs") or []
+    cats = Counter(j["category"]["name"] for j in jobs if j.get("category"))
+    b = p.get("budget") or {}
+    sub = p.get("time_submitted") or p.get("submitdate")
+    posted = datetime.fromtimestamp(sub, timezone.utc) if sub else None
+    desc = _text(p.get("description") or p.get("preview_description"))
+    return {"source": "freelancer", "source_id": f"freelancer:{p['id']}",
+            "external_url": f"https://www.freelancer.com/projects/{p['seo_url']}", "title": html.unescape(p["title"]),
+            "description": desc, "skills": [j["name"] for j in jobs if j.get("name")][:15], "work_type": "freelance",
+            "source_category": cats.most_common(1)[0][0] if cats else None, "org_name": None, "location": "Từ xa",
+            "pay_text": _pay(b.get("minimum"), b.get("maximum"), (p.get("currency") or {}).get("code", ""),
+                             "giờ" if p.get("type") == "hourly" else "dự án"),
+            "deadline": (posted + timedelta(days=int(p.get("bidperiod") or 7))).date() if posted else None,
+            "posted_at": posted}
+
+
+JOBICY_TYPE = {"full-time": "full_time", "part-time": "part_time", "contract": "freelance", "freelance": "freelance",
+               "internship": "internship", "temporary": "part_time"}
+PERIOD = {"hourly": "giờ", "daily": "ngày", "weekly": "tuần", "monthly": "tháng", "yearly": "năm", "annual": "năm"}
+
+
+def norm_jobicy(j: dict) -> dict | None:
+    if not j.get("url") or not j.get("jobTitle"):
+        return None
+    lo, hi = j.get("salaryMin") or j.get("annualSalaryMin"), j.get("salaryMax") or j.get("annualSalaryMax")
+    ind = [html.unescape(x) for x in j.get("jobIndustry") or []]
+    exp = _dt(j.get("expiryDate"))
+    return {"source": "jobicy", "source_id": f"jobicy:{j['id']}", "external_url": j["url"], "title": html.unescape(j["jobTitle"]),
+            "description": _text(j.get("jobDescription") or j.get("jobExcerpt")), "skills": [],
+            "work_type": next((JOBICY_TYPE[t] for t in j.get("jobTypeSlugs") or [] if t in JOBICY_TYPE), "full_time"),
+            "source_category": ind[0] if ind else None, "org_name": html.unescape(j.get("companyName") or "") or None,
+            "location": _remote(j.get("jobGeo")),
+            "pay_text": _pay(lo, hi, j.get("salaryCurrency") or "", PERIOD.get(j.get("salaryPeriod") or "yearly", "năm")),
+            "deadline": exp.date() if exp else None, "posted_at": _dt(j.get("pubDate"))}
+
+
+REMOTIVE_TYPE = {"full_time": "full_time", "part_time": "part_time", "contract": "freelance", "freelance": "freelance",
+                 "internship": "internship"}
+
+
+def norm_remotive(j: dict) -> dict | None:
+    if not j.get("url") or not j.get("title"):
+        return None
+    return {"source": "remotive", "source_id": f"remotive:{j['id']}", "external_url": j["url"], "title": html.unescape(j["title"]),
+            "description": _text(j.get("description")), "skills": [t for t in j.get("tags") or [] if 1 < len(t) <= 40][:15],
+            "work_type": REMOTIVE_TYPE.get(j.get("job_type") or "", "full_time"), "source_category": j.get("category"),
+            "org_name": j.get("company_name") or None, "location": _remote(j.get("candidate_required_location")),
+            "pay_text": (j.get("salary") or "").strip()[:120] or None, "deadline": None, "posted_at": _dt(j.get("publication_date"))}
+
+
+# ---------------- gọi API: mỗi hàm lấy MỘT trang kết quả cho một từ khóa (None = lượt chung, tin mới nhất) ----------------
+def page_freelancer(client: httpx.Client, q: str | None) -> list[dict]:
+    params = {"limit": 30 if q else 100, "job_details": "true", "full_description": "true", "compact": "true"}
+    if q:
+        params["query"] = q
+    r = client.get("https://www.freelancer.com/api/projects/0.1/projects/active/", params=params)
+    r.raise_for_status()
+    return r.json()["result"]["projects"]
+
+
+def page_jobicy(client: httpx.Client, q: str | None) -> list[dict]:
+    r = client.get("https://jobicy.com/api/jobs", params={"count": 20, "tag": q} if q else {"count": 50})
+    r.raise_for_status()
+    return r.json().get("jobs") or []
+
+
+def page_remotive(client: httpx.Client, q: str | None) -> list[dict]:
+    r = client.get("https://remotive.com/api/remote-jobs", params={"limit": 300})  # chỉ lượt chung: MỘT lần gọi mỗi lượt
+    r.raise_for_status()
+    return r.json().get("jobs") or []
+
+
+FETCHERS = {"freelancer": (page_freelancer, norm_freelancer), "jobicy": (page_jobicy, norm_jobicy),
+            "remotive": (page_remotive, norm_remotive)}
+
+
+def collect(page, client: httpx.Client, queries: list[str]) -> list[tuple[str | None, dict]]:
+    """Lượt chung + một lượt cho mỗi từ khóa -> [(từ khóa, tin thô)]; nghỉ 1 giây giữa các lần gọi (nhẹ tay với nguồn)."""
+    out = []
+    for i, q in enumerate([None, *queries]):
+        if i:
+            time.sleep(1)
+        out += [(q, x) for x in page(client, q)]
+    return out
+
+
+# ---------------- hướng 2: từ khóa tổng hợp từ CV ----------------
+def pick_queries(people: list[tuple[set, set]], n: int, min_people: int) -> list[str]:
+    """people: mỗi ứng viên một cặp (tập kỹ năng chữ thường, tập nhóm ngành). Đếm theo NGƯỜI, chỉ giữ mục có ở >= min_people
+    người; 2 nhóm ngành phổ biến nhất đổi sang từ khóa tiếng Anh (CATEGORY_QUERY), còn lại là kỹ năng chữ Latin phổ biến."""
+    by_skill = Counter(s for sk, _ in people for s in sk if SKILL_RX.match(s) and s not in GENERIC)
+    by_cat = Counter(c for _, cs in people for c in cs)
+    cat_q = [CATEGORY_QUERY[c] for c, k in by_cat.most_common(2) if k >= min_people and c in CATEGORY_QUERY]
+    skill_q = [s for s, k in by_skill.most_common() if k >= min_people and s not in cat_q]
+    return (cat_q + skill_q)[:n]
+
+
+def skill_queries(db, n: int | None = None, min_people: int | None = None) -> list[str]:
+    """Từ khóa tự tìm từ CV đã phân tích của ứng viên đang hoạt động (nhóm ngành = gợi ý top-1 của CV)."""
+    rows = db.execute(select(CV.owner_id, CV.parsed, CV.category_suggestions).join(User, User.id == CV.owner_id)
+                      .where(CV.parse_status == ParseStatus.done, User.role == Role.candidate, User.is_active.is_(True))).all()
+    people: dict[int, tuple[set, set]] = {}
+    for owner, parsed, sugg in rows:
+        sk, cs = people.setdefault(owner, (set(), set()))
+        sk.update(s.strip().lower() for s in (parsed or {}).get("technical_skills") or [])
+        if sugg:
+            cs.add(sugg[0]["category"])
+    return pick_queries(list(people.values()), settings.external_skill_queries if n is None else n,
+                        settings.external_min_candidates if min_people is None else min_people)
+
+
+# từ tiếng Anh thông thường trùng tên công cụ trong từ điển kỹ năng học từ JD tiếng Việt (Teams, Drive, Vision...)
+EN_WORDS = {"teams", "team", "drive", "vision", "fast", "system", "systems", "process", "project", "support", "service", "services",
+            "office", "word", "quality", "operations", "online", "mobile", "design", "data", "web", "network", "marketing",
+            "base", "reach", "access", "google"}
+
+
+# ---------------- ghi vào CSDL ----------------
+def _skills_from_text(title: str, desc: str) -> list[str]:
+    """Tin không kèm danh sách kỹ năng (Jobicy): tìm kỹ năng chuyên môn có trong từ điển (học trên JD VietJobs train), chỉ giữ
+    cụm đặc hiệu (độ đặc hiệu >= SPEC_STRONG, như khi đọc mục Kỹ năng của CV)."""
+    from tdai.parser import find_terms
+
+    from .cv_pipeline import _get_parser
+    p = _get_parser()
+    text = f"{title}\n{desc[:4000]}"
+    found = find_terms(text, p.tech)
+
+    def ok(t: str) -> bool:
+        if t in EN_WORDS or p.spec.get(t, 0) < p.spec_strong:
+            return False
+        # cụm ngắn (ai, sql, pre...) chỉ nhận khi viết hoa trong tin (từ viết tắt), tránh bắt nhầm từ tiếng Anh thường
+        return len(t) > 3 or not t.isalpha() or re.search(rf"(?<![A-Za-z]){re.escape(t.upper())}(?![A-Za-z])", text) is not None
+    return [t for t in dict.fromkeys(found) if ok(t)][:15]
+
+
+def upsert(db, items: list[dict], now: datetime) -> dict:
+    """Thêm tin mới / cập nhật tin đã có (theo source_id). Tin đã đóng mà nguồn vẫn còn đăng và chưa quá hạn -> mở lại."""
+    today = now.astimezone(VN).date()
+    have = {j.source_id: j for j in db.scalars(select(Job).where(Job.source_id.in_([i["source_id"] for i in items])))}
+    created = updated = 0
+    for it in items:
+        j = have.get(it["source_id"])
+        open_ = it["deadline"] is None or it["deadline"] >= today
+        if j:
+            j.seen_at, j.deadline, j.pay_text = now, it["deadline"], it["pay_text"]
+            j.is_open = j.is_open or open_
+            updated += 1
+            continue
+        if not open_:
+            continue
+        skills = it["skills"] or _skills_from_text(it["title"], it["description"])
+        db.add(Job(source=it["source"], source_id=it["source_id"], title=it["title"][:255], description=it["description"],
+                   requirements="", skills=skills, edu_min="khong_yeu_cau", exp_months=_exp_months(it["description"]),
+                   location=(it["location"] or "")[:255] or None, work_type=it["work_type"],
+                   external_url=it["external_url"][:500], org_name=(it["org_name"] or "")[:255] or None,
+                   pay_text=it["pay_text"], source_category=(it["source_category"] or "")[:120] or None,
+                   deadline=it["deadline"], seen_at=now, is_open=True, created_at=it["posted_at"] or now))
+        created += 1
+    db.flush()
+    return {"created": created, "updated": updated}
+
+
+def close_unseen(db, source: str, now: datetime) -> int:
+    """Tin không có hạn nộp mà nhiều ngày không còn thấy ở nguồn -> coi như đã đóng (tin có hạn thì automation đóng khi quá hạn)."""
+    cut = now - timedelta(days=settings.external_close_after_days)
+    r = db.execute(update(Job).where(Job.source == source, Job.is_open.is_(True), Job.deadline.is_(None), Job.seen_at < cut)
+                   .values(is_open=False))
+    return r.rowcount or 0
+
+
+def classify_new(batch: int = 128) -> list[int]:
+    """Mã hóa vector + gán nhóm ngành + lĩnh vực con cho tin ngoài mới. Chạy mô hình ngoài phiên CSDL."""
+    from ..db import SessionLocal
+    from .embedding import embed_jobs
+    from .recommend import suggest_categories
+    done = []
+    while True:
+        with SessionLocal() as db:
+            drafts = db.scalars(select(Job).where(Job.source.in_(EXTERNAL), Job.embedding.is_(None)).limit(batch)).all()
+        if not drafts:
+            return done
+        embed_jobs(drafts)
+        with SessionLocal() as db:
+            for d in drafts:
+                j = db.get(Job, d.id)
+                j.embedding = d.embedding
+                cat = CATEGORY_MAP.get((j.source_category or "").lower())
+                if not cat:
+                    top = suggest_categories(db, d.embedding, top=1)
+                    cat = top[0]["category"] if top else "nhóm_nghề_khác"
+                j.category, j.subcategory = cat, subcategory(cat, j.title, j.skills)
+                done.append(j.id)
+            db.commit()
+
+
+def alerts(job_ids: list[int]) -> list[tuple]:
+    """Mỗi ứng viên (bật báo việc) nhận MỘT thông báo gộp cho các tin ngoài mới đủ điểm: tin điểm cao nhất + số tin còn lại."""
+    from ..db import SessionLocal
+    from .recommend import nearest_cvs, rank_candidates
+    best: dict[int, list] = {}
+    with SessionLocal() as db:
+        for jid in job_ids:
+            job = db.get(Job, jid)
+            if not job or not job.is_open:
+                continue
+            for uid, score in rank_candidates(job, nearest_cvs(db, job, n=100), settings.job_alert_min_score, settings.job_alert_max):
+                b = best.setdefault(uid, [0.0, None, None, 0])
+                b[3] += 1
+                if score > b[0]:
+                    b[:3] = [score, job.id, job.title]
+    return [(uid, "job_match", {"job_id": jid, "job_title": title, "score": round(sc, 4), "more": n - 1, "external": True})
+            for uid, (sc, jid, title, n) in best.items()]
+
+
+# ---------------- một lượt đồng bộ ----------------
+_running = threading.Lock()
+
+
+def due(db, now: datetime) -> bool:
+    """Đến giờ đồng bộ theo lịch: đã qua một mốc giờ trong EXTERNAL_SYNC_HOURS mà sau mốc đó chưa có lượt theo lịch nào."""
+    hours = sorted({int(h) for h in settings.external_sync_hours.split(",") if h.strip()})
+    if not hours:
+        return False
+    local = now.astimezone(VN)
+    slots = [local.replace(hour=h, minute=0, second=0, microsecond=0) for h in hours]
+    last_slot = max([s for s in slots if s <= local] or [slots[-1] - timedelta(days=1)])
+    last = db.scalar(select(func.max(SourceSync.started_at)).where(SourceSync.trigger == "schedule"))
+    return last is None or last < last_slot
+
+
+def sync(trigger: str = "schedule", now: datetime | None = None, fetchers: dict | None = None) -> list[tuple]:
+    """Một lượt đồng bộ mọi nguồn (đã commit) -> danh sách thông báo cần gửi. Mỗi nguồn ghi một dòng SourceSync, lỗi nguồn này
+    không chặn nguồn khác. Không giữ kết nối CSDL trong lúc gọi mạng hay chạy mô hình."""
+    from ..db import SessionLocal
+    if not _running.acquire(blocking=False):
+        return []
+    try:
+        now = now or datetime.now(timezone.utc)
+        with SessionLocal() as db:
+            queries = skill_queries(db)
+            last_ok = dict(db.execute(select(SourceSync.source, func.max(SourceSync.started_at))
+                                      .where(SourceSync.error.is_(None)).group_by(SourceSync.source)).all())
+        for src, (page, norm) in (fetchers or FETCHERS).items():
+            gap = SOURCES[src]["min_gap_h"]
+            if gap and last_ok.get(src) and now - last_ok[src] < timedelta(hours=gap):
+                continue
+            q = queries if SOURCES[src]["queries"] else []
+            rec = SourceSync(source=src, started_at=datetime.now(timezone.utc), trigger=trigger, queries=q)
+            try:
+                with httpx.Client(timeout=TIMEOUT, headers={"User-Agent": UA}, follow_redirects=True) as client:
+                    raw = collect(page, client, q)
+                items = list({i["source_id"]: i for i in (norm(x) for _, x in raw) if i}.values())
+                rec.fetched = len(items)
+                with SessionLocal() as db:
+                    st = upsert(db, items, now)
+                    rec.created, rec.updated, rec.closed = st["created"], st["updated"], close_unseen(db, src, now)
+                    db.commit()
+            except Exception as e:  # nguồn lỗi/đổi định dạng: ghi lại cho quản trị, các nguồn khác vẫn chạy
+                log.exception("Đồng bộ %s lỗi", src)
+                rec.error = f"{type(e).__name__}: {e}"[:500]
+            rec.finished_at = datetime.now(timezone.utc)
+            with SessionLocal() as db:
+                db.add(rec)
+                db.commit()
+        new_ids = classify_new()
+        from ..routers.jobs import clear_caches
+        clear_caches()
+        return alerts(new_ids)
+    finally:
+        _running.release()
+
+
+async def run(trigger: str = "schedule"):
+    """Chạy sync trong threadpool rồi gửi thông báo (dùng cho vòng tự động hóa và nút của quản trị)."""
+    from starlette.concurrency import run_in_threadpool
+
+    from .automation import send
+    await send(await run_in_threadpool(sync, trigger))
+
+
+def is_running() -> bool:
+    return _running.locked()
+
+
+def last_syncs(db, limit: int = 30) -> list[SourceSync]:
+    return db.scalars(select(SourceSync).order_by(SourceSync.started_at.desc()).limit(limit)).all()

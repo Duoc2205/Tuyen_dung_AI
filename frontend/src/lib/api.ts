@@ -31,11 +31,16 @@ export interface Job {
   is_open: boolean
   deadline: string | null          // hạn nộp (yyyy-mm-dd); quá hạn hệ thống tự đóng tin
   auto_review_min?: number | null  // sàng lọc sơ bộ (điểm >= mức này tự chuyển "Đang xem xét") — chỉ NTD sở hữu tin / quản trị nhận được
-  source: string
+  source: string                   // user | vietjobs | freelancer | jobicy | remotive
   company_name: string | null
   created_at: string
+  work_type: string | null         // full_time | part_time | freelance | internship
+  subcategory?: string | null      // lĩnh vực con trong nhóm ngành
+  subcategory_name?: string | null
+  external_url?: string | null     // tin nguồn ngoài: ứng tuyển trên trang gốc
+  pay_text?: string | null         // thù lao theo đơn vị gốc của nguồn ngoài
 }
-export type JobInput = Omit<Job, "id" | "company_id" | "source" | "created_at" | "company_name">
+export type JobInput = Omit<Job, "id" | "company_id" | "source" | "created_at" | "company_name" | "subcategory" | "subcategory_name" | "external_url" | "pay_text">
 
 export interface ParsedCV {
   title: string | null
@@ -271,6 +276,7 @@ export interface Notification {
 
 export interface Overview {
   jobs_open: number
+  external_open: number
   companies: number
   categories: number
   candidates: number
@@ -352,8 +358,29 @@ export interface JobQuery {
   location?: string
   salary_min?: number
   exp_max?: number
+  subcategory?: string
+  work_type?: string
+  origin?: "internal" | "external"
   sort?: "new" | "salary"
   page?: number
+}
+
+export interface Facets {
+  total: number
+  all_work_types: number  // số tin mọi hình thức (cho tab "Tất cả")
+  categories: { category: string; count: number; subs: { slug: string; name: string; count: number }[] }[]
+  work_types: { slug: string; name: string; count: number }[]
+  sources: { source: string; count: number }[]
+}
+
+export interface SourceRun {
+  source: string; started_at: string; finished_at: string | null; trigger: string
+  fetched: number; created: number; updated: number; closed: number; error: string | null; queries: string[]
+}
+export interface SourcesStatus {
+  enabled: boolean; hours: string; running: boolean; queries: string[]
+  sources: { source: string; name: string; url: string; open: number; total: number; last: SourceRun | null }[]
+  runs: SourceRun[]
 }
 
 export interface Category {
@@ -431,6 +458,7 @@ export const api = {
 
   jobs: (p: JobQuery) => request<{ total: number; items: Job[] }>(`/api/jobs?${qs(p)}`),
   overview: () => request<Overview>("/api/jobs/overview"),
+  facets: (p: Pick<JobQuery, "work_type" | "origin">) => request<Facets>(`/api/jobs/facets?${qs(p)}`),
   job: (id: number) => request<Job>(`/api/jobs/${id}`),
   similarJobs: (id: number) => request<Job[]>(`/api/jobs/${id}/similar`),
   myJobs: () => request<Job[]>("/api/jobs/mine"),
@@ -518,6 +546,8 @@ export const api = {
   saveCategory: (c: Category) => request<Category>("/api/admin/categories", { method: "PUT", body: json(c) }),
   deleteCategory: (slug: string) => request<void>(`/api/admin/categories/${encodeURIComponent(slug)}`, { method: "DELETE" }),
   stats: (days = 30) => request<AdminStats>(`/api/admin/stats?days=${days}`),
+  sources: () => request<SourcesStatus>("/api/admin/sources"),
+  syncSources: () => request<{ started: boolean }>("/api/admin/sources/sync", { method: "POST" }),
   adminJobs: (p: { q?: string; state?: string; source?: string; page?: number }) => request<{ total: number; items: Job[] }>(`/api/admin/jobs?${qs(p)}`),
   setJobOpen: (id: number, is_open: boolean) => request<Job>(`/api/admin/jobs/${id}`, { method: "PATCH", body: json({ is_open }) }),
   users: () => request<User[]>("/api/admin/users"),

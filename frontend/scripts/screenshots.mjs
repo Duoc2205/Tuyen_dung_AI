@@ -100,6 +100,15 @@ console.log("Khách")
 let s = await session()
 await capture(s.page, "khach-trang-chu", { path: "/", full: true })
 await capture(s.page, "khach-tim-viec", { path: "/jobs?q=python" })
+const IT = "công_nghệ_thông_tin_kỹ_thuật_số"
+await capture(s.page, "khach-linh-vuc-con", { path: `/jobs?category=${encodeURIComponent(IT)}`, full: true })
+// chi tiết: tin toàn thời gian của công ty (nguồn Jobicy/Remotive) — nội dung dự án freelance ngẫu nhiên, khó kiểm soát
+const extJob = (await api("/jobs?origin=external&work_type=full_time&category=" + encodeURIComponent(IT) + "&size=1")).items?.[0]
+  ?? (await api("/jobs?origin=external&size=1")).items?.[0]
+if (extJob) {
+  await capture(s.page, "khach-viec-trang-ngoai", { path: `/jobs?origin=external&category=${encodeURIComponent(IT)}` })
+  await capture(s.page, "khach-chi-tiet-tin-ngoai", { path: `/jobs/${extJob.id}`, full: true })
+} else console.log("  (chưa có tin từ trang ngoài: Quản trị -> Đồng bộ ngay rồi chụp lại)")
 await capture(s.page, "khach-chi-tiet-tin", { path: `/jobs/${backendJob.id}`, full: true })
 await capture(s.page, "khach-thi-truong", { path: "/market", full: true })
 await capture(s.page, "khach-dang-nhap", { path: "/login" })
@@ -177,6 +186,7 @@ if (adminToken) {
     path: "/admin/users", before: (p) => p.getByPlaceholder("Tìm theo họ tên, email…").fill(DOMAIN),
   })
   await capture(s.page, "admin-tin-tuyen-dung", { path: "/admin/jobs" })
+  await capture(s.page, "admin-nguon-viec-ngoai", { path: "/admin/jobs", target: "[data-slot=card]:has-text('Việc làm từ trang khác')" })
   await capture(s.page, "admin-danh-muc", { path: "/admin/categories", full: true })
   await s.ctx.close()
 } else console.log("Bỏ qua quản trị: không có ADMIN_EMAIL / ADMIN_PASSWORD trong .env")
