@@ -1,4 +1,4 @@
-"""Nguồn việc làm ngoài (Freelancer.com, Jobicy, Remotive — API công khai) -> reports/sources.json.
+"""Nguồn việc làm ngoài (Freelancer.com, Jobicy, Remotive, Himalayas — API công khai) -> reports/sources.json.
 
   python -X utf8 scripts/eval/eval_sources.py --fetch   # lấy ảnh chụp mới -> data/external/ (không commit), rồi chấm
   python -X utf8 scripts/eval/eval_sources.py           # chấm lại trên ảnh chụp đã lưu
@@ -25,7 +25,7 @@ import json
 import sys
 import time
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -71,10 +71,27 @@ def fetch(queries: list[str]) -> None:
     """Lượt chung + từ khóa hướng 2 cho mọi nguồn có tìm kiếm; Freelancer thêm từ khóa theo nhóm ngành để có đủ tin có nhãn
     N8 ở nhiều ngành. Remotive: một lần gọi (giới hạn của nguồn). Nghỉ 1 giây giữa các lần gọi (S.collect)."""
     extra = [q for q in dict.fromkeys(S.CATEGORY_QUERY.values()) if q not in queries]
-    plan = {"freelancer": queries + extra, "jobicy": queries, "remotive": []}
-    rows, meta = [], {"fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "queries": queries, "sources": {}}
-    with httpx.Client(headers={"User-Agent": S.UA}, timeout=S.TIMEOUT, follow_redirects=True) as c:
+    plan = {"freelancer": queries + extra, "jobicy": queries, "remotive": [], "himalayas": queries}
+    now = datetime.now(timezone.utc)
+    rows, meta = [], {"fetched_at": now.isoformat(timespec="seconds"), "queries": queries, "sources": {}}
+    # nguồn có khoảng cách tối thiểu giữa hai lượt (Remotive 6 giờ, Himalayas 2 giờ): ảnh chụp trước còn mới thì dùng lại, không gọi
+    old_meta, old_rows = ({}, [])
+    if (SNAP / "snapshot_meta.json").exists():
+        old_meta, old_rows = load_snapshot()
+    for src in list(plan):
+        prev = (old_meta.get("sources") or {}).get(src) or {}
+        at = datetime.fromisoformat(prev.get("fetched_at") or old_meta.get("fetched_at") or "2000-01-01T00:00:00+00:00")
+        same_q = not S.SOURCES[src]["queries"] or old_meta.get("queries") == queries
+        if S.SOURCES[src]["min_gap_h"] and same_q and not prev.get("error") and now - at < timedelta(hours=S.SOURCES[src]["min_gap_h"]):
+            del plan[src]
+            rows += [r for r in old_rows if r["source"] == src]
+            meta["sources"][src] = {**prev, "fetched_at": at.isoformat(timespec="seconds"), "reused": True}
+            print(src, "dùng lại ảnh chụp lúc", at)
+    n_calls = [0]
+    hooks = {"request": [lambda req: n_calls.__setitem__(0, n_calls[0] + 1)]}  # đếm đúng số lần gọi (Himalayas: 3 trang lượt chung)
+    with httpx.Client(headers={"User-Agent": S.UA}, timeout=S.TIMEOUT, follow_redirects=True, event_hooks=hooks) as c:
         for src, qs in plan.items():
+            n_calls[0] = 0
             page, norm = S.FETCHERS[src]
             t0, err = time.perf_counter(), None
             try:
@@ -83,7 +100,7 @@ def fetch(queries: list[str]) -> None:
                 raw, err = [], f"{type(e).__name__}: {e}"[:300]
             kept = [(q, norm(x)) for q, x in raw]
             rows += [{"q": q, **it} for q, it in kept if it]
-            meta["sources"][src] = {"calls": 1 + len(qs), "raw": len(raw), "raw_unique": len({x.get("id") for _, x in raw}),
+            meta["sources"][src] = {"fetched_at": meta["fetched_at"], "calls": n_calls[0], "raw": len(raw), "raw_unique": len({x.get("id") or x.get("guid") for _, x in raw}),
                                     "kept_unique": len({it["source_id"] for _, it in kept if it}),
                                     "seconds": round(time.perf_counter() - t0, 1), "error": err}
             print(src, meta["sources"][src])
@@ -94,14 +111,18 @@ def fetch(queries: list[str]) -> None:
     (SNAP / "snapshot_meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
-def load_jobs() -> tuple[dict, list[dict]]:
+def load_snapshot() -> tuple[dict, list[dict]]:
     meta = json.loads((SNAP / "snapshot_meta.json").read_text(encoding="utf-8"))
-    jobs: dict[str, dict] = {}
     with open(SNAP / "snapshot.jsonl", encoding="utf-8") as f:
-        for line in f:
-            r = json.loads(line)
-            j = jobs.setdefault(r["source_id"], {**r, "qs": set()})
-            j["qs"].add(r["q"])
+        return meta, [json.loads(line) for line in f]
+
+
+def load_jobs() -> tuple[dict, list[dict]]:
+    meta, rows = load_snapshot()
+    jobs: dict[str, dict] = {}
+    for r in rows:
+        j = jobs.setdefault(r["source_id"], {**r, "qs": set()})
+        j["qs"].add(r["q"])
     jl = list(jobs.values())
     for j in jl:  # như services.sources.upsert / classify_new
         j["description"] = j["description"] or ""

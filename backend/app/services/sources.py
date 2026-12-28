@@ -12,7 +12,11 @@ nhưng chỉ gợi ý / báo cho CV có nhóm ngành của tin trong top-3 nhóm
 Chọn nguồn theo điều kiện sử dụng: API công khai cho phép hiển thị lại tin kèm ghi nguồn, nút ứng tuyển dẫn về trang gốc.
 vLance.vn chặn truy cập tự động (Cloudflare) nên không dùng — không vượt cơ chế chặn của trang nào.
 Remotive khuyên gọi tối đa 4 lần/ngày -> mỗi lượt gọi 1 lần, hai lượt cách nhau >= 6 giờ (kể cả khi quản trị bấm đồng bộ).
+Himalayas (điều khoản API mục 113): được hiển thị trên trang của mình, ghi rõ nguồn kèm link, nút ứng tuyển dùng đúng
+applicationLink, gỡ tin khi hết hạn (deadline = expiryDate -> tự đóng), không chuyển tin cho bên thứ ba (không xuất feed hay
+dữ liệu cấu trúc JobPosting).
 """
+import hashlib
 import html
 import logging
 import re
@@ -36,6 +40,8 @@ SOURCES = {
     "freelancer": {"name": "Freelancer.com", "url": "https://www.freelancer.com", "min_gap_h": 0, "queries": True},
     "jobicy": {"name": "Jobicy", "url": "https://jobicy.com", "min_gap_h": 0, "queries": True},
     "remotive": {"name": "Remotive", "url": "https://remotive.com", "min_gap_h": 6, "queries": False},
+    # chỉ lấy tin nhận ứng viên ở Việt Nam (country=VN); nguồn cache kết quả tìm kiếm ~4 giờ -> hai lượt cách nhau >= 2 giờ
+    "himalayas": {"name": "Himalayas", "url": "https://himalayas.app", "min_gap_h": 2, "queries": True},
 }
 EXTERNAL = EXTERNAL_SOURCES
 assert set(SOURCES) == set(EXTERNAL)
@@ -67,6 +73,9 @@ CATEGORY_MAP = {
     "marketing & sales": MKT, "seo": MKT, "content & editorial": MKT, "creative & design": DES, "hr & recruiting": HR,
     "legal & compliance": HR, "accounting & finance": FIN, "finance & accounting": FIN, "education & training": EDU,
     "healthcare": MED,
+    # Himalayas (parentCategories)
+    "developer": IT, "data science": IT, "it": IT, "product": IT, "content creator": MKT, "growth": MKT,
+    "accounting": FIN, "education": EDU, "medical": MED, "translation": LANG, "logistics": LOG,
 }
 # nhóm ngành phổ biến trong CV -> từ khóa tiếng Anh để tìm ở nguồn ngoài (hướng 2; CV ngành này thường ghi kỹ năng tiếng Việt)
 CATEGORY_QUERY = {IT: "software", SALES: "sales", MKT: "marketing", FIN: "accounting", HR: "recruitment", MFG: "manufacturing",
@@ -125,9 +134,12 @@ def _dt(s: str | None) -> datetime | None:
     return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
 
 
+LINK_RX = re.compile(r"https?://|www\.", re.I)  # dự án lấy đường link làm tiêu đề: thường là tin rác
+
+
 def norm_freelancer(p: dict) -> dict | None:
     if (p.get("status") != "active" or p.get("nonpublic") or p.get("deleted") or p.get("local")
-            or p.get("language") not in ("en", "vi") or not p.get("seo_url")):
+            or p.get("language") not in ("en", "vi") or not p.get("seo_url") or LINK_RX.search(p.get("title") or "")):
         return None
     jobs = p.get("jobs") or []
     cats = Counter(j["category"]["name"] for j in jobs if j.get("category"))
@@ -179,6 +191,40 @@ def norm_remotive(j: dict) -> dict | None:
             "pay_text": (j.get("salary") or "").strip()[:120] or None, "deadline": None, "posted_at": _dt(j.get("publication_date"))}
 
 
+HIMALAYAS_TYPE = {"Full Time": "full_time", "Part Time": "part_time", "Temporary": "part_time", "Contractor": "freelance",
+                  "Intern": "internship", "Other": "full_time"}  # Volunteer: không phải việc có trả công -> bỏ
+VI_RX = re.compile(r"[ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]", re.I)  # chữ chỉ tiếng Việt có (không â ê ô của tiếng Pháp)
+EN_STOP = {"the", "and", "to", "of", "you", "with", "for", "in", "our", "we", "is", "a", "are", "will", "your", "on", "as", "be"}
+
+
+def _lang_ok(text: str) -> bool:
+    """Chỉ giữ tin tiếng Việt hoặc tiếng Anh (bộ chấm điểm, kNN, từ điển kỹ năng làm cho hai ngôn ngữ này): >= 3 chữ riêng của
+    tiếng Việt, hoặc từ chức năng tiếng Anh chiếm >= 8% số từ."""
+    if len(VI_RX.findall(text)) >= 3:
+        return True
+    words = re.findall(r"[a-zà-ÿ]+", text.lower())[:400]
+    return bool(words) and sum(w in EN_STOP for w in words) / len(words) >= 0.08
+
+
+def norm_himalayas(j: dict) -> dict | None:
+    link, typ = j.get("applicationLink"), HIMALAYAS_TYPE.get(j.get("employmentType") or "")
+    desc = _text(j.get("description"))
+    if not link or len(link) > 500 or not j.get("title") or not typ or not _lang_ok(f"{j['title']}\n{desc}"):
+        return None
+    cats = [*(j.get("parentCategories") or []), *(j.get("categories") or [])]
+    where = j.get("locationRestrictions") or []
+    ts = lambda x: datetime.fromtimestamp(x, timezone.utc) if x else None  # noqa: E731 — nguồn trả giây Unix
+    exp = ts(j.get("expiryDate"))
+    return {"source": "himalayas", "source_id": "himalayas:" + hashlib.sha1((j.get("guid") or link).encode()).hexdigest()[:24],
+            "external_url": link,  # điều khoản nguồn: nút ứng tuyển dùng đúng applicationLink, không thay bằng link khác
+            "title": html.unescape(j["title"]), "description": desc, "skills": [], "work_type": typ,
+            "source_category": cats[0].replace("-", " ") if cats else None, "org_name": j.get("companyName") or None,
+            "location": "Từ xa" + (" · nhận ứng viên ở Việt Nam" if where else ""),
+            "pay_text": _pay(j.get("minSalary"), j.get("maxSalary"), j.get("currency") or "",
+                             PERIOD.get(j.get("salaryPeriod") or "annual", "năm")),
+            "deadline": exp.date() if exp else None, "posted_at": ts(j.get("pubDate"))}
+
+
 # ---------------- gọi API: mỗi hàm lấy MỘT trang kết quả cho một từ khóa (None = lượt chung, tin mới nhất) ----------------
 def page_freelancer(client: httpx.Client, q: str | None) -> list[dict]:
     params = {"limit": 30 if q else 100, "job_details": "true", "full_description": "true", "compact": "true"}
@@ -201,8 +247,22 @@ def page_remotive(client: httpx.Client, q: str | None) -> list[dict]:
     return r.json().get("jobs") or []
 
 
+def page_himalayas(client: httpx.Client, q: str | None) -> list[dict]:
+    """Tìm kiếm có lọc country=VN: chỉ tin tuyển toàn cầu hoặc có Việt Nam trong danh sách nước. 20 tin/trang; lượt chung lấy
+    3 trang tin mới nhất, mỗi từ khóa 1 trang phù hợp nhất."""
+    out = []
+    for page in (1,) if q else (1, 2, 3):
+        if page > 1:
+            time.sleep(1)
+        params = {"country": "VN", "page": page, **({"q": q} if q else {"sort": "recent"})}
+        r = client.get("https://himalayas.app/jobs/api/search", params=params)
+        r.raise_for_status()
+        out += r.json().get("jobs") or []
+    return out
+
+
 FETCHERS = {"freelancer": (page_freelancer, norm_freelancer), "jobicy": (page_jobicy, norm_jobicy),
-            "remotive": (page_remotive, norm_remotive)}
+            "remotive": (page_remotive, norm_remotive), "himalayas": (page_himalayas, norm_himalayas)}
 
 
 def collect(page, client: httpx.Client, queries: list[str]) -> list[tuple[str | None, dict]]:
@@ -243,7 +303,7 @@ def skill_queries(db, n: int | None = None, min_people: int | None = None) -> li
 # từ tiếng Anh thông thường trùng tên công cụ trong từ điển kỹ năng học từ JD tiếng Việt (Teams, Drive, Vision...)
 EN_WORDS = {"teams", "team", "drive", "vision", "fast", "system", "systems", "process", "project", "support", "service", "services",
             "office", "word", "quality", "operations", "online", "mobile", "design", "data", "web", "network", "marketing",
-            "base", "reach", "access", "google"}
+            "base", "reach", "access", "google", "pinterest", "visa"}
 
 
 # ---------------- ghi vào CSDL ----------------

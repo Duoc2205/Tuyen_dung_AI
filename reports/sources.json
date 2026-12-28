@@ -1,45 +1,45 @@
 {
- "fetched_at": "2026-12-28T15:54:17+00:00",
+ "fetched_at": "2026-12-28T18:42:16+00:00",
  "collection": {
   "freelancer": {
    "calls": 19,
-   "raw": 594,
-   "raw_unique": 389,
-   "kept_unique": 360,
+   "raw": 593,
+   "raw_unique": 395,
+   "kept_unique": 370,
    "seconds": 25.6,
    "error": null,
-   "jobs": 360,
+   "jobs": 370,
    "work_type": {
-    "freelance": 360
+    "freelance": 370
    },
    "has_pay": 1.0,
    "has_deadline": 1.0,
-   "n8_mapped": 0.8333,
-   "mean_skills": 7.57,
+   "n8_mapped": 0.8297,
+   "mean_skills": 7.43,
    "top_source_categories": [
     [
-     "Design, Media & Architecture",
-     73,
-     "thiết_kế_nghệ_thuật_giải_trí_truyền_hình_báo_chí"
-    ],
-    [
      "Websites, IT & Software",
-     71,
+     86,
      "công_nghệ_thông_tin_kỹ_thuật_số"
     ],
     [
+     "Design, Media & Architecture",
+     82,
+     "thiết_kế_nghệ_thuật_giải_trí_truyền_hình_báo_chí"
+    ],
+    [
      "Sales & Marketing",
-     66,
+     56,
      "marketing_truyền_thông_quảng_cáo_nội_dung"
     ],
     [
      "Writing & Content",
-     55,
+     49,
      "marketing_truyền_thông_quảng_cáo_nội_dung"
     ],
     [
      "Business, Accounting, Human Resources & Legal",
-     31,
+     34,
      null
     ],
     [
@@ -49,8 +49,13 @@
     ],
     [
      "Data Entry & Admin",
-     24,
+     21,
      "nhân_sự_hành_chính_pháp_chế_tư_vấn"
+    ],
+    [
+     "Mobile Phones & Computing",
+     5,
+     "công_nghệ_thông_tin_kỹ_thuật_số"
     ],
     [
      "Artificial Intelligence",
@@ -61,11 +66,6 @@
      "Translation & Languages",
      3,
      "ngôn_ngữ_dịch_thuật"
-    ],
-    [
-     "Mobile Phones & Computing",
-     3,
-     "công_nghệ_thông_tin_kỹ_thuật_số"
     ],
     [
      "Product Sourcing & Manufacturing",
@@ -82,55 +82,55 @@
   "jobicy": {
    "calls": 7,
    "raw": 170,
-   "raw_unique": 79,
-   "kept_unique": 79,
-   "seconds": 8.5,
+   "raw_unique": 71,
+   "kept_unique": 71,
+   "seconds": 8.7,
    "error": null,
-   "jobs": 79,
+   "jobs": 71,
    "work_type": {
-    "full_time": 72,
-    "freelance": 5,
-    "part_time": 2
+    "full_time": 64,
+    "freelance": 4,
+    "part_time": 3
    },
-   "has_pay": 0.6709,
+   "has_pay": 0.662,
    "has_deadline": 1.0,
-   "n8_mapped": 0.8861,
-   "mean_skills": 9.91,
+   "n8_mapped": 0.7746,
+   "mean_skills": 10.38,
    "top_source_categories": [
     [
      "Finance & Accounting",
-     13,
+     12,
      "tài_chính_kế_toán_ngân_hàng_bảo_hiểm"
     ],
     [
-     "Sales",
-     12,
-     "kinh_doanh_bán_hàng_chăm_sóc_khách_hàng"
+     "Software Engineering",
+     10,
+     "công_nghệ_thông_tin_kỹ_thuật_số"
     ],
     [
      "Product & Operations",
-     9,
+     10,
      null
     ],
     [
+     "Sales",
+     6,
+     "kinh_doanh_bán_hàng_chăm_sóc_khách_hàng"
+    ],
+    [
      "DevOps & Infrastructure",
-     7,
-     "công_nghệ_thông_tin_kỹ_thuật_số"
-    ],
-    [
-     "Software Engineering",
-     7,
-     "công_nghệ_thông_tin_kỹ_thuật_số"
-    ],
-    [
-     "Technical Support",
      6,
      "công_nghệ_thông_tin_kỹ_thuật_số"
     ],
     [
-     "Legal & Compliance",
-     6,
-     "nhân_sự_hành_chính_pháp_chế_tư_vấn"
+     "Healthcare & Medical",
+     4,
+     null
+    ],
+    [
+     "Marketing & Sales",
+     4,
+     "marketing_truyền_thông_quảng_cáo_nội_dung"
     ],
     [
      "Project & Program Management",
@@ -138,24 +138,24 @@
      "công_nghệ_thông_tin_kỹ_thuật_số"
     ],
     [
-     "Customer Support & Success",
+     "Legal & Compliance",
      3,
-     "kinh_doanh_bán_hàng_chăm_sóc_khách_hàng"
-    ],
-    [
-     "Marketing & Sales",
-     3,
-     "marketing_truyền_thông_quảng_cáo_nội_dung"
+     "nhân_sự_hành_chính_pháp_chế_tư_vấn"
     ],
     [
      "Cybersecurity",
+     3,
+     "công_nghệ_thông_tin_kỹ_thuật_số"
+    ],
+    [
+     "Data Science & Analytics",
      2,
      "công_nghệ_thông_tin_kỹ_thuật_số"
     ],
     [
-     "Business Development",
+     "Education & E-learning",
      2,
-     "kinh_doanh_bán_hàng_chăm_sóc_khách_hàng"
+     null
     ]
    ]
   },
@@ -213,75 +213,160 @@
     ]
    ]
   },
-  "all": {
-   "jobs": 449,
+  "himalayas": {
+   "calls": 9,
+   "raw": 180,
+   "raw_unique": 175,
+   "kept_unique": 174,
+   "seconds": 10.5,
+   "error": null,
+   "jobs": 174,
    "work_type": {
-    "freelance": 369,
-    "full_time": 78,
-    "part_time": 2
+    "full_time": 99,
+    "freelance": 69,
+    "part_time": 6
    },
-   "n8_mapped": 0.8463
+   "has_pay": 0.2759,
+   "has_deadline": 1.0,
+   "n8_mapped": 0.8161,
+   "mean_skills": 7.82,
+   "top_source_categories": [
+    [
+     "Sales",
+     30,
+     "kinh_doanh_bán_hàng_chăm_sóc_khách_hàng"
+    ],
+    [
+     "Developer",
+     29,
+     "công_nghệ_thông_tin_kỹ_thuật_số"
+    ],
+    [
+     "Operations",
+     22,
+     null
+    ],
+    [
+     "Finance",
+     21,
+     "tài_chính_kế_toán_ngân_hàng_bảo_hiểm"
+    ],
+    [
+     "Marketing",
+     18,
+     "marketing_truyền_thông_quảng_cáo_nội_dung"
+    ],
+    [
+     "Customer Service",
+     14,
+     "kinh_doanh_bán_hàng_chăm_sóc_khách_hàng"
+    ],
+    [
+     "Data Science",
+     12,
+     "công_nghệ_thông_tin_kỹ_thuật_số"
+    ],
+    [
+     "Content Creator",
+     6,
+     "marketing_truyền_thông_quảng_cáo_nội_dung"
+    ],
+    [
+     "Growth",
+     4,
+     "marketing_truyền_thông_quảng_cáo_nội_dung"
+    ],
+    [
+     "Product",
+     3,
+     "công_nghệ_thông_tin_kỹ_thuật_số"
+    ],
+    [
+     "Legal",
+     2,
+     "nhân_sự_hành_chính_pháp_chế_tư_vấn"
+    ],
+    [
+     "Hardware Engineer",
+     2,
+     null
+    ]
+   ]
+  },
+  "all": {
+   "jobs": 625,
+   "work_type": {
+    "freelance": 447,
+    "full_time": 169,
+    "part_time": 9
+   },
+   "n8_mapped": 0.8224
   }
  },
  "industry_knn_vs_n8": {
-  "n_labeled": 380,
-  "n_unlabeled": 69,
+  "n_labeled": 514,
+  "n_unlabeled": 111,
   "config": {
    "k": 50,
    "power": 16.0,
    "prior": 0.75
   },
   "top1": [
-   0.5132,
-   0.4632,
-   0.5632
+   0.5545,
+   0.5117,
+   0.5973
   ],
   "top3": [
-   0.7447,
-   0.7,
-   0.7895
+   0.8327,
+   0.7996,
+   0.8638
   ],
   "by_source": {
    "freelancer": {
-    "n": 300,
-    "top1": 0.5167,
-    "top3": 0.73
+    "n": 307,
+    "top1": 0.5407,
+    "top3": 0.7785
    },
    "jobicy": {
-    "n": 70,
-    "top1": 0.4714,
-    "top3": 0.7857
+    "n": 55,
+    "top1": 0.5818,
+    "top3": 0.8909
    },
    "remotive": {
     "n": 10,
     "top1": 0.7,
     "top3": 0.9
+   },
+   "himalayas": {
+    "n": 142,
+    "top1": 0.5634,
+    "top3": 0.9225
    }
   },
   "by_label": {
-   "marketing_truyền_thông_quảng_cáo_nội_dung": {
-    "n": 129,
-    "top1": 0.3643
-   },
    "công_nghệ_thông_tin_kỹ_thuật_số": {
-    "n": 107,
-    "top1": 0.9159
+    "n": 167,
+    "top1": 0.8802
+   },
+   "marketing_truyền_thông_quảng_cáo_nội_dung": {
+    "n": 141,
+    "top1": 0.4113
    },
    "thiết_kế_nghệ_thuật_giải_trí_truyền_hình_báo_chí": {
-    "n": 74,
-    "top1": 0.5676
-   },
-   "nhân_sự_hành_chính_pháp_chế_tư_vấn": {
-    "n": 32,
-    "top1": 0.0312
+    "n": 84,
+    "top1": 0.4881
    },
    "kinh_doanh_bán_hàng_chăm_sóc_khách_hàng": {
-    "n": 20,
-    "top1": 0.15
+    "n": 55,
+    "top1": 0.2364
    },
    "tài_chính_kế_toán_ngân_hàng_bảo_hiểm": {
-    "n": 14,
-    "top1": 0.2143
+    "n": 34,
+    "top1": 0.6765
+   },
+   "nhân_sự_hành_chính_pháp_chế_tư_vấn": {
+    "n": 28,
+    "top1": 0.0714
    },
    "ngôn_ngữ_dịch_thuật": {
     "n": 3,
@@ -290,37 +375,41 @@
    "sản_xuất_lao_động_phổ_thông_cơ_khí": {
     "n": 1,
     "top1": 0.0
+   },
+   "giáo_dục_đào_tạo_nghiên_cứu": {
+    "n": 1,
+    "top1": 0.0
    }
   },
   "top_confusions": [
    [
     "marketing_truyền_thông_quảng_cáo_nội_dung",
     "công_nghệ_thông_tin_kỹ_thuật_số",
-    47
-   ],
-   [
-    "nhân_sự_hành_chính_pháp_chế_tư_vấn",
-    "công_nghệ_thông_tin_kỹ_thuật_số",
-    24
-   ],
-   [
-    "thiết_kế_nghệ_thuật_giải_trí_truyền_hình_báo_chí",
-    "marketing_truyền_thông_quảng_cáo_nội_dung",
-    17
+    53
    ],
    [
     "kinh_doanh_bán_hàng_chăm_sóc_khách_hàng",
     "công_nghệ_thông_tin_kỹ_thuật_số",
-    14
+    32
    ],
    [
-    "marketing_truyền_thông_quảng_cáo_nội_dung",
-    "ngôn_ngữ_dịch_thuật",
-    11
-   ],
-   [
-    "tài_chính_kế_toán_ngân_hàng_bảo_hiểm",
+    "nhân_sự_hành_chính_pháp_chế_tư_vấn",
     "công_nghệ_thông_tin_kỹ_thuật_số",
+    22
+   ],
+   [
+    "thiết_kế_nghệ_thuật_giải_trí_truyền_hình_báo_chí",
+    "marketing_truyền_thông_quảng_cáo_nội_dung",
+    21
+   ],
+   [
+    "thiết_kế_nghệ_thuật_giải_trí_truyền_hình_báo_chí",
+    "công_nghệ_thông_tin_kỹ_thuật_số",
+    13
+   ],
+   [
+    "công_nghệ_thông_tin_kỹ_thuật_số",
+    "marketing_truyền_thông_quảng_cáo_nội_dung",
     11
    ]
   ]
@@ -353,8 +442,8 @@
    }
   },
   "external": {
-   "n": 449,
-   "covered": 0.8619
+   "n": 625,
+   "covered": 0.9008
   }
  },
  "direction2": {
@@ -374,143 +463,143 @@
    "tài_chính_kế_toán_ngân_hàng_bảo_hiểm"
   ],
   "pool_size": {
-   "general": 144,
-   "general_queries": 248
+   "general": 206,
+   "general_queries": 423
   },
   "sets": {
    "all": {
     "n_cv": 599,
     "mean_pool": {
-     "general": 144.0,
-     "general_queries": 248.0,
-     "gate_text": 62.9,
-     "gate": 61.9
+     "general": 206.0,
+     "general_queries": 423.0,
+     "gate_text": 109.4,
+     "gate": 109.1
     },
     "p_at_k": {
      "general": [
-      0.1389,
-      0.1199,
-      0.1583
+      0.1346,
+      0.1165,
+      0.1526
      ],
      "general_queries": [
-      0.1519,
-      0.1299,
-      0.1746
+      0.1529,
+      0.1322,
+      0.1736
      ],
      "gate_text": [
-      0.1819,
-      0.1578,
-      0.2065
+      0.228,
+      0.2017,
+      0.2548
      ],
      "gate": [
-      0.2618,
-      0.2321,
-      0.2922
+      0.2847,
+      0.2549,
+      0.3156
      ],
      "paired": {
       "n": 599,
-      "mean_diff": 0.013,
+      "mean_diff": 0.0184,
       "ci95": [
-       -0.0,
-       0.0264
+       0.0073,
+       0.0297
       ],
-      "wilcoxon_p": 0.074608
+      "wilcoxon_p": 0.000471
      },
      "paired_gate": {
       "n": 599,
-      "mean_diff": 0.03,
+      "mean_diff": 0.0751,
       "ci95": [
-       0.0182,
-       0.0422
+       0.0604,
+       0.0902
       ],
-      "wilcoxon_p": 1e-06
+      "wilcoxon_p": 0.0
      },
      "paired_gate_vs_general": {
       "n": 599,
-      "mean_diff": 0.043,
+      "mean_diff": 0.0935,
       "ci95": [
-       0.0293,
-       0.0572
+       0.0753,
+       0.1122
       ],
       "wilcoxon_p": 0.0
      }
     },
     "hit_at_k": {
      "general": [
-      0.3172,
-      0.2805,
-      0.354
+      0.3239,
+      0.2871,
+      0.3606
      ],
      "general_queries": [
-      0.3022,
-      0.2654,
-      0.3389
+      0.3255,
+      0.2888,
+      0.3623
      ],
      "gate_text": [
-      0.3189,
-      0.2821,
-      0.3556
+      0.394,
+      0.3539,
+      0.4341
      ],
      "gate": [
-      0.384,
-      0.3456,
-      0.4224
+      0.4374,
+      0.3973,
+      0.4775
      ],
      "paired": {
       "n": 599,
-      "mean_diff": -0.015,
+      "mean_diff": 0.0017,
       "ci95": [
-       -0.0434,
-       0.015
+       -0.0184,
+       0.0217
       ],
-      "wilcoxon_p": 0.311261
+      "wilcoxon_p": 0.869417
      },
      "paired_gate": {
       "n": 599,
-      "mean_diff": 0.0167,
+      "mean_diff": 0.0684,
       "ci95": [
-       -0.01,
-       0.0417
+       0.0434,
+       0.0935
       ],
-      "wilcoxon_p": 0.2113
+      "wilcoxon_p": 0.0
      },
      "paired_gate_vs_general": {
       "n": 599,
-      "mean_diff": 0.0017,
+      "mean_diff": 0.0701,
       "ci95": [
-       -0.025,
-       0.0284
+       0.0417,
+       0.0985
       ],
-      "wilcoxon_p": 0.901288
+      "wilcoxon_p": 3e-06
      }
     },
     "best": {
      "general": [
-      0.3973,
-      0.3875,
-      0.4072
+      0.4994,
+      0.4895,
+      0.5092
      ],
      "general_queries": [
-      0.4273,
-      0.4173,
-      0.4373
+      0.508,
+      0.4982,
+      0.5178
      ],
      "gate_text": [
-      0.3632,
-      0.3511,
-      0.3754
+      0.4396,
+      0.4264,
+      0.4529
      ],
      "gate": [
-      0.3753,
-      0.3634,
-      0.3873
+      0.4358,
+      0.4221,
+      0.4495
      ],
      "paired": {
       "n": 599,
-      "mean_diff": 0.03,
+      "mean_diff": 0.0087,
       "ci95": [
-       0.0268,
-       0.0333
+       0.007,
+       0.0105
       ],
       "wilcoxon_p": 0.0
      }
@@ -519,136 +608,136 @@
    "livecareer": {
     "n_cv": 248,
     "mean_pool": {
-     "general": 144.0,
-     "general_queries": 248.0,
-     "gate_text": 100.8,
-     "gate": 84.9
+     "general": 206.0,
+     "general_queries": 423.0,
+     "gate_text": 175.5,
+     "gate": 159.5
     },
     "p_at_k": {
      "general": [
-      0.1323,
-      0.1056,
-      0.1597
+      0.1411,
+      0.1169,
+      0.1661
      ],
      "general_queries": [
-      0.1565,
-      0.1242,
-      0.1903
+      0.1669,
+      0.1363,
+      0.1976
      ],
      "gate_text": [
-      0.1847,
-      0.1488,
-      0.2224
+      0.2173,
+      0.1778,
+      0.2585
      ],
      "gate": [
-      0.2492,
-      0.2048,
-      0.296
+      0.252,
+      0.2077,
+      0.2976
      ],
      "paired": {
       "n": 248,
-      "mean_diff": 0.0242,
+      "mean_diff": 0.0258,
       "ci95": [
-       0.0,
-       0.05
+       0.0056,
+       0.046
       ],
-      "wilcoxon_p": 0.038152
+      "wilcoxon_p": 0.01012
      },
      "paired_gate": {
       "n": 248,
-      "mean_diff": 0.0282,
+      "mean_diff": 0.0504,
       "ci95": [
-       0.0081,
-       0.0498
+       0.029,
+       0.0726
       ],
-      "wilcoxon_p": 0.008306
+      "wilcoxon_p": 5.3e-05
      },
      "paired_gate_vs_general": {
       "n": 248,
-      "mean_diff": 0.0524,
+      "mean_diff": 0.0762,
       "ci95": [
-       0.0286,
-       0.078
+       0.0468,
+       0.106
       ],
-      "wilcoxon_p": 2.5e-05
+      "wilcoxon_p": 1e-06
      }
     },
     "hit_at_k": {
      "general": [
-      0.3387,
-      0.2823,
-      0.3992
+      0.4032,
+      0.3427,
+      0.4637
      ],
      "general_queries": [
+      0.3871,
       0.3266,
-      0.2702,
-      0.3871
+      0.4476
      ],
      "gate_text": [
-      0.3548,
-      0.2944,
-      0.4153
+      0.3992,
+      0.3387,
+      0.4597
      ],
      "gate": [
-      0.3831,
-      0.3226,
-      0.4435
+      0.4032,
+      0.3427,
+      0.4677
      ],
      "paired": {
       "n": 248,
-      "mean_diff": -0.0121,
+      "mean_diff": -0.0161,
       "ci95": [
-       -0.0606,
-       0.0403
+       -0.0524,
+       0.0202
       ],
-      "wilcoxon_p": 0.639412
+      "wilcoxon_p": 0.371093
      },
      "paired_gate": {
       "n": 248,
-      "mean_diff": 0.0282,
+      "mean_diff": 0.0121,
       "ci95": [
-       -0.0081,
-       0.0645
+       -0.0242,
+       0.0484
       ],
-      "wilcoxon_p": 0.1444
+      "wilcoxon_p": 0.512691
      },
      "paired_gate_vs_general": {
       "n": 248,
-      "mean_diff": 0.0161,
+      "mean_diff": -0.004,
       "ci95": [
-       -0.0323,
-       0.0645
+       -0.0484,
+       0.0403
       ],
-      "wilcoxon_p": 0.516412
+      "wilcoxon_p": 0.857462
      }
     },
     "best": {
      "general": [
-      0.505,
-      0.4946,
-      0.5151
+      0.6065,
+      0.5955,
+      0.6174
      ],
      "general_queries": [
-      0.54,
-      0.5302,
-      0.5495
+      0.6165,
+      0.6061,
+      0.6269
      ],
      "gate_text": [
-      0.4785,
-      0.4618,
-      0.4952
+      0.5779,
+      0.5633,
+      0.592
      ],
      "gate": [
-      0.4962,
-      0.4811,
-      0.5104
+      0.5765,
+      0.5611,
+      0.591
      ],
      "paired": {
       "n": 248,
-      "mean_diff": 0.035,
+      "mean_diff": 0.01,
       "ci95": [
-       0.0299,
-       0.0402
+       0.0073,
+       0.013
       ],
       "wilcoxon_p": 0.0
      }
@@ -657,136 +746,136 @@
    "synthetic_vi": {
     "n_cv": 351,
     "mean_pool": {
-     "general": 144.0,
-     "general_queries": 248.0,
-     "gate_text": 36.1,
-     "gate": 45.6
+     "general": 206.0,
+     "general_queries": 423.0,
+     "gate_text": 62.7,
+     "gate": 73.5
     },
     "p_at_k": {
      "general": [
-      0.1436,
-      0.1174,
-      0.1709
+      0.1299,
+      0.1048,
+      0.1556
      ],
      "general_queries": [
-      0.1487,
-      0.1197,
-      0.1789
+      0.143,
+      0.1168,
+      0.1709
      ],
      "gate_text": [
-      0.18,
-      0.1486,
-      0.213
+      0.2356,
+      0.2017,
+      0.2707
      ],
      "gate": [
-      0.2707,
-      0.2308,
-      0.3111
+      0.3078,
+      0.2693,
+      0.3476
      ],
      "paired": {
       "n": 351,
-      "mean_diff": 0.0051,
+      "mean_diff": 0.0131,
       "ci95": [
-       -0.0097,
-       0.0205
+       0.0011,
+       0.0256
       ],
-      "wilcoxon_p": 0.797438
+      "wilcoxon_p": 0.01908
      },
      "paired_gate": {
       "n": 351,
-      "mean_diff": 0.0313,
+      "mean_diff": 0.0926,
       "ci95": [
-       0.0173,
-       0.0462
+       0.0735,
+       0.1125
       ],
-      "wilcoxon_p": 9e-06
+      "wilcoxon_p": 0.0
      },
      "paired_gate_vs_general": {
       "n": 351,
-      "mean_diff": 0.0364,
+      "mean_diff": 0.1057,
       "ci95": [
-       0.0197,
-       0.0533
+       0.0829,
+       0.1293
       ],
-      "wilcoxon_p": 0.000172
+      "wilcoxon_p": 0.0
      }
     },
     "hit_at_k": {
      "general": [
-      0.302,
-      0.2564,
-      0.3504
+      0.2678,
+      0.2222,
+      0.3134
      ],
      "general_queries": [
-      0.2849,
-      0.2393,
-      0.3333
+      0.2821,
+      0.2365,
+      0.3276
      ],
      "gate_text": [
-      0.2934,
-      0.2479,
-      0.3419
+      0.3903,
+      0.339,
+      0.4416
      ],
      "gate": [
-      0.3846,
-      0.3333,
-      0.4359
+      0.4615,
+      0.4103,
+      0.5128
      ],
      "paired": {
       "n": 351,
-      "mean_diff": -0.0171,
+      "mean_diff": 0.0142,
       "ci95": [
-       -0.0513,
-       0.0171
+       -0.0085,
+       0.037
       ],
-      "wilcoxon_p": 0.33039
+      "wilcoxon_p": 0.225253
      },
      "paired_gate": {
       "n": 351,
-      "mean_diff": 0.0085,
+      "mean_diff": 0.1083,
       "ci95": [
-       -0.0285,
-       0.0456
+       0.0769,
+       0.1425
       ],
-      "wilcoxon_p": 0.639412
+      "wilcoxon_p": 0.0
      },
      "paired_gate_vs_general": {
       "n": 351,
-      "mean_diff": -0.0085,
+      "mean_diff": 0.1225,
       "ci95": [
-       -0.037,
-       0.0199
+       0.0883,
+       0.1595
       ],
-      "wilcoxon_p": 0.563703
+      "wilcoxon_p": 0.0
      }
     },
     "best": {
      "general": [
-      0.3212,
-      0.3124,
-      0.3304
+      0.4237,
+      0.4153,
+      0.4322
      ],
      "general_queries": [
-      0.3477,
-      0.3386,
-      0.357
+      0.4314,
+      0.4232,
+      0.4398
      ],
      "gate_text": [
-      0.2817,
-      0.2714,
-      0.2924
+      0.3418,
+      0.3296,
+      0.3544
      ],
      "gate": [
-      0.2899,
-      0.2792,
-      0.3009
+      0.3364,
+      0.3231,
+      0.35
      ],
      "paired": {
       "n": 351,
-      "mean_diff": 0.0265,
+      "mean_diff": 0.0077,
       "ci95": [
-       0.0227,
-       0.0307
+       0.0056,
+       0.0099
       ],
       "wilcoxon_p": 0.0
      }
@@ -795,136 +884,136 @@
    "targeted": {
     "n_cv": 163,
     "mean_pool": {
-     "general": 144.0,
-     "general_queries": 248.0,
-     "gate_text": 77.1,
-     "gate": 85.2
+     "general": 206.0,
+     "general_queries": 423.0,
+     "gate_text": 134.4,
+     "gate": 145.4
     },
     "p_at_k": {
      "general": [
-      0.2282,
-      0.1877,
-      0.2699
+      0.2675,
+      0.2368,
+      0.2994
      ],
      "general_queries": [
-      0.3153,
-      0.2626,
-      0.3706
+      0.3669,
+      0.3252,
+      0.4086
      ],
      "gate_text": [
-      0.3098,
-      0.2552,
-      0.365
+      0.5252,
+      0.4761,
+      0.5742
      ],
      "gate": [
-      0.4638,
-      0.4061,
-      0.5215
+      0.5853,
+      0.5301,
+      0.6393
      ],
      "paired": {
       "n": 163,
-      "mean_diff": 0.0871,
+      "mean_diff": 0.0994,
       "ci95": [
-       0.0479,
-       0.1276
+       0.065,
+       0.135
       ],
-      "wilcoxon_p": 3.6e-05
+      "wilcoxon_p": 0.0
      },
      "paired_gate": {
       "n": 163,
-      "mean_diff": -0.0055,
+      "mean_diff": 0.1583,
       "ci95": [
-       -0.0319,
-       0.0209
+       0.1178,
+       0.1975
       ],
-      "wilcoxon_p": 0.917525
+      "wilcoxon_p": 0.0
      },
      "paired_gate_vs_general": {
       "n": 163,
-      "mean_diff": 0.0816,
+      "mean_diff": 0.2577,
       "ci95": [
-       0.0454,
-       0.119
+       0.2086,
+       0.3055
       ],
-      "wilcoxon_p": 2.4e-05
+      "wilcoxon_p": 0.0
      }
     },
     "hit_at_k": {
      "general": [
-      0.5399,
-      0.4663,
-      0.6135
+      0.7485,
+      0.681,
+      0.816
      ],
      "general_queries": [
-      0.5951,
-      0.5215,
-      0.6687
+      0.8037,
+      0.7423,
+      0.865
      ],
      "gate_text": [
-      0.5276,
-      0.4479,
-      0.6012
+      0.8712,
+      0.816,
+      0.9202
      ],
      "gate": [
-      0.7423,
-      0.6748,
-      0.8098
+      0.865,
+      0.8098,
+      0.9141
      ],
      "paired": {
       "n": 163,
       "mean_diff": 0.0552,
       "ci95": [
-       -0.0368,
-       0.1472
+       -0.0061,
+       0.1166
       ],
-      "wilcoxon_p": 0.241317
+      "wilcoxon_p": 0.094671
      },
      "paired_gate": {
       "n": 163,
-      "mean_diff": -0.0675,
+      "mean_diff": 0.0675,
       "ci95": [
-       -0.135,
-       0.0
+       0.0061,
+       0.1288
       ],
-      "wilcoxon_p": 0.062979
+      "wilcoxon_p": 0.027807
      },
      "paired_gate_vs_general": {
       "n": 163,
-      "mean_diff": -0.0123,
+      "mean_diff": 0.1227,
       "ci95": [
-       -0.0859,
-       0.0613
+       0.0429,
+       0.1963
       ],
-      "wilcoxon_p": 0.75183
+      "wilcoxon_p": 0.002569
      }
     },
     "best": {
      "general": [
-      0.4526,
-      0.4351,
-      0.4705
+      0.5492,
+      0.5313,
+      0.567
      ],
      "general_queries": [
-      0.4867,
-      0.4683,
-      0.5049
+      0.5607,
+      0.5432,
+      0.5783
      ],
      "gate_text": [
-      0.4355,
-      0.412,
-      0.4595
+      0.5205,
+      0.4983,
+      0.5427
      ],
      "gate": [
-      0.4542,
-      0.4334,
-      0.475
+      0.5219,
+      0.4996,
+      0.5442
      ],
      "paired": {
       "n": 163,
-      "mean_diff": 0.034,
+      "mean_diff": 0.0115,
       "ci95": [
-       0.0277,
-       0.0408
+       0.008,
+       0.0155
       ],
       "wilcoxon_p": 0.0
      }
@@ -933,136 +1022,136 @@
    "untargeted": {
     "n_cv": 436,
     "mean_pool": {
-     "general": 144.0,
-     "general_queries": 248.0,
-     "gate_text": 57.6,
-     "gate": 53.2
+     "general": 206.0,
+     "general_queries": 423.0,
+     "gate_text": 100.0,
+     "gate": 95.5
     },
     "p_at_k": {
      "general": [
-      0.1055,
-      0.0853,
-      0.1266
+      0.0849,
+      0.0651,
+      0.106
      ],
      "general_queries": [
-      0.0908,
-      0.0711,
-      0.1115
+      0.0729,
+      0.0546,
+      0.0922
      ],
      "gate_text": [
-      0.1341,
-      0.1101,
-      0.1599
+      0.117,
+      0.0938,
+      0.142
      ],
      "gate": [
-      0.1862,
-      0.155,
-      0.2193
+      0.1723,
+      0.1432,
+      0.2027
      ],
      "paired": {
       "n": 436,
-      "mean_diff": -0.0147,
+      "mean_diff": -0.0119,
       "ci95": [
-       -0.0239,
-       -0.006
+       -0.0179,
+       -0.0064
       ],
-      "wilcoxon_p": 0.000797
+      "wilcoxon_p": 0.000172
      },
      "paired_gate": {
       "n": 436,
-      "mean_diff": 0.0433,
+      "mean_diff": 0.044,
       "ci95": [
-       0.0306,
-       0.057
+       0.0319,
+       0.0571
       ],
       "wilcoxon_p": 0.0
      },
      "paired_gate_vs_general": {
       "n": 436,
-      "mean_diff": 0.0286,
+      "mean_diff": 0.0321,
       "ci95": [
-       0.0155,
-       0.0426
+       0.019,
+       0.0461
       ],
-      "wilcoxon_p": 0.000181
+      "wilcoxon_p": 8e-06
      }
     },
     "hit_at_k": {
      "general": [
-      0.2339,
-      0.195,
-      0.2752
+      0.1651,
+      0.1307,
+      0.2018
      ],
      "general_queries": [
-      0.1927,
-      0.156,
-      0.2317
+      0.1468,
+      0.1147,
+      0.1812
      ],
      "gate_text": [
-      0.2408,
-      0.2018,
-      0.2821
+      0.2156,
+      0.1789,
+      0.2546
      ],
      "gate": [
-      0.25,
-      0.211,
-      0.2913
+      0.2775,
+      0.2362,
+      0.3211
      ],
      "paired": {
       "n": 436,
-      "mean_diff": -0.0413,
+      "mean_diff": -0.0183,
       "ci95": [
-       -0.0619,
-       -0.0229
+       -0.0321,
+       -0.0069
       ],
-      "wilcoxon_p": 5.7e-05
+      "wilcoxon_p": 0.007812
      },
      "paired_gate": {
       "n": 436,
-      "mean_diff": 0.0482,
+      "mean_diff": 0.0688,
       "ci95": [
-       0.0252,
-       0.0711
+       0.0436,
+       0.094
       ],
-      "wilcoxon_p": 9.6e-05
+      "wilcoxon_p": 0.0
      },
      "paired_gate_vs_general": {
       "n": 436,
-      "mean_diff": 0.0069,
+      "mean_diff": 0.0505,
       "ci95": [
-       -0.0161,
-       0.0298
+       0.0252,
+       0.078
       ],
-      "wilcoxon_p": 0.548506
+      "wilcoxon_p": 0.000246
      }
     },
     "best": {
      "general": [
-      0.3766,
-      0.3653,
-      0.3883
+      0.4807,
+      0.4694,
+      0.4923
      ],
      "general_queries": [
-      0.4051,
-      0.3937,
-      0.4167
+      0.4883,
+      0.4771,
+      0.4996
      ],
      "gate_text": [
-      0.3361,
-      0.3229,
-      0.3495
+      0.4093,
+      0.394,
+      0.4249
      ],
      "gate": [
-      0.3458,
-      0.3323,
-      0.3595
+      0.4036,
+      0.3874,
+      0.4199
      ],
      "paired": {
       "n": 436,
-      "mean_diff": 0.0285,
+      "mean_diff": 0.0076,
       "ci95": [
-       0.025,
-       0.0323
+       0.0057,
+       0.0096
       ],
       "wilcoxon_p": 0.0
      }

@@ -37,7 +37,7 @@ class Settings(BaseSettings):
     automation_interval: int = 300   # giây giữa hai lượt tự động hóa (nhắc phỏng vấn, đóng tin quá hạn, sàng lọc sơ bộ); 0 = tắt
     warm_up: bool = True  # nạp sẵn mô hình khi khởi động (WARM_UP=false để tắt)
     embed_dim: int = 384
-    # việc làm từ nguồn ngoài (services/sources): Freelancer.com, Jobicy, Remotive — API công khai, ghi nguồn, ứng tuyển trên trang gốc
+    # việc làm từ nguồn ngoài (services/sources): Freelancer.com, Jobicy, Remotive, Himalayas — API công khai, ghi nguồn, ứng tuyển trên trang gốc
     external_sync: bool = False          # bật trong docker-compose; tắt khi chạy pytest/CI (không gọi mạng)
     external_sync_hours: str = "7,19"    # giờ Việt Nam đồng bộ mỗi ngày (cố định, theo lịch)
     external_skill_queries: int = 6      # số kỹ năng phổ biến trong CV dùng để tự tìm thêm việc (hướng 2)

@@ -8,7 +8,7 @@ Hệ thống tuyển dụng thông minh ứng dụng AI phân tích hồ sơ ứ
   - **Ứng viên**: tải CV (PDF/Word/ảnh scan), nhận gợi ý việc làm + nhóm ngành, ứng tuyển, **hỏi đáp chatbot** về CV và việc đã gợi ý.
   - **Nhà tuyển dụng**: đăng tin, xem ứng viên đã xếp hạng kèm giải thích, quản lý quá trình tuyển dụng.
   - **Quản trị**: người dùng, danh mục, thống kê.
-- Mở rộng theo GVHD (28/12): lấy thêm việc (toàn thời gian/bán thời gian/freelance) từ trang việc làm ngoài **qua API công khai** (Freelancer.com, Jobicy, Remotive — `services/sources.py`): đồng bộ theo khung giờ + tìm thêm theo từ khóa tổng hợp từ CV (≥ 2 ứng viên, không gửi CV ra ngoài); xếp hạng vẫn bằng thuật toán; ứng tuyển trên trang gốc. Không vượt chống bot (vlance.vn bị loại), tôn trọng giới hạn gọi + ghi nguồn. Lĩnh vực con theo nhóm ngành: `tdai.taxonomy`.
+- Mở rộng theo GVHD (28/12): lấy thêm việc (toàn thời gian/bán thời gian/freelance) từ trang việc làm ngoài **qua API công khai** (Freelancer.com, Jobicy, Remotive, Himalayas — `services/sources.py`): đồng bộ theo khung giờ + tìm thêm theo từ khóa tổng hợp từ CV (≥ 2 ứng viên, không gửi CV ra ngoài); xếp hạng vẫn bằng thuật toán; ứng tuyển trên trang gốc. Không vượt chống bot (vlance.vn bị loại), tôn trọng giới hạn gọi + ghi nguồn. Lĩnh vực con theo nhóm ngành: `tdai.taxonomy`.
 - Ngoài phạm vi: ứng dụng di động, đăng tin/ứng tuyển hộ lên trang ngoài. Hệ thống chỉ **hỗ trợ** sàng lọc/gợi ý — không tự quyết định tuyển hay loại.
 - Dữ liệu: VietJobs (đề cương ghi 48.092 tin, 16 nhóm ngành; sau khử trùng 35.440), 3 bộ CV Kaggle, CV tổng hợp từ VietJobs, CV thật có đồng ý. CV tiếng Việt + tiếng Anh, JD tiếng Việt.
 

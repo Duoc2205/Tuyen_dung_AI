@@ -1182,14 +1182,28 @@ def test_tc45_external_jobs(w):
     assert all(j["source"] not in src.EXTERNAL for j in c.get("/api/jobs", params={"origin": "internal", "size": 100}).json()["items"])
     # chuẩn hóa văn bản + kỹ năng tìm trong mô tả: không bắt từ tiếng Anh thường / cụm ngắn viết thường
     assert src._text("<ul><li>\n<p>Guide customers</p></li></ul>") == "• Guide customers"
+    assert src.norm_freelancer({**fl[0], "title": ": https://example.netlify.app"}) is None       # tiêu đề là đường link
     found = src._skills_from_text("Platform Engineer", "Work with pre-sales teams on Google Drive. Python, Kubernetes, SQL.")
     assert not {"pre", "teams", "drive"} & set(found) and "kubernetes" in found
+    # Himalayas: giây Unix, nút ứng tuyển giữ nguyên applicationLink (điều khoản nguồn), bỏ tin tình nguyện / không phải Anh-Việt
+    hm = {"title": "Junior Accountant (Part-time)", "employmentType": "Part Time", "companyName": "Acme",
+          "description": "<p>You will prepare the monthly reports and reconcile accounts with our finance team.</p>",
+          "parentCategories": ["Finance"], "categories": ["Accountant"], "locationRestrictions": ["Vietnam", "Thailand"],
+          "minSalary": 800, "maxSalary": 1200, "currency": "USD", "salaryPeriod": "monthly", "pubDate": ts,
+          "expiryDate": ts + 86400 * 30, "guid": "https://himalayas.app/companies/acme/jobs/" + "x" * 80,
+          "applicationLink": "https://himalayas.app/companies/acme/jobs/junior-accountant?utm_source=api"}
+    h = src.norm_himalayas(hm)
+    assert h["external_url"] == hm["applicationLink"] and len(h["source_id"]) <= 40 and h["work_type"] == "part_time"
+    assert h["pay_text"] == "800–1.200 USD / tháng" and h["deadline"] == (now + timedelta(days=30)).date()
+    assert src.CATEGORY_MAP[h["source_category"].lower()] == "tài_chính_kế_toán_ngân_hàng_bảo_hiểm" and "Việt Nam" in h["location"]
+    assert src.norm_himalayas({**hm, "employmentType": "Volunteer"}) is None
+    assert src.norm_himalayas({**hm, "title": "Comptable", "description": "<p>Vous préparez les rapports mensuels de la société.</p>"}) is None
     mixed = [j["source"] in src.EXTERNAL for j in c.get("/api/jobs", params={"size": 100}).json()["items"]]
     assert mixed == sorted(mixed) and not mixed[0]  # xem chung: tin trong hệ thống trước, tin ngoài (dù mới hơn) sau
     f = c.get("/api/jobs/facets", params={"origin": "external"}).json()
     it = next(x for x in f["categories"] if x["category"] == j1["category"])
     assert any(s["slug"] == "lap_trinh" and s["count"] == 1 for s in it["subs"]) and f["total"] == 3
-    assert {s["source"]: s["count"] for s in f["sources"]} == {"freelancer": 2, "jobicy": 0, "remotive": 1}
+    assert {s["source"]: s["count"] for s in f["sources"]} == {"freelancer": 2, "jobicy": 0, "remotive": 1, "himalayas": 0}
     assert next(t for t in f["work_types"] if t["slug"] == "freelance")["count"] == 2
     # gợi ý theo CV: cùng thuật toán chấm điểm; ứng tuyển trong hệ thống bị chặn
     m = c.get(f"/api/match/job/{j1['id']}", params={"cv_id": w["cv"]}, headers=w["cand"]).json()

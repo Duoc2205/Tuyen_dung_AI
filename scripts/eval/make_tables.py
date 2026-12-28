@@ -310,7 +310,7 @@ def sec_human(h) -> str:
             table(["Tập", "n", "Khớp đúng", "Lệch ≤ 1", "Kappa bậc hai", "Spearman"], rows))
 
 
-SRC = {"freelancer": "Freelancer.com", "jobicy": "Jobicy", "remotive": "Remotive"}
+SRC = {"freelancer": "Freelancer.com", "jobicy": "Jobicy", "remotive": "Remotive", "himalayas": "Himalayas"}
 WT = {"full_time": "Toàn thời gian", "part_time": "Bán thời gian", "freelance": "Freelance", "internship": "Thực tập"}
 
 

@@ -2,7 +2,7 @@
 
 Lĩnh vực con: gán theo quy tắc từ khóa trên tiêu đề tin (rồi tới danh sách kỹ năng) — đọc được, giải thích được, không học
 trên dữ liệu nên không có rò rỉ train/test. Từ khóa chọn từ các cụm tiêu đề hay gặp của 35.440 tin VietJobs trong từng
-nhóm ngành, thêm từ tiếng Anh tương đương để dùng được cho tin từ nguồn ngoài (Freelancer.com, Jobicy, Remotive).
+nhóm ngành, thêm từ tiếng Anh tương đương để dùng được cho tin từ nguồn ngoài (Freelancer.com, Jobicy, Remotive, Himalayas).
 Thứ tự trong mỗi nhóm có nghĩa: mục cụ thể đứng trước, mục rộng đứng sau; tin không khớp mục nào -> "khac".
 """
 import re

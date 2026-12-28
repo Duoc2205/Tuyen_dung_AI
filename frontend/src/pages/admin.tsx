@@ -424,7 +424,7 @@ function SourcesCard() {
             {d.running ? <><LoaderCircle className="animate-spin" />Đang đồng bộ…</> : <><RefreshCw />Đồng bộ ngay</>}
           </Button>
         </div>
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {d.sources.map((x) => (
             <div key={x.source} className="grid gap-1 rounded-xl border p-3 text-sm">
               <a href={x.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 font-medium hover:text-primary">{x.name}<ExternalLink className="size-3" /></a>

@@ -28,7 +28,7 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://tdai:${POSTGRES_PASSWORD:-tdai_dev}@db:5432/tdai
       CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost"]}
-      EXTERNAL_SYNC: ${EXTERNAL_SYNC:-true}   # lấy việc làm từ Freelancer.com, Jobicy, Remotive theo lịch (services/sources)
+      EXTERNAL_SYNC: ${EXTERNAL_SYNC:-true}   # lấy việc làm từ Freelancer.com, Jobicy, Remotive, Himalayas theo lịch (services/sources)
     expose:
       - "8000"
     volumes:

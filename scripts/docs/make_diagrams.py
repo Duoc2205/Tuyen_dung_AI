@@ -460,7 +460,7 @@ def architecture():
     pg = d.v("<b>db</b><br>PostgreSQL 17<br>+ pgvector, pg_trgm", 1180, 85, 180, 110, db)
     files = d.v("Thư mục tải lên<br>(file CV gốc, tên ngẫu nhiên)", 500, 290, 200, 60, ext)
     claude = d.v("<b>Claude API</b> (Anthropic)<br>trích xuất CV, trợ lý AI", 1440, 285, 180, 70, ext)
-    jobs_api = d.v("<b>API việc làm công khai</b><br>Freelancer.com, Jobicy,<br>Remotive", 1440, 100, 180, 80, ext)
+    jobs_api = d.v("<b>API việc làm công khai</b><br>Freelancer.com, Jobicy,<br>Remotive, Himalayas", 1440, 100, 180, 80, ext)
     d.e(br, caddy, "HTTPS", arrow)
     d.e(caddy, nginx, "HTTP", arrow)
     d.e(nginx, be, "/api, WebSocket", arrow)

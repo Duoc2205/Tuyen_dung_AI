@@ -50,7 +50,7 @@ flowchart LR
   B --> AI[Thư viện tdai<br/>đọc CV, ẩn danh, trích xuất,<br/>embedding, BM25, kNN, chấm điểm]
   AI -->|chỉ văn bản đã ẩn danh| LLM[Claude API]
   AI --> M[Sentence Transformers<br/>multilingual-e5-small]
-  B -->|theo khung giờ: từ khóa tổng hợp, không gửi CV| X[API việc làm công khai<br/>Freelancer.com, Jobicy, Remotive]
+  B -->|theo khung giờ: từ khóa tổng hợp, không gửi CV| X[API việc làm công khai<br/>Freelancer.com, Jobicy, Remotive, Himalayas]
 ```
 
 - Triển khai: Docker Compose gồm 3 dịch vụ `db`, `backend`, `frontend` (nginx phục vụ giao diện và chuyển tiếp `/api`, `/socket.io`).
@@ -211,10 +211,10 @@ cho toàn hệ thống trong `GET /api/admin/stats` (khóa `pipeline`). Báo cá
   theo quy trình thường, vẫn ẩn danh tới vòng phỏng vấn. Tải dữ liệu của tôi có lời mời; xóa tài khoản xóa lời mời.
 
 **Việc làm từ trang việc làm ngoài** (mở rộng theo GVHD; `services/sources.py`, `tdai/taxonomy.py`, TC45, `reports/sources.json`):
-- Nguồn: Freelancer.com, Jobicy, Remotive — API công khai, không cần khóa. Trang chặn truy cập tự động (vlance.vn) không dùng.
+- Nguồn: Freelancer.com, Jobicy, Remotive, Himalayas (chỉ tin nhận ứng viên ở Việt Nam, `country=VN`) — API công khai, không cần khóa. Trang chặn truy cập tự động (vlance.vn) không dùng.
 - **Hướng 1 — đồng bộ theo lịch**: vòng tự động hóa (5 phút/lần) kiểm tra khung giờ `EXTERNAL_SYNC_HOURS` (mặc định 7h, 19h giờ VN);
   mỗi khung chạy một lượt nền (khóa không chặn: không chạy chồng). Quản trị có thể bấm "Đồng bộ ngay" (`POST /api/admin/sources/sync`).
-  Mỗi nguồn có khoảng cách tối thiểu giữa hai lượt thành công (Remotive ≥ 6 giờ, 1 lần gọi/lượt); lỗi của một nguồn được ghi
+  Mỗi nguồn có khoảng cách tối thiểu giữa hai lượt thành công (Remotive ≥ 6 giờ, 1 lần gọi/lượt; Himalayas ≥ 2 giờ vì nguồn cache kết quả); lỗi của một nguồn được ghi
   vào `source_syncs` và không ảnh hưởng nguồn khác.
 - **Hướng 2 — tự tìm theo CV**: `pick_queries` đếm theo người trên CV đã phân tích của ứng viên đang hoạt động: 2 nhóm ngành phổ biến
   nhất (đổi sang từ khóa tiếng Anh) + kỹ năng chữ Latin phổ biến, bỏ kỹ năng chung chung, **chỉ giữ mục có ở ≥ 2 ứng viên** — từ khóa

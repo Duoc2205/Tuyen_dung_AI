@@ -106,7 +106,8 @@ await capture(s.page, "khach-linh-vuc-con", { path: `/jobs?category=${encodeURIC
 const extJob = (await api("/jobs?origin=external&work_type=full_time&category=" + encodeURIComponent(IT) + "&size=1")).items?.[0]
   ?? (await api("/jobs?origin=external&size=1")).items?.[0]
 if (extJob) {
-  await capture(s.page, "khach-viec-trang-ngoai", { path: `/jobs?origin=external&category=${encodeURIComponent(IT)}` })
+  // danh sách: lọc Toàn thời gian (tin của công ty) — dự án freelance mới nhất thay đổi liên tục, có thể lẫn tin rác
+  await capture(s.page, "khach-viec-trang-ngoai", { path: `/jobs?origin=external&work_type=full_time&category=${encodeURIComponent(IT)}` })
   await capture(s.page, "khach-chi-tiet-tin-ngoai", { path: `/jobs/${extJob.id}`, full: true })
 } else console.log("  (chưa có tin từ trang ngoài: Quản trị -> Đồng bộ ngay rồi chụp lại)")
 await capture(s.page, "khach-chi-tiet-tin", { path: `/jobs/${backendJob.id}`, full: true })
@@ -185,7 +186,9 @@ if (adminToken) {
   await capture(s.page, "admin-nguoi-dung", {
     path: "/admin/users", before: (p) => p.getByPlaceholder("Tìm theo họ tên, email…").fill(DOMAIN),
   })
-  await capture(s.page, "admin-tin-tuyen-dung", { path: "/admin/jobs" })
+  await capture(s.page, "admin-tin-tuyen-dung", {  // lọc tin do NTD đăng (demo): tin trang ngoài mới nhất có thể lẫn tin rác
+    path: "/admin/jobs", before: (p) => p.getByRole("button", { name: "Nhà tuyển dụng", exact: true }).click(),
+  })
   await capture(s.page, "admin-nguon-viec-ngoai", { path: "/admin/jobs", target: "[data-slot=card]:has-text('Việc làm từ trang khác')" })
   await capture(s.page, "admin-danh-muc", { path: "/admin/categories", full: true })
   await s.ctx.close()

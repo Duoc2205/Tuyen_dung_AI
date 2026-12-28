@@ -70,7 +70,7 @@ class Category(Base):
     name: Mapped[str] = mapped_column(String(255))
 
 
-EXTERNAL_SOURCES = ("freelancer", "jobicy", "remotive")  # tin lấy từ nguồn ngoài (services/sources) — không ứng tuyển trong hệ thống
+EXTERNAL_SOURCES = ("freelancer", "jobicy", "remotive", "himalayas")  # tin lấy từ nguồn ngoài (services/sources) — không ứng tuyển trong hệ thống
 
 
 class Job(TimestampMixin, Base):
@@ -91,7 +91,7 @@ class Job(TimestampMixin, Base):
     is_open: Mapped[bool] = mapped_column(Boolean, default=True, index=True)
     deadline: Mapped[date | None] = mapped_column(Date)            # hạn nộp; quá hạn -> tự đóng tin (services/automation)
     auto_review_min: Mapped[float | None] = mapped_column(Float)   # hồ sơ đạt điểm này tự chuyển "Đang xem xét" (không tự loại)
-    source: Mapped[str] = mapped_column(String(20), default="user", index=True)  # user | vietjobs | freelancer | jobicy | remotive
+    source: Mapped[str] = mapped_column(String(20), default="user", index=True)  # user | vietjobs | freelancer | jobicy | remotive | himalayas
     source_id: Mapped[str | None] = mapped_column(String(40), unique=True)  # jd_id VietJobs / "freelancer:123" ở nguồn ngoài
     work_type: Mapped[str | None] = mapped_column(String(20), index=True)   # tdai.taxonomy.WORK_TYPES
     subcategory: Mapped[str | None] = mapped_column(String(40), index=True)  # lĩnh vực con trong nhóm ngành (tdai.taxonomy)

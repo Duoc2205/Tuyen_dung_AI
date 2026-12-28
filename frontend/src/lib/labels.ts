@@ -15,9 +15,9 @@ export const WORK_TYPE_LABEL: Record<string, string> = {
   full_time: "Toàn thời gian", part_time: "Bán thời gian, thời vụ", freelance: "Freelance, cộng tác viên", internship: "Thực tập",
 }
 // nguồn việc làm ngoài (services/sources) — tin hiển thị lại phải ghi rõ nguồn
-export const SOURCE_LABEL: Record<string, string> = { freelancer: "Freelancer.com", jobicy: "Jobicy", remotive: "Remotive" }
+export const SOURCE_LABEL: Record<string, string> = { freelancer: "Freelancer.com", jobicy: "Jobicy", remotive: "Remotive", himalayas: "Himalayas" }
 export const SOURCE_HOME: Record<string, string> = {
-  freelancer: "https://www.freelancer.com", jobicy: "https://jobicy.com", remotive: "https://remotive.com",
+  freelancer: "https://www.freelancer.com", jobicy: "https://jobicy.com", remotive: "https://remotive.com", himalayas: "https://himalayas.app",
 }
 export const isExternal = (j: { external_url?: string | null }) => !!j.external_url
 

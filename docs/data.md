@@ -18,17 +18,18 @@ CV thật: `scripts/data/ingest_real_cv.py` (đọc + OCR `vie+eng` + ẩn danh:
 
 ### Nguồn việc làm ngoài (mở rộng theo hướng dẫn của GVHD, 28/12/2026)
 
-Hệ thống lấy thêm tin việc làm (toàn thời gian, bán thời gian, freelance) từ ba trang có **API công khai, không cần khóa**; tin chỉ để ứng viên xem và ứng tuyển **trên trang gốc**, không dùng để huấn luyện mô hình nào.
+Hệ thống lấy thêm tin việc làm (toàn thời gian, bán thời gian, freelance) từ bốn trang có **API công khai, không cần khóa**; tin chỉ để ứng viên xem và ứng tuyển **trên trang gốc**, không dùng để huấn luyện mô hình nào.
 
 | Nguồn | API | Điều kiện sử dụng đồ án tuân theo |
 |---|---|---|
 | **Freelancer.com** | `/api/projects/0.1/projects/active/` (dự án đang mở, tìm theo từ khóa) | Chỉ dự án công khai; mỗi tin dẫn về trang dự án gốc |
 | **Jobicy** | `/api/jobs` (tham số `count`, `tag`) | Ghi nguồn Jobicy kèm liên kết; nút ứng tuyển dẫn tới URL gốc |
+| **Himalayas** | `/jobs/api/search` (tham số `country=VN`: chỉ tin tuyển toàn cầu hoặc nhận ứng viên ở Việt Nam; `q`, `page`, 20 tin/trang) | Điều khoản API (mục 113): được hiển thị trên trang của mình không cần xin phép; ghi rõ nguồn Himalayas kèm liên kết; mọi nút ứng tuyển dùng đúng `applicationLink` của API; gỡ tin khi hết hạn (hệ thống lấy `expiryDate` làm hạn nộp, quá hạn tự đóng); không chuyển tin cho bên thứ ba (không xuất feed, không dữ liệu cấu trúc JobPosting). Nguồn cache kết quả tìm kiếm ~4 giờ → hai lượt cách nhau ≥ 2 giờ |
 | **Remotive** | `/api/remote-jobs` | Tối đa vài lần gọi mỗi ngày (hệ thống: 1 lần gọi/lượt, cách nhau ≥ 6 giờ); ghi nguồn + liên kết về Remotive; không bắt đăng nhập mới xem được tin; tin Remotive trễ 24 giờ so với trang gốc |
 
 - Trang không có API và chặn truy cập tự động (vd. vlance.vn trả về trang kiểm tra chống bot) **không** được dùng; đồ án không vượt qua cơ chế chống bot.
 - Lượt đồng bộ (`backend/app/services/sources.py`) chạy theo khung giờ cố định trong ngày (`EXTERNAL_SYNC_HOURS`, mặc định 7h và 19h giờ VN) hoặc khi quản trị bấm "Đồng bộ ngay". Mỗi lượt gồm lượt chung (tin mới nhất) và **hướng 2**: tìm thêm theo từ khóa tổng hợp từ CV đã phân tích (2 nhóm ngành phổ biến nhất + kỹ năng phổ biến, chỉ giữ mục có ở ≥ 2 ứng viên). Không có CV hay thông tin cá nhân nào được gửi ra ngoài, chỉ gửi từ khóa đã tổng hợp; User-Agent chung, không chứa thông tin người dùng.
-- Chuẩn hóa: bỏ dự án riêng tư/đã xóa/ngôn ngữ khác Anh–Việt; hình thức làm việc theo trường của nguồn; tin không kèm danh sách kỹ năng (Jobicy) thì tìm kỹ năng trong mô tả bằng từ điển của bộ đọc CV. Nhóm ngành: danh mục gốc ánh xạ được (bảng `CATEGORY_MAP`, nhãn N8 ở mục 6) thì dùng, danh mục mơ hồ thì dùng kNN như với CV. Tin không còn thấy ở nguồn quá 3 ngày (tin không có hạn nộp) thì đóng.
+- Chuẩn hóa: bỏ dự án riêng tư/đã xóa/ngôn ngữ khác Anh–Việt (Freelancer có trường ngôn ngữ; Himalayas: tỷ lệ từ chức năng tiếng Anh hoặc chữ riêng của tiếng Việt), tin tình nguyện không trả công; hình thức làm việc theo trường của nguồn; tin không kèm danh sách kỹ năng (Jobicy, Himalayas) thì tìm kỹ năng trong mô tả bằng từ điển của bộ đọc CV. Nhóm ngành: danh mục gốc ánh xạ được (bảng `CATEGORY_MAP`, nhãn N8 ở mục 6) thì dùng, danh mục mơ hồ thì dùng kNN như với CV. Tin không còn thấy ở nguồn quá 3 ngày (tin không có hạn nộp) thì đóng.
 - Thực nghiệm: `scripts/eval/eval_sources.py --fetch` lưu một ảnh chụp ở `data/external/` (không commit); `reports/sources.json` chỉ chứa số liệu tổng hợp, không chép nội dung tin.
 
 Trích dẫn VietJobs: Pham-Dinh H., Nguyen Huy H., El-Haj M. *VietJobs: A Vietnamese Job Advertisement Dataset*. LREC 2026.
@@ -144,7 +145,7 @@ Các thực nghiệm ở chương 4 dùng tám bộ nhãn, ký hiệu N1–N8. N
 | N5 | Thông tin cấu trúc của CV thật | 14 CV | Bản nháp gán bằng mô hình ngôn ngữ lớn | Đánh giá trích xuất trên CV thật |
 | N6 | Đúng/sai của cảnh báo câu chữ phân biệt đối xử | 150 cảnh báo (30 mỗi loại) | Mô hình ngôn ngữ lớn đánh giá theo tiêu chí cố định, căn cứ BLLĐ 2019 Điều 3 khoản 8 | Độ chính xác của bước kiểm tra tin |
 | N7 | Câu hỏi kiểm thử chatbot kèm ý định | 200 câu, 8 ý định (dev 96 / test 104) | Câu hỏi và nhãn ý định sinh bằng mô hình ngôn ngữ lớn | Nhận dạng ý định của chatbot chế độ cơ bản |
-| N8 | Nhóm ngành của tin từ trang việc làm ngoài | Các tin của ảnh chụp có danh mục gốc ánh xạ được (`reports/sources.json`) | Danh mục gốc do nguồn gán (Freelancer, Jobicy, Remotive), ánh xạ sang 16 nhóm VietJobs theo bảng cố định `CATEGORY_MAP` (`backend/app/services/sources.py`); danh mục mơ hồ không ánh xạ | Độ chính xác kNN nhóm ngành trên tin ngoài; P@K nhóm ngành của hướng 2 |
+| N8 | Nhóm ngành của tin từ trang việc làm ngoài | Các tin của ảnh chụp có danh mục gốc ánh xạ được (`reports/sources.json`) | Danh mục gốc do nguồn gán (Freelancer, Jobicy, Remotive, Himalayas), ánh xạ sang 16 nhóm VietJobs theo bảng cố định `CATEGORY_MAP` (`backend/app/services/sources.py`); danh mục mơ hồ không ánh xạ | Độ chính xác kNN nhóm ngành trên tin ngoài; P@K nhóm ngành của hướng 2 |
 
 **Cơ sở phương pháp.** Dùng mô hình ngôn ngữ lớn để gán nhãn là cách làm phổ biến khi không đủ người chấm: Gilardi và cộng sự (2023) cho thấy chất lượng gán nhãn văn bản của LLM ngang hoặc hơn người gán nhãn qua dịch vụ cộng đồng; Thomas và cộng sự (2024) dùng LLM gán mức liên quan cho đánh giá truy hồi thông tin và đạt độ đồng thuận gần với người chấm. Đồ án giữ hai điều kiện: thang chấm và tiêu chí được cố định trước khi gán; mô hình chỉ gán nhãn dữ liệu đánh giá, không tham gia chấm điểm trong hệ thống. Tài liệu: mục 4–5 ở `references.md`.
 

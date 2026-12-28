@@ -31,7 +31,7 @@ export interface Job {
   is_open: boolean
   deadline: string | null          // hạn nộp (yyyy-mm-dd); quá hạn hệ thống tự đóng tin
   auto_review_min?: number | null  // sàng lọc sơ bộ (điểm >= mức này tự chuyển "Đang xem xét") — chỉ NTD sở hữu tin / quản trị nhận được
-  source: string                   // user | vietjobs | freelancer | jobicy | remotive
+  source: string                   // user | vietjobs | freelancer | jobicy | remotive | himalayas
   company_name: string | null
   created_at: string
   work_type: string | null         // full_time | part_time | freelance | internship
