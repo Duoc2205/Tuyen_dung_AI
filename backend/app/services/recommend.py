@@ -25,21 +25,31 @@ def industry_ok(job, cats: list | None) -> bool:
     return job.category in {c["category"] for c in cats}
 
 
-def nearest_jobs(db: Session, vec, n=100, only_open=True):
+def nearest_jobs(db: Session, vec, n=100, only_open=True, where=()):
     dist = Job.embedding.cosine_distance(vec)
-    stmt = select(Job, (1 - dist).label("sim")).where(Job.embedding.is_not(None))
+    stmt = select(Job, (1 - dist).label("sim")).where(Job.embedding.is_not(None), *where)
     if only_open:
         stmt = stmt.where(Job.is_open.is_(True))
     return db.execute(stmt.order_by(dist).limit(n)).all()
 
 
-def recommend_jobs(db: Session, cv: CV, k=20, n=100, category: str | None = None):
+def recommend_jobs(db: Session, cv: CV, k=20, n=100, category: str | None = None, subcategory: str | None = None,
+                   work_type: str | None = None, origin: str | None = None):
+    """Bộ lọc (nhóm ngành, lĩnh vực con, hình thức, nguồn) áp ngay trong truy vấn vector — không lọc sau N tin gần nhất,
+    nên lĩnh vực nhỏ vẫn đủ kết quả. Thứ hạng vẫn do score_cv_job."""
     if cv.embedding is None:
         return []
-    rows = nearest_jobs(db, cv.embedding, n)
+    where = []
+    for col, val in ((Job.category, category), (Job.subcategory, subcategory), (Job.work_type, work_type)):
+        if val:
+            where.append(col == val)
+    if origin == "internal":
+        where.append(Job.source.not_in(EXTERNAL_SOURCES))
+    elif origin == "external":
+        where.append(Job.source.in_(EXTERNAL_SOURCES))
     out = []
-    for job, sim in rows:
-        if (category and job.category != category) or (not category and not industry_ok(job, cv.category_suggestions)):
+    for job, sim in nearest_jobs(db, cv.embedding, n, where=where):
+        if not category and not industry_ok(job, cv.category_suggestions):
             continue  # ứng viên tự chọn nhóm ngành thì không lọc thêm
         br = score_cv_job(cv.parsed or {}, job, semantic=float(sim))
         out.append((job, br))

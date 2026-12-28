@@ -352,6 +352,9 @@ export interface MyInvitation extends Invitation {
   salary_min: number | null; salary_max: number | null; deadline: string | null; job_open: boolean
 }
 
+// lọc gợi ý theo CV: nhóm ngành -> lĩnh vực con, hình thức làm việc, nguồn tin (máy chủ lọc ngay trong truy vấn vector)
+export type MatchFilter = Pick<JobQuery, "category" | "subcategory" | "work_type" | "origin">
+
 export interface JobQuery {
   q?: string
   category?: string
@@ -477,7 +480,7 @@ export const api = {
   },
   deleteCV: (id: number) => request<void>(`/api/cvs/${id}`, { method: "DELETE" }),
 
-  matchJobs: (cvId: number, k = 10) => request<JobMatch[]>(`/api/match/jobs?cv_id=${cvId}&k=${k}`),
+  matchJobs: (cvId: number, k = 10, f: MatchFilter = {}) => request<JobMatch[]>(`/api/match/jobs?${qs({ cv_id: cvId, k, ...f })}`),
   matchJob: (jobId: number, cvId: number) => request<JobMatch>(`/api/match/job/${jobId}?cv_id=${cvId}`),
   whatIf: (cvId: number, skills: string[], k = 10) =>
     request<WhatIf>("/api/match/what-if", { method: "POST", body: JSON.stringify({ cv_id: cvId, add_skills: skills, k }) }),

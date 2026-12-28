@@ -15,6 +15,22 @@ import type { Job } from "@/lib/api"
 import { cn } from "@/lib/utils"
 import { EDU_LABEL, SOURCE_LABEL, STATUS_LABEL, STATUS_STYLE, WORK_TYPE_LABEL, categoryName, months, salary, timeAgo, titleCase } from "@/lib/labels"
 
+// nhóm nút chọn dạng "viên thuốc" có số đếm (lọc nhanh)
+export function Chips<T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: { key: T; label: ReactNode; count?: number }[] }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {items.map((it) => (
+        <button key={it.key} type="button" onClick={() => onChange(it.key)}
+          className={cn("flex items-center gap-2 rounded-full border px-3 py-1 text-sm transition-colors",
+            value === it.key ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:border-primary/50")}>
+          {it.label}
+          {it.count != null && <span className={cn("rounded-full px-1.5 text-xs tabular-nums", value === it.key ? "bg-white/20" : "bg-muted")}>{it.count.toLocaleString("vi-VN")}</span>}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 // tiêu đề tab trình duyệt theo trang (lịch sử duyệt, nhiều tab mở cùng lúc dễ phân biệt)
 export function useTitle(title?: string | null) {
   useEffect(() => {

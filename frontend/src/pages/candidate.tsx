@@ -10,7 +10,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
 
 import {
-  CompanyLogo, ConfirmButton, EmptyState, ExternalApply, JobCard, JobTags, Loading, PageHeader, ScoreRing, StatCard, StatusBadge, categoryIcon, employerName, useTitle,
+  Chips, CompanyLogo, ConfirmButton, EmptyState, ExternalApply, JobCard, JobTags, Loading, PageHeader, ScoreRing, StatCard, StatusBadge, categoryIcon, employerName, useTitle,
 } from "@/components/common"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -21,7 +21,7 @@ import { Progress } from "@/components/ui/progress"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ResponseBadge, TimelineList, Where } from "@/components/pipeline"
 import { Textarea } from "@/components/ui/textarea"
-import { api, type Application, type CV, type Interview, type Job, type JobMatch, type JobQuery, type MyInvitation, type ParsedCV, type ScoreBreakdown } from "@/lib/api"
+import { api, type Application, type CV, type Interview, type Job, type JobMatch, type JobQuery, type MatchFilter, type MyInvitation, type ParsedCV, type ScoreBreakdown } from "@/lib/api"
 import { useAuth } from "@/lib/auth"
 import {
   EDU_LABEL, MODE_LABEL, PARSE_LABEL, SOURCE_HOME, SOURCE_LABEL, STATUS_LABEL, STATUS_STYLE, WORK_TYPE_LABEL, categoryName, daysLeft, fmtDate, fmtDateTime, months, pct, salary as salaryText, timeAgo, titleCase,
@@ -1053,7 +1053,7 @@ function CVCard({ cv }: { cv: CV }) {
             </div>
           </div>
         )}
-        {cv.parse_status === "done" && <Recommendations cvId={cv.id} />}
+        {cv.parse_status === "done" && <Recommendations cv={cv} />}
       </CardContent>
     </Card>
   )
@@ -1068,18 +1068,43 @@ function Info({ icon: Icon, label, value }: { icon: LucideIcon; label: string; v
   )
 }
 
-// Gợi ý việc làm cho một CV: truy hồi bằng vector (pgvector) rồi xếp hạng lại bằng điểm thuật toán
-function Recommendations({ cvId }: { cvId: number }) {
+// Gợi ý việc làm cho một CV: truy hồi bằng vector (pgvector) rồi xếp hạng lại bằng điểm thuật toán. Lọc theo nhóm ngành hợp với
+// CV -> lĩnh vực con của nhóm đó, hình thức làm việc, nguồn tin; máy chủ lọc ngay trong truy vấn nên nhóm nhỏ vẫn đủ kết quả.
+function Recommendations({ cv }: { cv: CV }) {
   const [open, setOpen] = useState(false)
   const [applyJob, setApplyJob] = useState<Job | null>(null)
-  const recs = useQuery({ queryKey: ["match", cvId, 10], queryFn: () => api.matchJobs(cvId, 10), enabled: open })
+  const [f, setF] = useState<MatchFilter>({})
+  const recs = useQuery({ queryKey: ["match", cv.id, 10, f], queryFn: () => api.matchJobs(cv.id, 10, f), enabled: open })
+  const facets = useQuery({ queryKey: ["facets", f.work_type ?? "", f.origin ?? ""], enabled: open && !!f.category,
+    queryFn: () => api.facets({ work_type: f.work_type, origin: f.origin }) })
+  const subs = facets.data?.categories.find((c) => c.category === f.category)?.subs.filter((s) => s.count > 0) ?? []
+  const set = (k: keyof MatchFilter, v: string) =>
+    setF((o) => ({ ...o, [k]: v || undefined, ...(k === "category" ? { subcategory: undefined } : {}) }))
   if (!open) return <Button variant="outline" className="w-fit" onClick={() => setOpen(true)}><Sparkles />Gợi ý việc làm phù hợp</Button>
   return (
-    <div className="grid gap-3 border-t pt-4">
+    <div className="grid gap-3 border-t pt-4" data-testid="recommendations">
       <b>Việc làm phù hợp nhất</b>
+      <div className="grid gap-2 text-sm">
+        <Chips value={f.category ?? ""} onChange={(v) => set("category", v)}
+          items={[{ key: "", label: "Mọi nhóm ngành" },
+            ...(cv.category_suggestions ?? []).map((c) => ({ key: c.category, label: `${categoryName(c.category)} · ${pct(c.score)}` }))]} />
+        {f.category && subs.length > 0 && (
+          <div className="grid gap-1.5 rounded-lg bg-muted/40 p-2.5">
+            <span className="text-xs text-muted-foreground">Lĩnh vực con của {categoryName(f.category)} (số tin đang mở)</span>
+            <Chips value={f.subcategory ?? ""} onChange={(v) => set("subcategory", v)}
+              items={[{ key: "", label: "Tất cả" }, ...subs.map((s) => ({ key: s.slug, label: s.name, count: s.count }))]} />
+          </div>
+        )}
+        <div className="flex flex-wrap gap-x-4 gap-y-2">
+          <Chips value={f.work_type ?? ""} onChange={(v) => set("work_type", v)}
+            items={[{ key: "", label: "Mọi hình thức" }, ...Object.entries(WORK_TYPE_LABEL).map(([k, l]) => ({ key: k, label: l }))]} />
+          <Chips value={f.origin ?? ""} onChange={(v) => set("origin", v)}
+            items={[{ key: "", label: "Mọi nguồn" }, { key: "internal", label: "Trong hệ thống" }, { key: "external", label: "Trang việc làm khác" }]} />
+        </div>
+      </div>
       {recs.isLoading && <Loading label="Đang tìm việc làm phù hợp…" />}
       {recs.error && <p className="text-destructive">{recs.error.message}</p>}
-      {recs.data?.length === 0 && <p className="text-muted-foreground">Chưa có tin tuyển dụng phù hợp.</p>}
+      {recs.data?.length === 0 && <p className="text-muted-foreground">Chưa có tin tuyển dụng phù hợp với bộ lọc này.</p>}
       {recs.data?.map((m) => <MatchItem key={m.job.id} m={m} onApply={setApplyJob} />)}
       <ApplyDialog job={applyJob} onClose={() => setApplyJob(null)} />
     </div>

@@ -119,6 +119,16 @@ console.log("Ứng viên")
 s = await session(await login(`ungvien@${DOMAIN}`, demoPw))
 await capture(s.page, "ungvien-tong-quan", { path: "/candidate", full: true })
 await capture(s.page, "ungvien-cv-da-phan-tich", { path: "/cvs", full: true })
+await capture(s.page, "ungvien-goi-y-theo-linh-vuc", {  // gợi ý theo CV: chọn nhóm ngành hợp nhất -> lĩnh vực con, hình thức, nguồn
+  path: "/cvs",
+  before: async (p) => {
+    await p.getByRole("button", { name: "Gợi ý việc làm phù hợp" }).first().click()
+    const box = p.locator("[data-testid=recommendations]")
+    await box.getByRole("button", { name: /·\s*\d/ }).first().click()
+    await box.getByText(/Lĩnh vực con của/).waitFor()
+    await box.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 80))  // chừa thanh tiêu đề dính
+  },
+})
 await capture(s.page, "ungvien-muc-phu-hop", { path: `/jobs/${backendJob.id}`, full: true })
 await capture(s.page, "ungvien-da-ung-tuyen", { path: "/applications", full: true })
 await capture(s.page, "ungvien-viec-da-luu", { path: "/saved" })

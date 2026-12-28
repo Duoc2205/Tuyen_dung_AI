@@ -227,12 +227,18 @@ def norm_himalayas(j: dict) -> dict | None:
 
 # ---------------- gọi API: mỗi hàm lấy MỘT trang kết quả cho một từ khóa (None = lượt chung, tin mới nhất) ----------------
 def page_freelancer(client: httpx.Client, q: str | None) -> list[dict]:
-    params = {"limit": 30 if q else 100, "job_details": "true", "full_description": "true", "compact": "true"}
-    if q:
-        params["query"] = q
-    r = client.get("https://www.freelancer.com/api/projects/0.1/projects/active/", params=params)
-    r.raise_for_status()
-    return r.json()["result"]["projects"]
+    """Lượt chung: 100 dự án mới nhất + dự án của khách ở Việt Nam (countries[]=vn, có cả dự án viết tiếng Việt — các trang
+    freelance trong nước như vLance không có API công khai). Từ khóa: 30 dự án phù hợp nhất."""
+    url, base = "https://www.freelancer.com/api/projects/0.1/projects/active/", {"job_details": "true", "full_description": "true",
+                                                                                "compact": "true"}
+    out = []
+    for params in ([{"limit": 30, "query": q}] if q else [{"limit": 100}, {"limit": 50, "countries[]": "vn"}]):
+        if out:
+            time.sleep(1)
+        r = client.get(url, params={**base, **params})
+        r.raise_for_status()
+        out += r.json()["result"]["projects"]
+    return out
 
 
 def page_jobicy(client: httpx.Client, q: str | None) -> list[dict]:

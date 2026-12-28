@@ -8,7 +8,7 @@ Tài liệu mô tả thiết kế **đúng như mã nguồn hiện tại**; khi 
 
 | Nhóm | Chức năng | API chính |
 |---|---|---|
-| Ứng viên | Đăng ký/đăng nhập; tải CV (PDF, DOCX, ảnh scan ≤ 10 MB); xem thông tin trích xuất kèm trích dẫn; gợi ý việc làm và nhóm ngành; thử thêm kỹ năng (điểm thay đổi thế nào, kỹ năng nên bổ sung); lưu tin; ứng tuyển, rút hồ sơ; theo dõi tiến trình + lịch sử hồ sơ; xác nhận / xin đổi lịch phỏng vấn, tải .ics; xem thư mời (lương, ngày bắt đầu, hạn) và nhận lời / từ chối; hỏi đáp chatbot; SĐT liên hệ tùy chọn; tải về / xóa dữ liệu của mình | `/api/cvs`, `/api/match/jobs`, `/api/match/what-if`, `/api/match/skill-gains`, `/api/applications`, `POST /api/applications/{id}/offer`, `POST /api/interviews/{id}/respond`, `GET /api/interviews/{id}/ics`, `GET /api/applications/{id}/timeline`, `/api/chat/{cv_id}`, `/api/auth/me/data` |
+| Ứng viên | Đăng ký/đăng nhập; tải CV (PDF, DOCX, ảnh scan ≤ 10 MB); xem thông tin trích xuất kèm trích dẫn; gợi ý việc làm và nhóm ngành (lọc gợi ý theo nhóm ngành hợp với CV → lĩnh vực con, hình thức làm việc, nguồn tin); thử thêm kỹ năng (điểm thay đổi thế nào, kỹ năng nên bổ sung); lưu tin; ứng tuyển, rút hồ sơ; theo dõi tiến trình + lịch sử hồ sơ; xác nhận / xin đổi lịch phỏng vấn, tải .ics; xem thư mời (lương, ngày bắt đầu, hạn) và nhận lời / từ chối; hỏi đáp chatbot; SĐT liên hệ tùy chọn; tải về / xóa dữ liệu của mình | `/api/cvs`, `/api/match/jobs`, `/api/match/what-if`, `/api/match/skill-gains`, `/api/applications`, `POST /api/applications/{id}/offer`, `POST /api/interviews/{id}/respond`, `GET /api/interviews/{id}/ics`, `GET /api/applications/{id}/timeline`, `/api/chat/{cv_id}`, `/api/auth/me/data` |
 | Nhà tuyển dụng | Đăng/sửa/đóng tin (hạn nộp, ngưỡng sàng lọc sơ bộ tùy chọn); kiểm tra tin trước khi đăng; xem ứng viên đã xếp hạng kèm giải thích (danh sách / Kanban); so sánh 2–3 ứng viên; quy trình có hướng dẫn (chỉ bước chuyển hợp lệ): phỏng vấn nhiều vòng (hình thức, thời lượng, người phỏng vấn, cảnh báo trùng lịch), phiếu đánh giá phỏng vấn, thư mời nhận việc có hạn, từ chối kèm lý do + thư, mở lại; lịch phỏng vấn công ty; việc cần làm; lịch sử hồ sơ; xem xét / từ chối hàng loạt; ghi chú; xuất CSV | `/api/jobs`, `POST /api/jobs/check`, `/api/applications/job/{id}`, `PATCH /api/applications/{id}`, `POST /api/applications/bulk-status`, `POST /api/applications/{id}/interviews`, `PATCH/DELETE /api/interviews/{id}`, `PUT /api/interviews/{id}/scorecard`, `GET /api/interviews/calendar`, `PUT /api/applications/{id}/offer-letter`, `/api/applications/job/{id}/export` |
 | Quản trị viên | Quản lý người dùng (khóa/mở, cấp mật khẩu tạm khi quên mật khẩu, xóa tài khoản theo yêu cầu), tin tuyển dụng (ẩn tin vi phạm), danh mục nhóm ngành, thống kê | `/api/admin/*` |
 | Khách (không đăng nhập) | Trang chủ, tìm việc, xem tin + việc tương tự, thị trường việc làm (lương theo kinh nghiệm/nhóm ngành, kỹ năng tuyển nhiều) | `/api/jobs`, `/api/jobs/overview`, `/api/jobs/market` |
@@ -135,8 +135,8 @@ sequenceDiagram
   AI->>DB: lưu parsed, embedding, category_suggestions (done)
   API--)FE: Socket.IO "cv_parsed"
   UV->>FE: xem gợi ý việc làm
-  FE->>API: GET /api/match/jobs?cv_id=
-  API->>DB: 100 tin gần nhất theo cosine (pgvector)
+  FE->>API: GET /api/match/jobs?cv_id=[&category&subcategory&work_type&origin]
+  API->>DB: 100 tin gần nhất theo cosine (pgvector), bộ lọc nằm trong cùng truy vấn
   API->>AI: chấm điểm lại từng tin (score_cv_job)
   API-->>FE: top-k kèm thành phần điểm và lý do
 ```

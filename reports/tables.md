@@ -1,6 +1,6 @@
 # Bảng số liệu chương 4 (sinh tự động)
 
-Sinh bởi `scripts/eval/make_tables.py` lúc 2026-12-29 01:48 từ `reports/*.json`. Không sửa tay — chạy lại script sau khi cập nhật thực nghiệm. Dấu phẩy là dấu thập phân.
+Sinh bởi `scripts/eval/make_tables.py` lúc 2026-12-29 02:36 từ `reports/*.json`. Không sửa tay — chạy lại script sau khi cập nhật thực nghiệm. Dấu phẩy là dấu thập phân.
 
 ## Nguồn nhãn
 
@@ -245,61 +245,61 @@ kNN hiệu chỉnh so với kNN gốc (Top-1):
 
 Nguồn: `reports/sources.json`
 
-Ảnh chụp lấy lúc 2026-12-28T18:42:16+00:00 (UTC); số liệu thay đổi theo ngày lấy.
+Ảnh chụp lấy lúc 2026-12-28T19:33:10+00:00 (UTC); số liệu thay đổi theo ngày lấy.
 
 | Nguồn | Lần gọi | Tin thô (khác nhau) | Tin giữ lại | Thời gian (s) | Hình thức | Có thù lao | Có hạn nộp | Có nhãn N8 | Kỹ năng/tin |
 |---|---|---|---|---|---|---|---|---|---|
-| Freelancer.com | 19 | 395 | 370 | 25,6 | Freelance 370 | 100,0% | 100,0% | 83,0% | 7,4 |
-| Jobicy | 7 | 71 | 71 | 8,7 | Toàn thời gian 64, Freelance 4, Bán thời gian 3 | 66,2% | 100,0% | 77,5% | 10,4 |
+| Freelancer.com | 20 | 419 | 384 | 26,8 | Freelance 384 | 100,0% | 100,0% | 82,5% | 7,3 |
+| Jobicy | 7 | 73 | 73 | 8,3 | Toàn thời gian 66, Freelance 4, Bán thời gian 3 | 65,8% | 100,0% | 76,7% | 10,2 |
 | Remotive | 1 | 10 | 10 | 0,3 | Toàn thời gian 6, Freelance 4 | 90,0% | 0,0% | 100,0% | 9,5 |
 | Himalayas | 9 | 175 | 174 | 10,5 | Toàn thời gian 99, Freelance 69, Bán thời gian 6 | 27,6% | 100,0% | 81,6% | 7,8 |
 
-Gán nhóm ngành bằng kNN (cấu hình của hệ thống) so với nhãn N8 trên 514 tin có nhãn (111 tin còn lại không ánh xạ được, hệ thống dùng kNN):
+Gán nhóm ngành bằng kNN (cấu hình của hệ thống) so với nhãn N8 trên 525 tin có nhãn (116 tin còn lại không ánh xạ được, hệ thống dùng kNN):
 
 | Tập | n | Top-1 | KTC 95% Top-1 | Top-3 |
 |---|---|---|---|---|
-| Tất cả | 514 | 55,5% | [51,2%; 59,7%] | 83,3% |
-| Freelancer.com | 307 | 54,1% | – | 77,8% |
-| Jobicy | 55 | 58,2% | – | 89,1% |
+| Tất cả | 525 | 55,6% | [51,4%; 60,0%] | 83,6% |
+| Freelancer.com | 317 | 54,3% | – | 78,5% |
+| Jobicy | 56 | 58,9% | – | 89,3% |
 | Remotive | 10 | 70,0% | – | 90,0% |
 | Himalayas | 142 | 56,3% | – | 92,2% |
 
-Lĩnh vực con: 86,2% tin VietJobs (35.440 tin) và 90,1% tin ngoài xếp được vào một lĩnh vực con cụ thể.
+Lĩnh vực con: 86,2% tin VietJobs (35.440 tin) và 89,1% tin ngoài xếp được vào một lĩnh vực con cụ thể.
 
-Hướng 2 — tìm thêm theo từ khóa tổng hợp từ CV (accounting, sales, customer service, quality, marketing, project management; kho tin 206 → 423), top-5 theo điểm phù hợp:
+Hướng 2 — tìm thêm theo từ khóa tổng hợp từ CV (accounting, sales, customer service, quality, marketing, project management; kho tin 227 → 442), top-5 theo điểm phù hợp:
 
 | Tập CV | n | Chỉ số | Lượt chung | Lượt chung + từ khóa | Chênh lệch | KTC 95% | Wilcoxon p |
 |---|---|---|---|---|---|---|---|
-| Tất cả | 599 | P@5 nhóm ngành | 0,135 | 0,153 | 0,018 | [0,007; 0,030] | < 0,001 |
-| Tất cả | 599 | Hit@5 | 0,324 | 0,326 | 0,002 | [-0,018; 0,022] | 0,869 |
-| Tất cả | 599 | Điểm cao nhất | 0,499 | 0,508 | 0,009 | [0,007; 0,011] | < 0,001 |
-| LiveCareer tiếng Anh | 248 | P@5 nhóm ngành | 0,141 | 0,167 | 0,026 | [0,006; 0,046] | 0,010 |
-| LiveCareer tiếng Anh | 248 | Hit@5 | 0,403 | 0,387 | -0,016 | [-0,052; 0,020] | 0,371 |
-| LiveCareer tiếng Anh | 248 | Điểm cao nhất | 0,607 | 0,617 | 0,010 | [0,007; 0,013] | < 0,001 |
-| CV tổng hợp tiếng Việt | 351 | P@5 nhóm ngành | 0,130 | 0,143 | 0,013 | [0,001; 0,026] | 0,019 |
-| CV tổng hợp tiếng Việt | 351 | Hit@5 | 0,268 | 0,282 | 0,014 | [-0,009; 0,037] | 0,225 |
-| CV tổng hợp tiếng Việt | 351 | Điểm cao nhất | 0,424 | 0,431 | 0,008 | [0,006; 0,010] | < 0,001 |
-| CV thuộc nhóm ngành được tìm riêng | 163 | P@5 nhóm ngành | 0,268 | 0,367 | 0,099 | [0,065; 0,135] | < 0,001 |
-| CV thuộc nhóm ngành được tìm riêng | 163 | Hit@5 | 0,749 | 0,804 | 0,055 | [-0,006; 0,117] | 0,095 |
-| CV thuộc nhóm ngành được tìm riêng | 163 | Điểm cao nhất | 0,549 | 0,561 | 0,011 | [0,008; 0,015] | < 0,001 |
-| CV thuộc nhóm ngành khác | 436 | P@5 nhóm ngành | 0,085 | 0,073 | -0,012 | [-0,018; -0,006] | < 0,001 |
-| CV thuộc nhóm ngành khác | 436 | Hit@5 | 0,165 | 0,147 | -0,018 | [-0,032; -0,007] | 0,008 |
-| CV thuộc nhóm ngành khác | 436 | Điểm cao nhất | 0,481 | 0,488 | 0,008 | [0,006; 0,010] | < 0,001 |
+| Tất cả | 599 | P@5 nhóm ngành | 0,129 | 0,146 | 0,016 | [0,005; 0,028] | 0,007 |
+| Tất cả | 599 | Hit@5 | 0,316 | 0,321 | 0,005 | [-0,012; 0,022] | 0,564 |
+| Tất cả | 599 | Điểm cao nhất | 0,513 | 0,521 | 0,008 | [0,006; 0,009] | < 0,001 |
+| LiveCareer tiếng Anh | 248 | P@5 nhóm ngành | 0,145 | 0,164 | 0,018 | [-0,003; 0,040] | 0,054 |
+| LiveCareer tiếng Anh | 248 | Hit@5 | 0,379 | 0,383 | 0,004 | [-0,028; 0,036] | 0,808 |
+| LiveCareer tiếng Anh | 248 | Điểm cao nhất | 0,603 | 0,616 | 0,012 | [0,009; 0,016] | < 0,001 |
+| CV tổng hợp tiếng Việt | 351 | P@5 nhóm ngành | 0,118 | 0,133 | 0,015 | [0,002; 0,027] | 0,051 |
+| CV tổng hợp tiếng Việt | 351 | Hit@5 | 0,271 | 0,276 | 0,006 | [-0,011; 0,023] | 0,754 |
+| CV tổng hợp tiếng Việt | 351 | Điểm cao nhất | 0,450 | 0,454 | 0,004 | [0,003; 0,006] | < 0,001 |
+| CV thuộc nhóm ngành được tìm riêng | 163 | P@5 nhóm ngành | 0,297 | 0,377 | 0,080 | [0,044; 0,117] | < 0,001 |
+| CV thuộc nhóm ngành được tìm riêng | 163 | Hit@5 | 0,779 | 0,797 | 0,018 | [-0,037; 0,074] | 0,513 |
+| CV thuộc nhóm ngành được tìm riêng | 163 | Điểm cao nhất | 0,565 | 0,576 | 0,011 | [0,006; 0,015] | < 0,001 |
+| CV thuộc nhóm ngành khác | 436 | P@5 nhóm ngành | 0,067 | 0,059 | -0,007 | [-0,014; -0,001] | 0,071 |
+| CV thuộc nhóm ngành khác | 436 | Hit@5 | 0,142 | 0,142 | 0,000 | [-0,011; 0,011] | 1,000 |
+| CV thuộc nhóm ngành khác | 436 | Điểm cao nhất | 0,494 | 0,500 | 0,006 | [0,005; 0,008] | < 0,001 |
 
 Lọc cùng nhóm ngành (tin ngoài chỉ gợi ý khi nhóm ngành của tin thuộc top-3 nhóm ngành kNN của CV), trên kho lượt chung + từ khóa. (a) nhóm ngành của tin do kNN gán từ nội dung tin (không dùng N8); (b) như hệ thống triển khai: N8 nếu có, không thì kNN — dùng chung nhãn với tiêu chí chấm nên là cận trên. Chênh lệch, KTC, p: (a) so với không lọc.
 
 | Tập CV | n | Chỉ số | Lượt chung | + từ khóa | + từ khóa, lọc (a) | Chênh lệch | KTC 95% | Wilcoxon p | + từ khóa, lọc (b) | Tin qua lọc (a)/CV |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Tất cả | 599 | P@5 nhóm ngành | 0,135 | 0,153 | 0,228 | 0,075 | [0,060; 0,090] | < 0,001 | 0,285 | 109 |
-| Tất cả | 599 | Hit@5 | 0,324 | 0,326 | 0,394 | 0,068 | [0,043; 0,093] | < 0,001 | 0,437 | 109 |
-| LiveCareer tiếng Anh | 248 | P@5 nhóm ngành | 0,141 | 0,167 | 0,217 | 0,050 | [0,029; 0,073] | < 0,001 | 0,252 | 176 |
-| LiveCareer tiếng Anh | 248 | Hit@5 | 0,403 | 0,387 | 0,399 | 0,012 | [-0,024; 0,048] | 0,513 | 0,403 | 176 |
-| CV tổng hợp tiếng Việt | 351 | P@5 nhóm ngành | 0,130 | 0,143 | 0,236 | 0,093 | [0,073; 0,113] | < 0,001 | 0,308 | 63 |
-| CV tổng hợp tiếng Việt | 351 | Hit@5 | 0,268 | 0,282 | 0,390 | 0,108 | [0,077; 0,142] | < 0,001 | 0,462 | 63 |
-| CV thuộc nhóm ngành được tìm riêng | 163 | P@5 nhóm ngành | 0,268 | 0,367 | 0,525 | 0,158 | [0,118; 0,198] | < 0,001 | 0,585 | 134 |
-| CV thuộc nhóm ngành được tìm riêng | 163 | Hit@5 | 0,749 | 0,804 | 0,871 | 0,068 | [0,006; 0,129] | 0,028 | 0,865 | 134 |
-| CV thuộc nhóm ngành khác | 436 | P@5 nhóm ngành | 0,085 | 0,073 | 0,117 | 0,044 | [0,032; 0,057] | < 0,001 | 0,172 | 100 |
-| CV thuộc nhóm ngành khác | 436 | Hit@5 | 0,165 | 0,147 | 0,216 | 0,069 | [0,044; 0,094] | < 0,001 | 0,278 | 100 |
+| Tất cả | 599 | P@5 nhóm ngành | 0,129 | 0,146 | 0,226 | 0,080 | [0,065; 0,095] | < 0,001 | 0,281 | 115 |
+| Tất cả | 599 | Hit@5 | 0,316 | 0,321 | 0,401 | 0,080 | [0,055; 0,105] | < 0,001 | 0,411 | 115 |
+| LiveCareer tiếng Anh | 248 | P@5 nhóm ngành | 0,145 | 0,164 | 0,219 | 0,056 | [0,035; 0,078] | < 0,001 | 0,254 | 184 |
+| LiveCareer tiếng Anh | 248 | Hit@5 | 0,379 | 0,383 | 0,407 | 0,024 | [-0,012; 0,060] | 0,201 | 0,399 | 184 |
+| CV tổng hợp tiếng Việt | 351 | P@5 nhóm ngành | 0,118 | 0,133 | 0,230 | 0,097 | [0,078; 0,118] | < 0,001 | 0,300 | 66 |
+| CV tổng hợp tiếng Việt | 351 | Hit@5 | 0,271 | 0,276 | 0,396 | 0,120 | [0,088; 0,154] | < 0,001 | 0,419 | 66 |
+| CV thuộc nhóm ngành được tìm riêng | 163 | P@5 nhóm ngành | 0,297 | 0,377 | 0,547 | 0,171 | [0,130; 0,211] | < 0,001 | 0,595 | 140 |
+| CV thuộc nhóm ngành được tìm riêng | 163 | Hit@5 | 0,779 | 0,797 | 0,877 | 0,080 | [0,018; 0,141] | 0,012 | 0,865 | 140 |
+| CV thuộc nhóm ngành khác | 436 | P@5 nhóm ngành | 0,067 | 0,059 | 0,105 | 0,046 | [0,034; 0,059] | < 0,001 | 0,163 | 105 |
+| CV thuộc nhóm ngành khác | 436 | Hit@5 | 0,142 | 0,142 | 0,223 | 0,080 | [0,055; 0,108] | < 0,001 | 0,241 | 105 |
 
 ## 11. Chatbot chế độ cơ bản (phạm vi chatbot)
 
@@ -395,7 +395,7 @@ Locust: 50 người dùng đồng thời, 2 phút, 35.440 tin trong CSDL. Thời
 
 Nguồn: `reports/functional.json`
 
-Chạy lúc 2026-12-28T23:04:57: 52/52 đạt, 0 trượt, 0 bỏ qua (chi tiết từng kịch bản: `reports/functional.md`).
+Chạy lúc 2026-12-29T02:25:01: 51/52 đạt, 1 trượt, 0 bỏ qua (chi tiết từng kịch bản: `reports/functional.md`).
 
 | Nhóm | Số kịch bản | Đạt |
 |---|---|---|
@@ -410,7 +410,7 @@ Chạy lúc 2026-12-28T23:04:57: 52/52 đạt, 0 trượt, 0 bỏ qua (chi tiế
 | Bảo mật | 2 | 2 |
 | Trang chung | 2 | 2 |
 | Tự động hóa | 1 | 1 |
-| Giao diện (e2e) | 5 | 5 |
+| Giao diện (e2e) | 5 | 4 |
 
 ## 16. Đối chiếu nhãn người (N4) với nhãn tự động (N3) (kiểm tra nhãn)
 

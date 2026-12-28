@@ -1132,7 +1132,7 @@ def test_tc45_external_jobs(w):
     gốc, hình thức làm việc, nhóm ngành (ánh xạ danh mục gốc; không ánh xạ được thì kNN) và lĩnh vực con; bỏ tin không phải
     tiếng Anh/Việt; chạy lại không nhân đôi, nguồn giới hạn số lần gọi (Remotive) không bị gọi lại trong 6 giờ; tin vào bộ
     lọc hình thức/nguồn/lĩnh vực con, bộ đếm lĩnh vực, điểm phù hợp theo CV (thuật toán), chỉ gợi ý/báo cho CV cùng nhóm
-    ngành (top-3); không ứng tuyển trong hệ thống
+    ngành (top-3), gợi ý theo CV lọc được nhóm ngành -> lĩnh vực con, hình thức, nguồn; không ứng tuyển trong hệ thống
     (409); không lẫn vào thống kê thị trường; từ khóa tự tìm chỉ gồm kỹ năng có ở >= 2 ứng viên; tin không còn ở nguồn
     quá 3 ngày -> đóng; mỗi ứng viên nhiều nhất một thông báo gộp; quản trị xem trạng thái, người khác bị chặn."""
     from datetime import datetime, timedelta, timezone
@@ -1225,6 +1225,12 @@ def test_tc45_external_jobs(w):
         assert j1["id"] not in recs() and not alerted() and j1["id"] in recs(category=j1["category"])
         assert w["job"] in recs()  # tin trong hệ thống không bị lọc
         db.rollback()
+    # gợi ý theo CV lọc ngay trong truy vấn: nhóm ngành -> lĩnh vực con, hình thức, nguồn
+    mj = lambda **p: c.get("/api/match/jobs", params={"cv_id": w["cv"], **p}, headers=w["cand"])  # noqa: E731
+    assert [m["job"]["id"] for m in mj(category=j7["category"], work_type="part_time", origin="external").json()] == [j7["id"]]
+    assert [m["job"]["id"] for m in mj(category=j1["category"], subcategory="lap_trinh", origin="external").json()] == [j1["id"]]
+    assert all(m["job"]["source"] not in src.EXTERNAL for m in mj(origin="internal").json())
+    assert mj(work_type="xyz").status_code == 422 and mj(origin="all").status_code == 422
     ov = c.get("/api/jobs/overview").json()
     assert ov["external_open"] == 3 and all(x["location"] != "Từ xa" for x in ov["top_locations"])
     # chạy lại: không nhân đôi; Remotive (tối đa 4 lần/ngày) không bị gọi lại trong 6 giờ

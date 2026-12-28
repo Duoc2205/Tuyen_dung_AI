@@ -2,11 +2,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   Bot, BriefcaseBusiness, Building2, ChartColumn, Copy, Cpu, Database, ExternalLink, FileText, Globe, KeyRound, Layers, Lightbulb, LoaderCircle, Pencil, Plus, RefreshCw, Search, Send,
   ShieldCheck, Trash2, TrendingUp, UserPlus, Users, Tags} from "lucide-react"
-import { useState, type FormEvent, type ReactNode } from "react"
+import { useState, type FormEvent } from "react"
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import { toast } from "sonner"
 
-import { ConfirmButton, EmptyState, Loading, PageHeader, StatCard, categoryIcon } from "@/components/common"
+import { Chips, ConfirmButton, EmptyState, Loading, PageHeader, StatCard, categoryIcon } from "@/components/common"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { FunnelCard, OffersCard, TimingCard } from "@/components/report"
@@ -30,22 +30,6 @@ const SERIES = [
   { key: "cvs", name: "CV tải lên", color: "var(--color-chart-2)" },
   { key: "applications", name: "Ứng tuyển", color: "var(--color-chart-4)" },
 ] as const
-
-// nhóm nút chọn dạng "viên thuốc" có số đếm (lọc nhanh)
-function Chips<T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: { key: T; label: ReactNode; count?: number }[] }) {
-  return (
-    <div className="flex flex-wrap gap-2">
-      {items.map((it) => (
-        <button key={it.key} type="button" onClick={() => onChange(it.key)}
-          className={cn("flex items-center gap-2 rounded-full border px-3 py-1 text-sm transition-colors",
-            value === it.key ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:border-primary/50")}>
-          {it.label}
-          {it.count != null && <span className={cn("rounded-full px-1.5 text-xs tabular-nums", value === it.key ? "bg-white/20" : "bg-muted")}>{nf(it.count)}</span>}
-        </button>
-      ))}
-    </div>
-  )
-}
 
 function Bar({ value, max, className }: { value: number; max: number; className?: string }) {
   return (

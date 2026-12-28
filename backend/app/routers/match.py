@@ -9,6 +9,7 @@ from ..schemas import JobOut
 from ..security import require
 from ..services.recommend import recommend_jobs
 from ..services.scoring import score_application, score_cv_job
+from .jobs import WORK_TYPE_RX
 
 router = APIRouter(prefix="/api/match", tags=["match"])
 
@@ -20,16 +21,19 @@ class JobMatch(BaseModel):
 
 
 @router.get("/jobs", response_model=list[JobMatch])
-def jobs_for_cv(cv_id: int, category: str | None = None, k: int = Query(20, ge=1, le=50),
+def jobs_for_cv(cv_id: int, category: str | None = None, subcategory: str | None = None,
+                work_type: str | None = Query(None, pattern=WORK_TYPE_RX),
+                origin: str | None = Query(None, pattern="^(internal|external)$"), k: int = Query(20, ge=1, le=50),
                 user: User = Depends(require(Role.candidate)), db: Session = Depends(get_db)):
-    """Gợi ý việc làm cho CV: truy hồi bằng pgvector rồi xếp hạng lại bằng thuật toán có giải thích."""
+    """Gợi ý việc làm cho CV: truy hồi bằng pgvector rồi xếp hạng lại bằng thuật toán có giải thích. Lọc được theo nhóm
+    ngành -> lĩnh vực con, hình thức làm việc, nguồn tin."""
     cv = db.get(CV, cv_id)
     if not cv or cv.owner_id != user.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Không tìm thấy CV")
     if cv.parse_status != ParseStatus.done or cv.embedding is None:
         raise HTTPException(status.HTTP_409_CONFLICT, "CV chưa phân tích xong")
     return [JobMatch(job=JobOut.model_validate(j), score=b["total"], breakdown=b)
-            for j, b in recommend_jobs(db, cv, k=k, category=category)]
+            for j, b in recommend_jobs(db, cv, k=k, category=category, subcategory=subcategory, work_type=work_type, origin=origin)]
 
 
 @router.get("/job/{job_id}", response_model=JobMatch)
