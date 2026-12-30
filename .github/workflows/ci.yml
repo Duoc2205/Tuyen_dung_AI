@@ -1,5 +1,5 @@
 # CI: kiểm thử thư viện AI + backend (pytest) và build frontend.
-# data/ không commit nên test tích hợp cần dữ liệu (tests/backend) tự bỏ qua trên CI; chạy đầy đủ trên máy dev.
+# data/ không commit nên tests/backend dùng dữ liệu hư cấu (tests/fixtures); thực nghiệm (scripts/eval) chỉ chạy trên máy dev.
 name: CI
 on:
   push:
@@ -9,18 +9,32 @@ on:
 jobs:
   python:
     runs-on: ubuntu-latest
+    services:
+      db:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: tdai
+          POSTGRES_PASSWORD: tdai_dev
+          POSTGRES_DB: tdai
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U tdai -d tdai" --health-interval 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
+          cache-dependency-path: constraints.txt
       - name: Cài thư viện (torch bản CPU)
         run: |
-          pip install torch --index-url https://download.pytorch.org/whl/cpu
-          grep -v '^torch' requirements.txt > /tmp/req.txt
-          pip install -r /tmp/req.txt -r backend/requirements.txt
+          pip install -c constraints.txt --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt -r backend/requirements.txt
           pip install -e .
+      - uses: actions/cache@v4   # mô hình embedding (~470 MB), tải một lần
+        with:
+          path: ~/.cache/huggingface
+          key: hf-multilingual-e5-small
+      - name: Dữ liệu hư cấu cho tests/backend
+        run: python -X utf8 tests/fixtures/make_fixtures.py
       - name: Pytest
         env:
           ANTHROPIC_API_KEY: ""

@@ -117,7 +117,7 @@ data/processed/
 ```
 
 ```
-pip install -r requirements.txt
+pip install -c constraints.txt -r requirements.txt
 python scripts/data/run_all.py              # tải → xử lý → sinh CV → xuất DOCX/PDF → kiểm tra
 python scripts/data/validate_processed.py   # chỉ kiểm tra schema, tham chiếu chéo, rò rỉ split
 ```

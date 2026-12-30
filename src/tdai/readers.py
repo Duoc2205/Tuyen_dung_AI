@@ -16,16 +16,11 @@ MIN_TEXT_CHARS = 100  # PDF ít chữ hơn ngưỡng này coi là bản scan -> 
 
 
 def read_pdf(path):
-    try:
-        import pdfplumber
-        with pdfplumber.open(path) as pdf:
-            pages = [(p.extract_text() or "") for p in pdf.pages]
-        # glyph không giải mã được (thường là ký tự đầu dòng của font biểu tượng) -> dấu đầu dòng chuẩn
-        return re.sub(r"\(cid:\d+\)", "•", "\n".join(pages)), len(pages)
-    except ImportError:
-        from pypdf import PdfReader
-        r = PdfReader(str(path))
-        return "\n".join((p.extract_text() or "") for p in r.pages), len(r.pages)
+    import pdfplumber
+    with pdfplumber.open(path) as pdf:
+        pages = [(p.extract_text() or "") for p in pdf.pages]
+    # glyph không giải mã được (thường là ký tự đầu dòng của font biểu tượng) -> dấu đầu dòng chuẩn
+    return re.sub(r"\(cid:\d+\)", "•", "\n".join(pages)), len(pages)
 
 
 def read_docx(path):

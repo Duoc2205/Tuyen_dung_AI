@@ -65,7 +65,7 @@ DATASETS = {"synthetic_vi/test": "CV tổng hợp tiếng Việt (test, 351 CV �
             "synthetic_vi/manual": "Mẫu 300 cặp CV tổng hợp (nhãn N3)",
             "real_vi": "CV thật tiếng Việt (14 CV × 15 JD; nhãn N3)",
             "bitfest/test": "Bitfest tiếng Anh (test, 28 JD; nhãn N2)"}
-# Bộ nhãn N1–N8 — mô tả đầy đủ, cơ sở phương pháp và hạn chế ở docs/data.md mục 6
+# Bộ nhãn N1–N9 — mô tả đầy đủ, cơ sở phương pháp và hạn chế ở docs/data.md mục 6
 LABEL_SETS = [
     ("N1", "Mức phù hợp CV–JD theo cách sinh CV tổng hợp", "Quy tắc sinh dữ liệu"),
     ("N2", "Điểm khớp CV–JD của Bitfest", "Điểm gốc của bộ dữ liệu"),
@@ -76,11 +76,12 @@ LABEL_SETS = [
     ("N6", "Đúng/sai của 150 cảnh báo câu chữ phân biệt", "Mô hình ngôn ngữ lớn, tiêu chí cố định (BLLĐ 2019)"),
     ("N7", "200 câu hỏi kiểm thử chatbot kèm ý định", "Sinh bằng mô hình ngôn ngữ lớn"),
     ("N8", "Nhóm ngành của tin từ trang việc làm ngoài", "Danh mục gốc của nguồn, ánh xạ sang 16 nhóm theo bảng cố định"),
+    ("N9", "204 câu hỏi huấn luyện chatbot kèm ý định", "Sinh bằng mô hình ngôn ngữ lớn, bỏ câu trùng phần test của N7"),
 ]
 
 
 def sec_labels() -> str:
-    return ("Các bảng dưới dẫn chiếu nguồn nhãn theo ký hiệu N1–N8; mô tả đầy đủ, cơ sở phương pháp và hạn chế ở "
+    return ("Các bảng dưới dẫn chiếu nguồn nhãn theo ký hiệu N1–N9; mô tả đầy đủ, cơ sở phương pháp và hạn chế ở "
             "`docs/data.md` mục 6.\n\n" + table(["Ký hiệu", "Bộ nhãn", "Cách gán"], [list(r) for r in LABEL_SETS]))
 
 

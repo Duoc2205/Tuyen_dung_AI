@@ -1,10 +1,10 @@
 # Bảng số liệu chương 4 (sinh tự động)
 
-Sinh bởi `scripts/eval/make_tables.py` lúc 2026-12-31 01:35 từ `reports/*.json`. Không sửa tay — chạy lại script sau khi cập nhật thực nghiệm. Dấu phẩy là dấu thập phân.
+Sinh bởi `scripts/eval/make_tables.py` lúc 2026-12-31 03:46 từ `reports/*.json`. Không sửa tay — chạy lại script sau khi cập nhật thực nghiệm. Dấu phẩy là dấu thập phân.
 
 ## Nguồn nhãn
 
-Các bảng dưới dẫn chiếu nguồn nhãn theo ký hiệu N1–N8; mô tả đầy đủ, cơ sở phương pháp và hạn chế ở `docs/data.md` mục 6.
+Các bảng dưới dẫn chiếu nguồn nhãn theo ký hiệu N1–N9; mô tả đầy đủ, cơ sở phương pháp và hạn chế ở `docs/data.md` mục 6.
 
 | Ký hiệu | Bộ nhãn | Cách gán |
 |---|---|---|
@@ -16,6 +16,7 @@ Các bảng dưới dẫn chiếu nguồn nhãn theo ký hiệu N1–N8; mô t�
 | N6 | Đúng/sai của 150 cảnh báo câu chữ phân biệt | Mô hình ngôn ngữ lớn, tiêu chí cố định (BLLĐ 2019) |
 | N7 | 200 câu hỏi kiểm thử chatbot kèm ý định | Sinh bằng mô hình ngôn ngữ lớn |
 | N8 | Nhóm ngành của tin từ trang việc làm ngoài | Danh mục gốc của nguồn, ánh xạ sang 16 nhóm theo bảng cố định |
+| N9 | 204 câu hỏi huấn luyện chatbot kèm ý định | Sinh bằng mô hình ngôn ngữ lớn, bỏ câu trùng phần test của N7 |
 
 ## 1. Trích xuất thông tin CV theo quy tắc: phương pháp cơ sở và cải tiến (tiêu chí 2)
 
@@ -438,7 +439,7 @@ Locust: 50 người dùng đồng thời, 2 phút, 36.307 tin đang mở trong C
 
 Nguồn: `reports/functional.json`
 
-Chạy lúc 2026-12-31T01:35:43: 53/53 đạt, 0 trượt, 0 bỏ qua (chi tiết từng kịch bản: `reports/functional.md`).
+Chạy lúc 2026-12-31T03:46:13: 53/53 đạt, 0 trượt, 0 bỏ qua (chi tiết từng kịch bản: `reports/functional.md`).
 
 | Nhóm | Số kịch bản | Đạt |
 |---|---|---|

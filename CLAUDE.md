@@ -41,7 +41,7 @@ scripts/data/    pipeline dữ liệu (run_all.py, validate_processed.py, audit_
 scripts/eval/    thực nghiệm -> reports/*.json (số liệu cho chương 4)
 backend/app/     FastAPI: routers/ (auth, jobs, cvs, applications, admin, match, chat), services/ (cv_pipeline, scoring, recommend, embedding, llm, chat)
 frontend/src/    React: pages/ (candidate, recruiter, admin, chat), lib/api.ts
-tests/           pytest (pytest.ini đặt pythonpath = src, scripts/data); tests/backend cần Postgres
+tests/           pytest (pytest.ini đặt pythonpath = src, scripts/data); tests/backend cần Postgres; tests/fixtures = tin + CV hư cấu để CI chạy tests/backend không cần data/
 docs/            plan.md, design.md, diagrams/ (draw.io), data.md (thẻ dữ liệu), data_schema.md (hợp đồng schema), references.md
 data/            KHÔNG commit. data/private/ = CV thật + bảng ánh xạ id: tuyệt đối không đọc ra ngoài, không gửi đi đâu
 ```
@@ -96,5 +96,6 @@ Báo cáo 5 chương: 1 Tổng quan · 2 Cơ sở lý thuyết · 3 Phân tích 
 - Nguồn nhãn: `docs/data.md` mục 6 (N1–N9). Nhãn gán bằng LLM (N3, N5, N6, N7, N9) nêu **một lần** trong phần phương pháp, văn phong học thuật, dẫn chiếu bằng ký hiệu N*; không rải ghi chú "(do AI…)" khắp nơi, nhưng cũng không trình bày như nhãn người. `review_sheet.csv` (N4, 100 cặp) là nhãn người.
 - Test gọi LLM thì thay `services.llm.complete`/`complete_json` bằng hàm giả; không gọi API thật trong pytest.
 - shadcn trên Base UI: `<Button>` mặc định `type="button"` -> nút gửi form PHẢI ghi `type="submit"`.
+- Phiên bản thư viện khóa ở `constraints.txt` (dev, Docker, CI cùng một bộ; số liệu `reports/` sinh từ bộ này): cài thêm / nâng cấp thì sửa ở đó, build lại image, chạy pytest.
 - Không commit trừ khi người dùng yêu cầu. Không commit `data/`, `.env`, `.venv/`.
 - Người dùng muốn tiết kiệm token: làm trực tiếp, không tạo workflow/agent nhiều tầng trừ khi được yêu cầu.

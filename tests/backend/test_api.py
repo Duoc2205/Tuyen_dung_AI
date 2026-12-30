@@ -1,6 +1,7 @@
 """Test tích hợp API trên PostgreSQL thật (CSDL riêng tdai_test).
 
-Cần: docker compose up -d db. Bỏ qua nếu không kết nối được CSDL.
+Cần: docker compose up -d db + data/processed (hoặc dữ liệu hư cấu: tests/fixtures/make_fixtures.py).
+Trên máy thiếu một trong hai thì bỏ qua; trên CI (biến CI) thì không bỏ qua — thiếu là lỗi, tránh "xanh" mà chưa kiểm gì.
 """
 import os
 import sys
@@ -40,14 +41,17 @@ def _ensure_db():
 
 
 _DATA = (ROOT / "data" / "processed" / "vietjobs" / "jobs_clean.parquet").exists()
-pytestmark = [pytest.mark.skipif(not _DATA, reason="thiếu data/processed (không commit; CI bỏ qua test tích hợp)"),
-              pytest.mark.skipif(not (_DATA and _ensure_db()), reason="PostgreSQL chưa chạy (docker compose up -d db)")]
+_CI = bool(os.environ.get("CI"))
+_DB = (_DATA or _CI) and _ensure_db()
+pytestmark = [] if _CI else [
+    pytest.mark.skipif(not _DATA, reason="thiếu data/processed (tests/fixtures/make_fixtures.py)"),
+    pytest.mark.skipif(not _DB, reason="PostgreSQL chưa chạy (docker compose up -d db)")]
 
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.main import app  # noqa: E402
 
-CV_FILE = ROOT / "data" / "processed" / "synthetic_vi" / "docs" / "vi_00016.pdf"  # Java Developer
+CV_FILE = ROOT / "tests" / "fixtures" / "cv_java.pdf"  # Java Developer, người hư cấu
 
 
 @pytest.fixture(scope="module")

@@ -3,11 +3,11 @@ FROM python:3.12-slim
 RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-vie \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-COPY requirements.txt ./requirements.txt
+COPY requirements.txt constraints.txt ./
 COPY backend/requirements.txt ./requirements-backend.txt
-RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu \
- && grep -v '^torch' requirements.txt > /tmp/req.txt \
- && pip install --no-cache-dir -r /tmp/req.txt -r requirements-backend.txt
+# constraints.txt khóa phiên bản; kho pytorch cho bản torch chỉ CPU (2.x+cpu được ưu tiên hơn bản CUDA cùng số trên PyPI)
+RUN pip install --no-cache-dir -c constraints.txt --extra-index-url https://download.pytorch.org/whl/cpu \
+    -r requirements.txt -r requirements-backend.txt
 COPY pyproject.toml ./
 COPY src ./src
 RUN pip install --no-cache-dir -e .

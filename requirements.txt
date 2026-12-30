@@ -9,7 +9,6 @@ beautifulsoup4
 ftfy
 reportlab
 pypdfium2
-pypdf
 rank-bm25
 underthesea
 pytest

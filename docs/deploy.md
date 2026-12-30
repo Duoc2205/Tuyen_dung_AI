@@ -49,7 +49,7 @@ cp .env.example .env && nano .env
 | `POSTGRES_PASSWORD` | mật khẩu mạnh, sinh bằng `openssl rand -hex 16` |
 | `JWT_SECRET` | `openssl rand -hex 32` |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | tài khoản quản trị đầu tiên; mật khẩu ≥ 10 ký tự, không dùng mặc định |
-| `ANTHROPIC_API_KEY` | khóa Claude API (bỏ trống -> trích xuất theo quy tắc, chatbot tắt) |
+| `ANTHROPIC_API_KEY` | khóa Claude API (bỏ trống -> trích xuất theo quy tắc, chatbot chế độ cơ bản không cần LLM) |
 
 Không cần đặt `CORS_ORIGINS`: bản prod tự lấy `https://$DOMAIN`. Backend chạy `APP_ENV=prod` và **từ chối khởi động**
 nếu còn khóa/mật khẩu mặc định (xem `Settings.production_problems` trong `backend/app/config.py`).

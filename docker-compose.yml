@@ -11,7 +11,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tdai_dev}
       POSTGRES_DB: tdai
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"   # chỉ máy này: mật khẩu dev là mặc định, không mở ra mạng Wi-Fi
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

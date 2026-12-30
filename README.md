@@ -50,7 +50,8 @@ data/              dữ liệu (không commit); data/private/ chứa CV thật �
 
 ```bash
 python -m venv .venv
-.venv/Scripts/python.exe -m pip install -r requirements.txt   # Windows
+.venv/Scripts/python.exe -m pip install -c constraints.txt -r requirements-dev.txt -r backend/requirements.txt   # Windows; constraints.txt khóa phiên bản
+.venv/Scripts/python.exe -m pip install -e .
 ```
 OCR CV scan cần Tesseract với gói ngôn ngữ `vie` + `eng`.
 
@@ -76,7 +77,7 @@ Dev không dùng Docker cho backend/frontend: `docker compose up -d db`, rồi
 Không có `ANTHROPIC_API_KEY`: CV được phân tích bằng bộ quy tắc, trợ lý trả lời ở chế độ cơ bản (từ kết quả thuật toán, không gọi LLM).
 
 Kiểm thử: `pytest` (đơn vị + tích hợp API), `cd frontend && npx playwright test` (e2e),
-`locust -f tests/load/locustfile.py` (hiệu năng, cài bằng `pip install -r requirements-dev.txt`).
+`locust -f tests/load/locustfile.py` (hiệu năng). CI chạy đủ pytest với PostgreSQL và dữ liệu hư cấu (`tests/fixtures/`).
 Kịch bản kiểm thử chức năng 3 phân hệ, gồm bảo mật và ma trận phân quyền: `scripts/eval/eval_functional.py --e2e` ->
 [reports/functional.md](reports/functional.md) (hiện 53/53 đạt).
 Kiểm thử e2e/Locust tạo tài khoản `@example.com`; trước khi demo dọn bằng `backend/scripts/cleanup_test_data.py --apply`.
