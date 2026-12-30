@@ -13,7 +13,7 @@ OUT = Path(__file__).resolve().parents[2] / "docs" / "diagrams"
 
 INDIGO, INK, SLATE = "#4F46E5", "#1E1B4B", "#475569"
 FONT = "fontFamily=Helvetica;fontSize=12;"
-ACTOR = f"shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FFFFFF;strokeColor={INK};fontStyle=1;{FONT}"
+ACTOR = f"shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FFFFFF;strokeColor={INK};fontStyle=1;labelBackgroundColor=#FFFFFF;{FONT}"
 UC = f"ellipse;whiteSpace=wrap;html=1;spacingLeft=14;spacingRight=14;fillColor=#EEF2FF;strokeColor={INDIGO};{FONT}"
 UC_SUB = f"ellipse;whiteSpace=wrap;html=1;spacingLeft=14;spacingRight=14;fillColor=#FFF7ED;strokeColor=#EA580C;{FONT}"
 BOUNDARY = f"rounded=1;arcSize=2;whiteSpace=wrap;html=1;fillColor=none;strokeColor={SLATE};verticalAlign=top;fontStyle=1;fontSize=14;spacingTop=6;"
@@ -57,7 +57,8 @@ class Diagram:
         return i
 
     def save(self, fname: str):
-        body = "".join(self.cells)
+        # tác nhân vẽ sau cùng để nhãn (nền trắng) không bị đường nối gạch qua
+        body = "".join(sorted(self.cells, key=lambda c: 'style="shape=umlActor;' in c))
         xml = (f'<mxfile host="tdai"><diagram id="{fname}" name="{escape(self.name)}">'
                f'<mxGraphModel dx="{self.w}" dy="{self.h}" grid="1" gridSize="10" guides="1" page="1" pageWidth="{self.w}" '
                f'pageHeight="{self.h}" math="0" shadow="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/>{body}'
@@ -74,7 +75,7 @@ def usecase_overview():
     d.v("Hệ thống tuyển dụng thông minh ứng dụng AI", 170, 20, 680, 1000, BOUNDARY)
     uw, uh, row, gap = 250, 52, 64, 34
     to_left, to_right = ASSOC + "entryX=0;entryY=0.5;", ASSOC + "entryX=1;entryY=0.5;"  # nối vào đầu elip phía tác nhân
-    sec = ACTOR.replace("#FFFFFF", "#F1F5F9")
+    sec = ACTOR.replace("fillColor=#FFFFFF", "fillColor=#F1F5F9")
     left = [("Khách", ["Tìm kiếm, xem việc làm<br>(cả việc từ trang ngoài)", "Xem thị trường việc làm", "Đăng ký tài khoản", "Đăng nhập"]),
             ("Ứng viên", ["Nhận gợi ý việc làm và nhóm ngành", "Thử thêm kỹ năng", "Lưu việc làm", "Ứng tuyển, theo dõi hồ sơ",
                           "Trả lời lời mời ứng tuyển / nhận việc", "Quản lý dữ liệu cá nhân", "Quản lý CV (tải lên, xem trích xuất)",
@@ -116,7 +117,7 @@ def usecase_detail(fname, title, actor, items, extra_actor=None, note=None):
     d = Diagram(title, 1100, h + 20)
     d.v(title, 170, 20, 760, h - 20, BOUNDARY)
     a = d.v(actor, 60, top + n_rows * row / 2 - 50, 40, 80, ACTOR)
-    ext = d.v(extra_actor, 1000, top + n_rows * row / 2 - 50, 40, 80, ACTOR.replace("#FFFFFF", "#F1F5F9")) if extra_actor else None
+    ext = d.v(extra_actor, 1000, top + n_rows * row / 2 - 50, 40, 80, ACTOR.replace("fillColor=#FFFFFF", "fillColor=#F1F5F9")) if extra_actor else None
     to_right = ASSOC + "entryX=1;entryY=0.5;"
     y = top
     for label, children, link in items:
@@ -143,7 +144,8 @@ def usecase_roles():
     inc, ext = "include", "extend"
     usecase_detail("02_usecase_ung_vien", "Phân rã ca sử dụng — Ứng viên", "Ứng viên", [
         ("Tải CV lên<br>(PDF, Word, ảnh scan)", [(inc, "Ẩn danh thông tin cá nhân"), (inc, "Trích xuất thông tin<br>kèm câu trích dẫn", True)], None),
-        ("Xem gợi ý việc làm", [(inc, "Xem giải thích điểm<br>(kỹ năng khớp / thiếu)"), (ext, "Thử thêm kỹ năng")], None),
+        ("Xem gợi ý việc làm", [(inc, "Xem giải thích điểm<br>(kỹ năng khớp / thiếu)"), (ext, "Thử thêm kỹ năng"),
+                                (ext, "Tìm thêm việc cho CV<br>trên trang khác")], None),
         ("Xem gợi ý nhóm ngành", [], None),
         ("Tìm kiếm, lưu việc làm", [(ext, "Lọc theo lĩnh vực con,<br>hình thức làm việc"),
                                     (ext, "Ứng tuyển trên trang gốc<br>(việc từ trang ngoài)")], None),
@@ -189,7 +191,7 @@ GUARD = "text;html=1;align=left;verticalAlign=middle;fontSize=11;fontStyle=2;fon
 
 def sequence(fname, title, parts, steps, gap=165):
     """parts: [(khóa, nhãn, là_tác_nhân)]; steps: ("msg"|"ret", a, b, nhãn) | ("self", a, nhãn) |
-    ("alt", [(điều kiện, [steps])...]) — khung alt bao các bước con."""
+    ("alt" | "loop", [(điều kiện, [steps])...]) — khung bao các bước con; alt chỉ có một nhánh thì ghi "opt" theo UML."""
     xs = {k: 60 + i * gap for i, (k, _, _) in enumerate(parts)}
     cx = {k: x + 55 for k, x in xs.items()}
     d = Diagram(title, 60 + len(parts) * gap, 200)
@@ -209,8 +211,9 @@ def sequence(fname, title, parts, steps, gap=165):
                 later.append(("e", (cx[a], y), (cx[a] + 2, y + 22), f"{num[0]}. {label}", SELF,
                               ((cx[a] + 40, y), (cx[a] + 40, y + 22))))
                 y += 50
-            elif st[0] == "alt":
+            elif st[0] in ("alt", "loop"):
                 y0, keys, seps = y, set(), []
+                kind = "opt" if st[0] == "alt" and len(st[1]) == 1 else st[0]
                 for k, (cond, sub) in enumerate(st[1]):
                     if k == 0:
                         later.append(("g", y0 + 11, cond))
@@ -222,7 +225,7 @@ def sequence(fname, title, parts, steps, gap=165):
                     keys |= _keys(sub)
                     y = run(sub, y)
                 lo, hi = min(xs[k] for k in keys) - 12, max(xs[k] for k in keys) + 122
-                later.append(("f", lo, y0, hi - lo, y - 14 - y0, seps))
+                later.append(("f", lo, y0, hi - lo, y - 14 - y0, seps, kind))
                 y += 14
         return y
 
@@ -237,8 +240,8 @@ def sequence(fname, title, parts, steps, gap=165):
         if it[0] == "e":
             d.fe(it[1], it[2], it[3], it[4], it[5])
         elif it[0] == "f":
-            _, x, y, w, h, seps = it
-            d.v("alt", x, y, w, h, FRAME)
+            _, x, y, w, h, seps, kind = it
+            d.v(kind, x, y, w, h, FRAME)
             for sy in seps:
                 d.fe((x, sy), (x + w, sy), "", "endArrow=none;dashed=1;html=1;strokeColor=#7C3AED;")
             for g in [c for c in later if c[0] == "g" and y <= c[1] <= y + h]:
@@ -254,7 +257,7 @@ def _keys(steps):
             out |= {st[1], st[2]}
         elif st[0] == "self":
             out.add(st[1])
-        elif st[0] == "alt":
+        elif st[0] in ("alt", "loop"):
             for _, sub in st[1]:
                 out |= _keys(sub)
     return out
@@ -327,6 +330,49 @@ def sequences():
         ("msg", "api", "db", "lưu câu hỏi + trả lời (nguồn llm | rule)"),
         ("ret", "api", "fe", "câu trả lời"),
         ("ret", "fe", "uv", "hiện câu trả lời"),
+    ])
+    sequence("11_tuan_tu_dong_bo_viec_ngoai", "Biểu đồ tuần tự — Đồng bộ việc làm từ trang ngoài theo lịch", [
+        ("t", "Bộ hẹn giờ", True), ("auto", "Tự động hóa<br>(automation)", False),
+        ("src", "Đồng bộ<br>(services.sources)", False), ("ext", "API việc làm<br>công khai", False),
+        ("ai", "Thư viện AI<br>(tdai)", False), ("db", "PostgreSQL<br>+ pgvector", False), ("rt", "Socket.IO", False),
+        ("uv", "Ứng viên", True)], [
+        ("msg", "t", "auto", "mỗi 5 phút: tới khung 7h / 19h?"),
+        ("msg", "auto", "src", "sync() (không chạy chồng)"),
+        ("msg", "src", "db", "từ khóa tổng hợp: kỹ năng, nhóm ngành có ở ≥ 2 ứng viên"),
+        ("loop", [("[mỗi nguồn đã qua khoảng cách tối thiểu: Remotive 6 giờ, Himalayas 2 giờ]", [
+            ("msg", "src", "ext", "lượt chung + từng từ khóa"),
+            ("ret", "ext", "src", "tin (JSON)"),
+            ("self", "src", "chuẩn hóa; bỏ tin khác Anh–Việt, tin rác, tình nguyện"),
+            ("msg", "src", "db", "thêm / cập nhật theo source_id; đóng tin không còn thấy; ghi source_syncs")])]),
+        ("msg", "src", "ai", "mã hóa tin mới (multilingual-e5-small)"),
+        ("msg", "src", "db", "nhóm ngành (danh mục gốc ánh xạ được, không thì kNN) + lĩnh vực con"),
+        ("msg", "src", "db", "CV gần tin: bật báo việc, nhóm ngành của tin trong top-3"),
+        ("self", "src", "score_cv_job ≥ ngưỡng -> một thông báo gộp / ứng viên"),
+        ("msg", "src", "rt", "\"job_match\" (tin ngoài)"),
+        ("ret", "rt", "uv", "thông báo việc mới; ứng tuyển trên trang gốc"),
+    ])
+    sequence("12_tuan_tu_tim_them_theo_cv", "Biểu đồ tuần tự — Ứng viên tự tìm thêm việc cho một CV trên trang khác", [
+        ("uv", "Ứng viên", True), ("fe", "Giao diện<br>(React)", False), ("api", "API<br>(match/external)", False),
+        ("src", "services.sources", False), ("ext", "Freelancer.com,<br>Jobicy, Himalayas", False),
+        ("ai", "Thư viện AI<br>(tdai)", False), ("db", "PostgreSQL<br>+ pgvector", False)], [
+        ("msg", "uv", "fe", "bấm \"Tìm thêm trên trang khác\""),
+        ("msg", "fe", "api", "GET /api/match/external/{cv_id}"),
+        ("msg", "api", "src", "cv_queries (≤ 3 từ khóa)"),
+        ("ret", "api", "fe", "từ khóa sẽ gửi, số lượt còn"),
+        ("msg", "uv", "fe", "xem đúng từ khóa, bấm \"Tìm ngay\""),
+        ("msg", "fe", "api", "POST /api/match/external/{cv_id}"),
+        ("alt", [("[đã dùng hết 3 lượt hôm nay]", [("ret", "api", "fe", "429 — thử lại vào ngày mai")]),
+                 ("[còn lượt]", [
+            ("msg", "api", "src", "search_for_cv(từ khóa)"),
+            ("msg", "src", "ext", "từng từ khóa, 3 nguồn song song"),
+            ("ret", "ext", "src", "tin (JSON)"),
+            ("msg", "src", "db", "thêm / cập nhật tin; source_syncs (trigger cv, không lưu từ khóa)"),
+            ("msg", "src", "ai", "mã hóa + nhóm ngành, lĩnh vực con cho tin mới"),
+            ("msg", "api", "db", "tin tìm được đang mở"),
+            ("self", "api", "giữ tin cùng nhóm ngành top-3 của CV"),
+            ("msg", "api", "ai", "score_cv_job(CV, tin)"),
+            ("ret", "api", "fe", "tin xếp theo điểm, có giải thích")])]),
+        ("ret", "fe", "uv", "hiện kết quả; ứng tuyển trên trang gốc"),
     ])
 
 

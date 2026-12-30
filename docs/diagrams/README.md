@@ -15,6 +15,8 @@ hoặc bản draw.io cài trên máy; ảnh `png/` (độ phân giải ×2) dùn
 | `08_trang_thai_ho_so` | Sơ đồ trạng thái hồ sơ ứng tuyển (đến "Đã tuyển" / "Từ chối") | 3.3 |
 | `09_erd` | Lược đồ CSDL (users, jobs, cvs, applications, notifications, ...) | 3.3 |
 | `10_kien_truc` | Kiến trúc triển khai Docker Compose (Caddy, nginx, FastAPI, PostgreSQL + pgvector, Claude API) | 3.4 |
+| `11_tuan_tu_dong_bo_viec_ngoai` | Trình tự: đồng bộ việc làm từ trang ngoài theo khung giờ (từ khóa tổng hợp ≥ 2 ứng viên, khoảng cách tối thiểu từng nguồn, chuẩn hóa, mã hóa + nhóm ngành, báo việc gộp) | 3.2 |
+| `12_tuan_tu_tim_them_theo_cv` | Trình tự: ứng viên tự tìm thêm việc cho một CV (xem trước từ khóa, giới hạn lượt, 3 nguồn song song, lọc cùng nhóm ngành, chấm điểm thuật toán) | 3.2 |
 
 ## Sinh lại
 

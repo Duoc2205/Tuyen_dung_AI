@@ -1,7 +1,7 @@
 # Thiết kế hệ thống (tư liệu cho Chương 3)
 
 Tài liệu mô tả thiết kế **đúng như mã nguồn hiện tại**; khi mã đổi thì cập nhật file này. Sơ đồ dưới đây viết bằng Mermaid
-(GitHub hiển thị trực tiếp); bản draw.io để đưa vào báo cáo (10 sơ đồ: ca sử dụng, tuần tự, trạng thái, ERD, kiến trúc)
+(GitHub hiển thị trực tiếp); bản draw.io để đưa vào báo cáo (12 sơ đồ: ca sử dụng, tuần tự, trạng thái, ERD, kiến trúc)
 ở [`docs/diagrams/`](diagrams/README.md), sinh từ `scripts/docs/make_diagrams.py`.
 
 ## 3.1 Yêu cầu của ba nhóm người dùng
