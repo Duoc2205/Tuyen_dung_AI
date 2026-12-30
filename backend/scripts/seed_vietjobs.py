@@ -78,7 +78,7 @@ def main():
                        edu_min=r.education_level_min or "khong_yeu_cau", exp_months=int(r.experience_months or 0),
                        location=", ".join(r.provinces)[:255] if r.provinces is not None and len(r.provinces) else None,
                        salary_min=_f(r.salary_min_mil), salary_max=_f(r.salary_max_mil),
-                       source="vietjobs", source_id=r.jd_id, is_open=True,
+                       source="vietjobs", source_id=r.jd_id, is_open="{{" not in r.job_title,  # tiêu đề còn mã mẫu của trang gốc -> không hiển thị
                        work_type=work_type_vietjobs(r.contract_type),
                        subcategory=subcategory(r.category, r.job_title, list(r.technical_skills))))
             new += 1

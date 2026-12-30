@@ -1,6 +1,6 @@
 # Kết quả kịch bản kiểm thử chức năng
 
-Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-29T05:02:22. Tổng 53 kịch bản: 53 đạt, 0 không đạt, 0 bỏ qua.
+Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-31T00:41:59. Tổng 53 kịch bản: 53 đạt, 0 không đạt, 0 bỏ qua.
 
 | Mã | Phân hệ | Kịch bản | Công cụ | Kết quả |
 |---|---|---|---|---|
@@ -33,7 +33,7 @@ Sinh bởi `scripts/eval/eval_functional.py` lúc 2026-12-29T05:02:22. Tổng 53
 | TC25 | Ứng viên | Ứng viên lưu/bỏ lưu tin (lưu lặp không nhân bản), xem danh sách đã lưu; NTD/khách không dùng được; tin đã lưu có trong dữ liệu tải về và bị xóa theo tài khoản. | pytest | Đạt |
 | TC26 | Nhà tuyển dụng | NTD hẹn lịch phỏng vấn -> hồ sơ sang "Phỏng vấn", ứng viên thấy giờ/địa điểm và nhận thông báo; dời lịch, hủy lịch; không hẹn giờ quá khứ, không hẹn cho hồ sơ đã từ chối, NTD công ty khác không hẹn được. | pytest | Đạt |
 | TC27 | Ứng viên | NTD đăng tin mới -> ứng viên có CV phù hợp (thuật toán chấm) nhận thông báo "job_match" kèm điểm; ứng viên tắt báo việc trong hồ sơ thì không nhận; NTD không nhận. | pytest | Đạt |
-| TC28 | Ứng viên | Chưa có khóa Claude API -> chatbot chế độ cơ bản (source = rule) trả lời theo mẫu từ kết quả thuật toán (việc phù hợp, giải thích điểm, kỹ năng thiếu, nhóm ngành, thông tin CV); có khóa nhưng LLM lỗi -> cũng về chế độ cơ bản. | pytest | Đạt |
+| TC28 | Ứng viên | Chưa có khóa Claude API -> chatbot chế độ cơ bản (source = rule) trả lời theo mẫu từ kết quả thuật toán (việc phù hợp, việc theo hình thức hoặc trang ngoài, giải thích điểm, kỹ năng thiếu, nhóm ngành, thông tin CV); có khóa nhưng LLM lỗi -> cũng về chế độ cơ bản. | pytest | Đạt |
 | TC29 | Ứng viên | Chatbot chế độ cơ bản nhận dạng đúng ý định câu hỏi tiếng Việt có/không dấu. | pytest | Đạt |
 | TC30 | Bảo mật | Sai mật khẩu 5 lần -> email bị khóa tạm (429, kể cả khi nhập đúng), email khác không bị ảnh hưởng, đăng nhập đúng trước ngưỡng thì xóa bộ đếm; file đổi đuôi (nội dung không phải PDF/PNG) bị từ chối 415. | pytest | Đạt |
 | TC31 | Trang chung | Trang chủ có số nhóm ngành, lương theo nhóm, địa điểm và kỹ năng tuyển nhiều; tin mới làm mới số liệu. | pytest | Đạt |

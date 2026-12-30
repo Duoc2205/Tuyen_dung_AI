@@ -58,7 +58,7 @@ const SUGGESTIONS: { icon: LucideIcon; text: string }[] = [
   { icon: FileText, text: "CV của tôi nên cải thiện phần nào?" },
   { icon: Lightbulb, text: "Nhóm ngành nào hợp với tôi nhất?" },
 ]
-const FOLLOW_UPS = ["Việc làm nào phù hợp với tôi nhất?", "Tôi còn thiếu kỹ năng gì?", "Nhóm ngành nào hợp với tôi?", "CV nên cải thiện phần nào?"]
+const FOLLOW_UPS = ["Việc làm nào phù hợp với tôi nhất?", "Có việc freelance nào hợp với tôi không?", "Tôi còn thiếu kỹ năng gì?", "Nhóm ngành nào hợp với tôi?", "CV nên cải thiện phần nào?"]
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })
 

@@ -1,6 +1,6 @@
 # Bảng số liệu chương 4 (sinh tự động)
 
-Sinh bởi `scripts/eval/make_tables.py` lúc 2026-12-29 05:02 từ `reports/*.json`. Không sửa tay — chạy lại script sau khi cập nhật thực nghiệm. Dấu phẩy là dấu thập phân.
+Sinh bởi `scripts/eval/make_tables.py` lúc 2026-12-31 00:42 từ `reports/*.json`. Không sửa tay — chạy lại script sau khi cập nhật thực nghiệm. Dấu phẩy là dấu thập phân.
 
 ## Nguồn nhãn
 
@@ -338,7 +338,9 @@ Bộ câu hỏi N7. Chế độ cơ bản (không gọi LLM).
 | dev | 96 | 100,0% | [100,0%; 100,0%] | 1,000 | 100,0% (10) |
 | test | 104 | 77,9% | [69,2%; 85,6%] | 0,791 | 100,0% (12) |
 
-Độ trung thực: 8.000 câu trả lời trên 40 CV, 38.139 khẳng định, 0 khẳng định không có trong dữ liệu (tỷ lệ có căn cứ 100,0%), 29,7 s.
+Độ trung thực: 8.000 câu trả lời trên 40 CV, 38.191 khẳng định, 0 khẳng định không có trong dữ liệu (tỷ lệ có căn cứ 100,0%), 31,1 s.
+
+Câu hỏi có điều kiện (freelance, bán thời gian, trang việc làm khác) trên cùng 40 CV: 240 câu trả lời, 2.100 khẳng định, 0 khẳng định không có trong dữ liệu; 117/120 danh sách có việc; 177/177 việc từ trang ngoài được nêu đúng nguồn; 120/120 câu hỏi tiếp dùng đúng danh sách vừa hiện.
 
 ## 12. Kiểm tra câu chữ phân biệt trong tin tuyển dụng (mở rộng)
 
@@ -421,7 +423,7 @@ Locust: 50 người dùng đồng thời, 2 phút, 35.440 tin trong CSDL. Thời
 
 Nguồn: `reports/functional.json`
 
-Chạy lúc 2026-12-29T05:02:22: 53/53 đạt, 0 trượt, 0 bỏ qua (chi tiết từng kịch bản: `reports/functional.md`).
+Chạy lúc 2026-12-31T00:41:59: 53/53 đạt, 0 trượt, 0 bỏ qua (chi tiết từng kịch bản: `reports/functional.md`).
 
 | Nhóm | Số kịch bản | Đạt |
 |---|---|---|

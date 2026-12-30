@@ -421,7 +421,7 @@ def test_tc27_job_alerts(w, monkeypatch):
 
 def test_tc28_chatbot_basic_mode(w, monkeypatch):
     """TC28: chưa có khóa Claude API -> chatbot chế độ cơ bản (source = rule) trả lời theo mẫu từ kết quả thuật toán
-    (việc phù hợp, giải thích điểm, kỹ năng thiếu, nhóm ngành, thông tin CV); có khóa nhưng LLM lỗi -> cũng về chế độ cơ bản."""
+    (việc phù hợp, việc theo hình thức hoặc trang ngoài, giải thích điểm, kỹ năng thiếu, nhóm ngành, thông tin CV); có khóa nhưng LLM lỗi -> cũng về chế độ cơ bản."""
     from app.config import settings
     from app.services import llm
     c, h, cv = w["c"], w["cand"], w["cv"]
@@ -441,6 +441,23 @@ def test_tc28_chatbot_basic_mode(w, monkeypatch):
     assert "Nhóm ngành" in ask("Nhóm ngành nào hợp với tôi?") or "chưa tính" in ask("Nhóm ngành nào hợp với tôi?")
     assert "Kỹ năng chuyên môn" in ask("Tóm tắt thông tin CV của tôi")
     assert "chế độ cơ bản" in ask("Thời tiết hôm nay thế nào?")
+
+    # việc lấy từ trang ngoài: dữ liệu cho chatbot kèm tên nguồn (đổi tạm trong phiên rồi hoàn tác)
+    from app.db import SessionLocal
+    from app.models import CV, Job
+    from app.services.chat import context_data
+    with SessionLocal() as db:
+        row, j = db.get(CV, cv), db.get(Job, jobs[0]["job"]["id"])
+        j.source, j.work_type, j.category = "jobicy", "freelance", (row.category_suggestions or [{"category": j.category}])[0]["category"]
+        db.flush()
+        src = {x["id"]: x["external_source"] for x in context_data(db, row)["recommended_jobs"]}
+        free = context_data(db, row, where={"work_type": "freelance", "origin": "external"})
+        types = {db.get(Job, x["id"]).work_type for x in free["recommended_jobs"]}
+        db.rollback()
+    assert src[jobs[0]["job"]["id"]] == "Jobicy" and all(v is None for k, v in src.items() if k != jobs[0]["job"]["id"])
+    assert types == {"freelance"} and free["recommended_jobs"][0]["external_source"] and "freelance" in free["job_filter"]
+    # hỏi việc freelance qua API: danh sách (hoặc báo chưa có) theo đúng điều kiện
+    assert "việc freelance" in ask("Có việc freelance nào hợp với tôi không?")
 
     def broken(system, messages, max_tokens=4000):
         raise llm.LLMUnavailable("hết hạn mức")

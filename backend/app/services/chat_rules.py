@@ -32,9 +32,20 @@ INTENTS = [
                  r"can them", r"chua (co|dap ung)", r"khoang trong", r"\bmissing\b", r"\blearn\b"]),
     ("category", [r"nhom nganh", r"nhom nghe", r"\bnganh\b", r"linh vuc", r"\bfield\b", r"\bindustry\b"]),
     ("jobs", [r"viec (lam )?nao", r"(cong viec|vi tri|viec lam) (phu hop|hop)", r"phu hop nhat", r"goi y", r"ung tuyen",
-              r"\bjobs?\b", r"\bapply\b", r"lam (o )?dau", r"\bviec\b", r"\bvi tri\b"]),
+              r"\bjobs?\b", r"\bapply\b", r"\bfreelance\b", r"part[ -]?time", r"lam (o )?dau", r"\bviec\b", r"\bvi tri\b"]),
     ("profile", [r"tom tat", r"ky nang (cua toi|toi co)", r"\bcv cua toi\b", r"kinh nghiem", r"hoc van",
                  r"ngoai ngu", r"\bthong tin\b"]),
+]
+
+
+# điều kiện việc làm nêu trong câu hỏi (đã bỏ dấu) -> bộ lọc của recommend_jobs, cách gọi trong câu trả lời
+JOB_FILTERS = [
+    ("work_type", "freelance", r"\bfreelance\b|cong tac vien", "freelance"),
+    ("work_type", "part_time", r"part[ -]?time|ban thoi gian|thoi vu|lam them", "bán thời gian"),
+    ("work_type", "internship", r"thuc tap|\bintern", "thực tập"),
+    ("work_type", "full_time", r"full[ -]?time|toan thoi gian", "toàn thời gian"),
+    ("origin", "external", r"(trang|nguon|web) (viec lam )?(khac|ngoai)|ben ngoai|freelancer\.com|jobicy|remotive|himalayas",
+     "trên trang việc làm khác"),
 ]
 
 
@@ -50,6 +61,25 @@ def detect_intent(question: str) -> str:
         if any(re.search(p, q) for p in pats):
             return name
     return "unknown"
+
+
+def job_filter(question: str, past: list[str] = ()) -> dict:
+    """Bộ lọc việc làm theo câu hỏi ("việc freelance", "việc trên trang khác"). Hỏi tiếp "vì sao việc 1 phù hợp?" thì giữ bộ lọc
+    của lần hỏi việc gần nhất, để "việc 1" đúng là việc 1 của danh sách vừa hiện. past: các câu đã hỏi, cũ -> mới."""
+    intent, q, out = detect_intent(question), _plain(question), {}
+    if intent not in ("jobs", "explain"):
+        return out
+    for field, value, pat, _ in JOB_FILTERS:
+        if field not in out and re.search(pat, q):
+            out[field] = value
+    if not out and intent == "explain":
+        prev = next((x for x in reversed(past) if detect_intent(x) == "jobs"), None)
+        return job_filter(prev) if prev else out
+    return out
+
+
+def filter_label(where: dict) -> str:
+    return " ".join(label for field, value, _, label in JOB_FILTERS if where.get(field) == value)
 
 
 def _months(m) -> str:
@@ -83,10 +113,14 @@ def _pick_job(question: str, jobs: list[dict]) -> dict | None:
 
 
 def _job_line(i: int, j: dict) -> str:
-    return f"{i}. **{j['title']}** — phù hợp {j['score_percent']}%"
+    src = f" (tin từ {j['external_source']})" if j.get("external_source") else ""
+    return f"{i}. **{j['title']}** — phù hợp {j['score_percent']}%{src}"
 
 
-def _no_jobs() -> str:
+def _no_jobs(data: dict) -> str:
+    if data.get("job_filter"):
+        return (f"Hiện chưa có việc {data['job_filter']} nào đang mở phù hợp với CV này. "
+                "Bạn có thể bấm “Tìm thêm trên trang khác” ở phần gợi ý việc làm của CV.")
     return "Hiện hệ thống chưa có việc làm gợi ý cho CV này (CV chưa có vector hoặc chưa có tin đang mở)."
 
 
@@ -100,19 +134,22 @@ def answer(question: str, data: dict, category_name=lambda c: c) -> str:
     if intent == "greet":
         return ("Chào bạn! Mình trả lời dựa trên CV của bạn và kết quả so khớp của hệ thống. Bạn có thể hỏi:\n"
                 "- Việc làm nào phù hợp với tôi nhất?\n- Vì sao việc đầu tiên được gợi ý?\n"
-                "- Tôi còn thiếu kỹ năng gì?\n- CV của tôi nên cải thiện phần nào?\n- Nhóm ngành nào hợp với tôi?")
+                "- Có việc freelance nào hợp với tôi không?\n- Tôi còn thiếu kỹ năng gì?\n- CV của tôi nên cải thiện phần nào?\n- Nhóm ngành nào hợp với tôi?")
 
     if intent == "jobs":
         if not jobs:
-            return _no_jobs()
+            return _no_jobs(data)
         lines = [_job_line(i, j) for i, j in enumerate(jobs, 1)]
-        return ("Các việc làm hợp nhất với CV của bạn (điểm do thuật toán so khớp tính):\n" + "\n".join(lines)
+        note = ("\n\nViệc ghi “tin từ…” lấy từ trang việc làm khác: mở chi tiết tin rồi ứng tuyển trên trang gốc."
+                if any(j.get("external_source") for j in jobs) else "")
+        kind = f"việc {data['job_filter']}" if data.get("job_filter") else "việc làm"
+        return (f"Các {kind} hợp nhất với CV của bạn (điểm do thuật toán so khớp tính):\n" + "\n".join(lines) + note
                 + "\n\nHỏi “vì sao việc 1 phù hợp?” để xem chi tiết từng việc.")
 
     if intent == "explain":
         j = _pick_job(question, jobs)
         if not j:
-            return _no_jobs()
+            return _no_jobs(data)
         parts = [f"- {PART_VI.get(k, k)}: {round(v * 100)}%" for k, v in (j.get("score_parts") or {}).items() if v is not None]
         out = [f"**{j['title']}** được tính phù hợp **{j['score_percent']}%**. Điểm thành phần:", *parts]
         if j.get("matched_skills"):
@@ -120,12 +157,14 @@ def answer(question: str, data: dict, category_name=lambda c: c) -> str:
         why = [r for r in j.get("reasons") or [] if not r.startswith("Mức tương đồng")]  # tương đồng đã có ở trên
         if why:
             out.append("Chi tiết:\n" + "\n".join(f"- {r}" for r in why))
+        if j.get("external_source"):
+            out.append(f"Tin lấy từ {j['external_source']} — bạn ứng tuyển trên trang gốc.")
         out.append("Điểm chỉ hỗ trợ tham khảo, không quyết định kết quả tuyển dụng.")
         return "\n".join(out)
 
     if intent == "missing":
         if not jobs:
-            return _no_jobs()
+            return _no_jobs(data)
         cnt = Counter(s for j in jobs for s in (j.get("missing_skills") or []))
         if not cnt:
             return "Bạn đã đáp ứng đủ các kỹ năng được ghi trong những việc làm được gợi ý."

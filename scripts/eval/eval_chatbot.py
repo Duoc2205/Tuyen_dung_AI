@@ -28,6 +28,10 @@ from app.services.chat_check import check  # noqa: E402
 from tdai.metrics import mean_ci  # noqa: E402
 
 QFILE = ROOT / "scripts" / "eval" / "chatbot_questions.jsonl"
+# câu hỏi có điều kiện hình thức / nguồn tin, kèm câu hỏi tiếp về một việc trong danh sách vừa hiện
+FILTER_QS = [("Có việc freelance nào hợp với tôi không?", "Vì sao việc 1 phù hợp?"),
+             ("Tìm việc trên trang khác cho tôi", "Vì sao việc 2 phù hợp?"),
+             ("Có việc bán thời gian nào không?", "Vì sao việc 1 được gợi ý?")]
 INTENTS = ["greet", "jobs", "explain", "missing", "improve", "category", "profile", "unknown"]
 
 
@@ -87,7 +91,9 @@ def grounding(qs, n_cv):
     cvs = cvs[cvs.split == "test"].sample(n=n_cv, random_state=42)
     parser = _get_parser()
     out = {"answers": 0, "claims": 0, "unsupported": 0, "answers_with_claims": 0, "answers_fully_grounded": 0,
-           "by_intent": defaultdict(lambda: {"answers": 0, "claims": 0, "unsupported": 0}), "examples": []}
+           "by_intent": defaultdict(lambda: {"answers": 0, "claims": 0, "unsupported": 0}), "examples": [],
+           "filtered": {"answers": 0, "claims": 0, "unsupported": 0, "lists": 0, "lists_with_jobs": 0, "external_jobs": 0,
+                        "external_named": 0, "followup_same_list": 0}}
     t0 = time.perf_counter()
     with SessionLocal() as db:
         names = {c.slug: c.name for c in db.scalars(select(Category))}
@@ -115,6 +121,24 @@ def grounding(qs, n_cv):
                     out["answers_fully_grounded"] += not res["unsupported"]
                 if res["unsupported"] and len(out["examples"]) < 20:
                     out["examples"].append({"cv_id": r.cv_id, "q": q["q"], "unsupported": res["unsupported"]})
+            f, t1 = out["filtered"], time.perf_counter()  # đo riêng, không tính vào "seconds"
+            for q, follow in FILTER_QS:
+                where = chat_rules.job_filter(q)
+                data = context_data(db, cv, where=where)
+                first = chat_rules.answer(q, data, cname)
+                f["lists"] += 1
+                f["lists_with_jobs"] += bool(data["recommended_jobs"])
+                f["external_jobs"] += sum(bool(j["external_source"]) for j in data["recommended_jobs"])
+                f["external_named"] += first.count("(tin từ ")
+                f["followup_same_list"] += chat_rules.job_filter(follow, [q]) == where
+                for ans in (first, chat_rules.answer(follow, data, cname)):
+                    res = check(ans, data, cname)
+                    f["answers"] += 1
+                    f["claims"] += res["claims"]
+                    f["unsupported"] += len(res["unsupported"])
+                    if res["unsupported"] and len(out["examples"]) < 20:
+                        out["examples"].append({"cv_id": r.cv_id, "q": q, "unsupported": res["unsupported"]})
+            t0 += time.perf_counter() - t1
     out["by_intent"] = dict(out["by_intent"])
     out["claim_support_rate"] = round(1 - out["unsupported"] / out["claims"], 4) if out["claims"] else None
     out["fully_grounded_rate"] = round(out["answers_fully_grounded"] / out["answers_with_claims"], 4) if out["answers_with_claims"] else None
@@ -144,6 +168,7 @@ def main():
         g = rep["grounding"]
         print(f"[grounding] {g['answers']} câu trả lời, {g['claims']} khẳng định, không có trong dữ liệu: {g['unsupported']}"
               f" -> tỷ lệ có căn cứ {g['claim_support_rate']}, câu trả lời hoàn toàn có căn cứ {g['fully_grounded_rate']}")
+        print("[theo điều kiện]", g["filtered"])
     out = ROOT / a.out
     out.write_text(json.dumps(rep, ensure_ascii=False, indent=1), encoding="utf-8")
     print("->", out)

@@ -244,11 +244,16 @@ def sec_chatbot(c) -> str:
             rows.append([lab, v["n"], pct(v["accuracy"]), ci(v["accuracy_ci95"], pct), num(v["macro_f1"]),
                          f"{pct(v['job_ref_accuracy'])} ({v['job_ref_n']})"])
     g = c["grounding"]
+    f = g["filtered"]
     return ("Bộ câu hỏi N7. Chế độ cơ bản (không gọi LLM).\n\n" +
             table(["Tập", "Số câu", "Độ chính xác ý định", "KTC 95%", "Macro-F1", "Nhận đúng việc được nhắc"], rows) +
             f"\n\nĐộ trung thực: {n0(g['answers'])} câu trả lời trên {g['n_cv']} CV, {n0(g['claims'])} khẳng định, "
             f"{g['unsupported']} khẳng định không có trong dữ liệu (tỷ lệ có căn cứ {pct(g['claim_support_rate'])}), "
-            f"{num(g['seconds'], 1)} s.")
+            f"{num(g['seconds'], 1)} s."
+            f"\n\nCâu hỏi có điều kiện (freelance, bán thời gian, trang việc làm khác) trên cùng {g['n_cv']} CV: {n0(f['answers'])} câu trả lời, "
+            f"{n0(f['claims'])} khẳng định, {f['unsupported']} khẳng định không có trong dữ liệu; {f['lists_with_jobs']}/{f['lists']} danh sách có việc; "
+            f"{f['external_named']}/{f['external_jobs']} việc từ trang ngoài được nêu đúng nguồn; "
+            f"{f['followup_same_list']}/{f['lists']} câu hỏi tiếp dùng đúng danh sách vừa hiện.")
 
 
 def sec_jd_check(j) -> str:

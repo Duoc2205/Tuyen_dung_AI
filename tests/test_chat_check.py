@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 from app.services.chat_check import check  # noqa: E402
-from app.services.chat_rules import answer, detect_intent  # noqa: E402
+from app.services.chat_rules import answer, detect_intent, filter_label, job_filter  # noqa: E402
 
 DATA = {
     "extracted": {"technical_skills": ["python", "sql"], "soft_skills": ["giao tiếp"], "languages": ["tiếng anh"],
@@ -17,7 +17,8 @@ DATA = {
          "reasons": ["Mức tương đồng nội dung cao"]},
         {"title": "Lập trình viên Python", "score_percent": 64,
          "score_parts": {"skills": 0.33, "semantic": 0.7, "education": 1.0, "experience": 0.5},
-         "matched_skills": ["python"], "missing_skills": ["power bi", "django"], "reasons": []},
+         "matched_skills": ["python"], "missing_skills": ["power bi", "django"], "reasons": [],
+         "external_source": "Jobicy"},
     ],
 }
 CATS = {"cntt": "Công nghệ thông tin", "ke_toan": "Kế toán"}.get
@@ -36,7 +37,36 @@ def test_check_detects_fabrication():
     bad = check("**Kỹ sư AI** phù hợp 95%.\n- django (cần ở 2/2 việc)\nKỹ năng bạn đáp ứng: python, rust.\n"
                 "1. Ngân hàng — 81%", DATA, CATS)["unsupported"]
     assert any("95%" in b for b in bad) and any("django" in b for b in bad)
+    data = {"recommended_jobs": [DATA["recommended_jobs"][0] | {"title": "Kế toán (remote 50%)"}]}  # phần trăm nằm trong tên việc có thật
+    assert check(answer("Việc nào hợp với tôi?", data), data)["unsupported"] == []
+    assert check("**Kế toán (remote 50%)** — phù hợp 51%", data)["unsupported"] == ["phần trăm 51%"]
     assert any("Kỹ sư AI" in b for b in bad) and any("rust" in b for b in bad) and any("Ngân hàng" in b for b in bad)
+
+
+def test_external_jobs_named_with_source():
+    """Việc từ trang ngoài: nêu đúng nguồn + nhắc ứng tuyển trên trang gốc; việc trong hệ thống thì không; gán sai nguồn bị bắt."""
+    a = answer("Việc nào hợp với tôi?", DATA, CATS)
+    assert a.count("(tin từ Jobicy)") == 1 and "64% (tin từ Jobicy)" in a and "trang gốc" in a
+    b2, b1 = answer("Vì sao việc 2 phù hợp?", DATA, CATS), answer("Vì sao việc 1 phù hợp?", DATA, CATS)
+    assert "Tin lấy từ Jobicy" in b2 and "trang gốc" in b2 and "trang gốc" not in b1
+    for wrong in (a.replace("Jobicy", "Remotive"), b2.replace("Jobicy", "Remotive"),
+                  "1. **Chuyên viên phân tích dữ liệu** — phù hợp 78% (tin từ Jobicy)"):
+        assert any("nguồn" in x for x in check(wrong, DATA, CATS)["unsupported"]), wrong
+
+
+def test_job_filter_from_question():
+    """Hỏi việc theo hình thức / trang ngoài -> bộ lọc; hỏi tiếp "vì sao việc 1" giữ bộ lọc của danh sách vừa hiện."""
+    free = "Có việc freelance nào hợp với tôi không?"
+    cases = {free: {"work_type": "freelance"}, "co viec part-time khong": {"work_type": "part_time"},
+             "Tìm việc trên trang khác giúp tôi": {"origin": "external"}, "có freelance ở trang ngoài không": {"work_type": "freelance", "origin": "external"},
+             "Việc nào hợp với tôi?": {}, "CV có kinh nghiệm thực tập thì nên cải thiện gì?": {}}
+    assert {q: job_filter(q) for q in cases} == cases
+    why = "Vì sao việc 1 phù hợp?"
+    assert job_filter(why, ["Việc nào hợp với tôi?", free]) == {"work_type": "freelance"}
+    assert job_filter(why, [free, "Việc nào hợp với tôi?"]) == {} == job_filter(why) == job_filter("Tôi còn thiếu kỹ năng gì?", [free])
+    data = DATA | {"job_filter": filter_label(job_filter(free))}
+    assert answer(free, data, CATS).startswith("Các việc freelance hợp nhất") and check(answer(free, data, CATS), data, CATS)["unsupported"] == []
+    assert "chưa có việc freelance" in answer(free, data | {"recommended_jobs": []}, CATS)
 
 
 def test_intents_and_score_change_refusal():

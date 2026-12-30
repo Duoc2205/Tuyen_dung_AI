@@ -7,7 +7,8 @@ Hàm check() trích các "khẳng định" kiểm chứng được trong câu tr
   - "cần ở n/N việc": kỹ năng phải nằm trong kỹ năng còn thiếu và n đúng bằng số việc yêu cầu;
   - cụm in đậm (tên việc) phải là chức danh của việc được gợi ý;
   - danh sách kỹ năng/ngoại ngữ sau nhãn ("Kỹ năng bạn đáp ứng: ...") phải có trong dữ liệu;
-  - dòng nhóm ngành "1. <tên> — x%" phải là nhóm ngành được gợi ý.
+  - dòng nhóm ngành "1. <tên> — x%" phải là nhóm ngành được gợi ý;
+  - nguồn của việc lấy từ trang ngoài ("tin từ <nguồn>") phải đúng nguồn của chính việc đó.
 Dùng cho đánh giá chế độ cơ bản (scripts/eval/eval_chatbot.py) và áp dụng được cho câu trả lời của LLM.
 """
 import re
@@ -35,7 +36,9 @@ def check(answer: str, data: dict, category_name=lambda c: c) -> dict:
     cat_names = {_norm(category_name(c["category"])) for c in cats}
 
     claims, bad = 0, []
-    for m in re.finditer(r"(\d{1,3})\s*%", answer):
+    # tên việc có thể chứa phần trăm ("Remote 50%") -> bỏ tên việc có thật trước khi soi con số
+    body = re.sub(r"\*\*(.+?)\*\*", lambda m: "" if _norm(m.group(1)) in titles else m.group(0), answer)
+    for m in re.finditer(r"(\d{1,3})\s*%", body):
         claims += 1
         if int(m.group(1)) not in pct:
             bad.append(f"phần trăm {m.group(0)}")
@@ -74,4 +77,14 @@ def check(answer: str, data: dict, category_name=lambda c: c) -> dict:
         claims += 1
         if _norm(m.group(1)) not in cat_names:
             bad.append(f"nhóm ngành {m.group(1)}")
+    src = {(_norm(j["title"]), j["external_source"]) for j in jobs if j.get("external_source")}
+    for m in re.finditer(r"\*\*(.+?)\*\* — phù hợp \d{1,3}% \(tin từ ([^)\n]+)\)", answer):
+        claims += 1
+        if (_norm(m.group(1)), m.group(2)) not in src:
+            bad.append(f"nguồn {m.group(2)} của {m.group(1)}")
+    m, head = re.search(r"^Tin lấy từ (.+?) — ", answer, re.M), re.match(r"\*\*(.+?)\*\*", answer)
+    if m:
+        claims += 1
+        if not head or (_norm(head.group(1)), m.group(1)) not in src:
+            bad.append(f"nguồn {m.group(1)}")
     return {"claims": claims, "unsupported": bad}

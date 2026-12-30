@@ -337,7 +337,7 @@
  },
  "grounding": {
   "answers": 8000,
-  "claims": 38139,
+  "claims": 38191,
   "unsupported": 0,
   "answers_with_claims": 5405,
   "answers_fully_grounded": 5405,
@@ -359,12 +359,12 @@
    },
    "explain": {
     "answers": 1080,
-    "claims": 7711,
+    "claims": 7739,
     "unsupported": 0
    },
    "missing": {
     "answers": 960,
-    "claims": 3696,
+    "claims": 3720,
     "unsupported": 0
    },
    "improve": {
@@ -384,9 +384,19 @@
    }
   },
   "examples": [],
+  "filtered": {
+   "answers": 240,
+   "claims": 2100,
+   "unsupported": 0,
+   "lists": 120,
+   "lists_with_jobs": 117,
+   "external_jobs": 177,
+   "external_named": 177,
+   "followup_same_list": 120
+  },
   "claim_support_rate": 1.0,
   "fully_grounded_rate": 1.0,
   "n_cv": 40,
-  "seconds": 29.7
+  "seconds": 31.1
  }
 }

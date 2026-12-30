@@ -260,6 +260,8 @@ cho toàn hệ thống trong `GET /api/admin/stats` (khóa `pipeline`). Báo cá
 - Ngữ cảnh gồm CV đã ẩn danh, thông tin trích xuất, nhóm ngành gợi ý, và 5 việc làm gợi ý kèm điểm, thành phần điểm, kỹ năng khớp/thiếu.
 - Câu hỏi của người dùng cũng được ẩn danh trước khi gửi.
 - Lời nhắc hệ thống cấm LLM tự chấm hay sửa điểm và cấm bịa thông tin.
+- Hỏi việc theo hình thức (freelance, bán thời gian, thực tập, toàn thời gian) hoặc "trên trang khác" (`chat_rules.job_filter`): danh sách lọc bằng đúng bộ lọc của trang gợi ý, thứ hạng vẫn do `score_cv_job`; hỏi tiếp "vì sao việc 1" thì giữ bộ lọc của danh sách vừa hiện.
+- Việc lấy từ trang ngoài được nêu tên nguồn và nhắc ứng tuyển trên trang gốc (cả hai chế độ); bộ kiểm tra căn cứ (`chat_check`) đối chiếu nguồn với đúng việc đó.
 - Lịch sử hội thoại lưu theo CV, gửi kèm 10 lượt gần nhất.
 
 ## 3.5 Giao diện ba phân hệ
