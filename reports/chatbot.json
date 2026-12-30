@@ -5,70 +5,76 @@
   "test": 104,
   "dev": 96
  },
- "intent_dev": {
-  "n": 96,
-  "accuracy": 1.0,
-  "accuracy_ci95": [
-   1.0,
-   1.0
-  ],
-  "macro_f1": 1.0,
-  "per_intent": {
-   "greet": {
-    "p": 1.0,
-    "r": 1.0,
-    "f1": 1.0,
-    "n": 12
+ "intent_cv": {
+  "n": 204,
+  "n_train": 300,
+  "rules": {
+   "accuracy": 0.4755,
+   "macro_f1": 0.4867
+  },
+  "best": {
+   "model_then_rules": {
+    "method": "model_then_rules",
+    "C": 300,
+    "min_prob": 0.4,
+    "accuracy": 0.798,
+    "macro_f1": 0.8033
    },
-   "jobs": {
-    "p": 1.0,
-    "r": 1.0,
-    "f1": 1.0,
-    "n": 12
+   "model": {
+    "method": "model",
+    "C": 100,
+    "min_prob": 0.0,
+    "accuracy": 0.7814,
+    "macro_f1": 0.7828
    },
-   "explain": {
-    "p": 1.0,
-    "r": 1.0,
-    "f1": 1.0,
-    "n": 12
-   },
-   "missing": {
-    "p": 1.0,
-    "r": 1.0,
-    "f1": 1.0,
-    "n": 12
-   },
-   "improve": {
-    "p": 1.0,
-    "r": 1.0,
-    "f1": 1.0,
-    "n": 12
-   },
-   "category": {
-    "p": 1.0,
-    "r": 1.0,
-    "f1": 1.0,
-    "n": 12
-   },
-   "profile": {
-    "p": 1.0,
-    "r": 1.0,
-    "f1": 1.0,
-    "n": 12
-   },
-   "unknown": {
-    "p": 1.0,
-    "r": 1.0,
-    "f1": 1.0,
-    "n": 12
+   "rules_then_model": {
+    "method": "rules_then_model",
+    "C": 100,
+    "min_prob": 0.0,
+    "accuracy": 0.7294,
+    "macro_f1": 0.7365
    }
   },
-  "confusion": {},
-  "job_ref_accuracy": 1.0,
-  "job_ref_n": 10,
-  "errors": []
+  "top5": [
+   {
+    "method": "model_then_rules",
+    "C": 300,
+    "min_prob": 0.4,
+    "accuracy": 0.798,
+    "macro_f1": 0.8033
+   },
+   {
+    "method": "model_then_rules",
+    "C": 100,
+    "min_prob": 0.3,
+    "accuracy": 0.7912,
+    "macro_f1": 0.7941
+   },
+   {
+    "method": "model_then_rules",
+    "C": 300,
+    "min_prob": 0.3,
+    "accuracy": 0.7824,
+    "macro_f1": 0.7847
+   },
+   {
+    "method": "model",
+    "C": 100,
+    "min_prob": 0.0,
+    "accuracy": 0.7814,
+    "macro_f1": 0.7828
+   },
+   {
+    "method": "model_then_rules",
+    "C": 100,
+    "min_prob": 0.4,
+    "accuracy": 0.7794,
+    "macro_f1": 0.7873
+   }
+  ],
+  "deployed_matches": true
  },
- "intent_test": {
+ "intent_test_rules": {
   "n": 104,
   "accuracy": 0.7788,
   "accuracy_ci95": [
@@ -260,126 +266,296 @@
    }
   ]
  },
- "intent_all": {
-  "n": 200,
-  "accuracy": 0.885,
+ "intent_test_model": {
+  "n": 104,
+  "accuracy": 0.9135,
   "accuracy_ci95": [
-   0.84,
-   0.93
+   0.8558,
+   0.9615
   ],
-  "macro_f1": 0.8898,
+  "macro_f1": 0.9127,
   "per_intent": {
    "greet": {
-    "p": 1.0,
-    "r": 0.8,
-    "f1": 0.8889,
-    "n": 25
+    "p": 0.8,
+    "r": 0.9231,
+    "f1": 0.8571,
+    "n": 13
    },
    "jobs": {
-    "p": 0.8889,
-    "r": 0.96,
-    "f1": 0.9231,
-    "n": 25
+    "p": 1.0,
+    "r": 0.7692,
+    "f1": 0.8696,
+    "n": 13
    },
    "explain": {
-    "p": 0.8519,
-    "r": 0.92,
-    "f1": 0.8846,
-    "n": 25
+    "p": 0.8667,
+    "r": 1.0,
+    "f1": 0.9286,
+    "n": 13
    },
    "missing": {
-    "p": 0.9583,
-    "r": 0.92,
-    "f1": 0.9388,
-    "n": 25
+    "p": 1.0,
+    "r": 1.0,
+    "f1": 1.0,
+    "n": 13
    },
    "improve": {
-    "p": 0.9524,
-    "r": 0.8,
-    "f1": 0.8696,
-    "n": 25
+    "p": 1.0,
+    "r": 0.9231,
+    "f1": 0.96,
+    "n": 13
    },
    "category": {
-    "p": 1.0,
-    "r": 0.92,
-    "f1": 0.9583,
-    "n": 25
+    "p": 0.9286,
+    "r": 1.0,
+    "f1": 0.963,
+    "n": 13
    },
    "profile": {
-    "p": 1.0,
-    "r": 0.84,
-    "f1": 0.913,
-    "n": 25
+    "p": 0.9231,
+    "r": 0.9231,
+    "f1": 0.9231,
+    "n": 13
    },
    "unknown": {
-    "p": 0.6216,
-    "r": 0.92,
-    "f1": 0.7419,
-    "n": 25
+    "p": 0.8333,
+    "r": 0.7692,
+    "f1": 0.8,
+    "n": 13
    }
   },
   "confusion": {
-   "greet->unknown": 4,
-   "improve->explain": 3,
-   "profile->unknown": 3,
-   "explain->jobs": 2,
-   "missing->unknown": 2,
-   "improve->unknown": 2,
-   "category->unknown": 2,
-   "greet->jobs": 1,
+   "unknown->greet": 2,
+   "greet->unknown": 1,
+   "jobs->greet": 1,
    "jobs->unknown": 1,
+   "jobs->explain": 1,
+   "improve->profile": 1,
    "profile->explain": 1,
-   "unknown->improve": 1,
-   "unknown->missing": 1
+   "unknown->category": 1
   },
   "job_ref_accuracy": 1.0,
-  "job_ref_n": 22
+  "job_ref_n": 12,
+  "errors": [
+   {
+    "q": "Good morning",
+    "gold": "greet",
+    "pred": "unknown"
+   },
+   {
+    "q": "Liệt kê các việc được gợi ý",
+    "gold": "jobs",
+    "pred": "greet"
+   },
+   {
+    "q": "Tìm việc giúp tôi",
+    "gold": "jobs",
+    "pred": "unknown"
+   },
+   {
+    "q": "Hệ thống gợi ý cho tôi những việc nào?",
+    "gold": "jobs",
+    "pred": "explain"
+   },
+   {
+    "q": "Nhận xét CV của tôi",
+    "gold": "improve",
+    "pred": "profile"
+   },
+   {
+    "q": "Điểm mạnh của tôi là gì?",
+    "gold": "profile",
+    "pred": "explain"
+   },
+   {
+    "q": "Bạn dùng mô hình gì?",
+    "gold": "unknown",
+    "pred": "greet"
+   },
+   {
+    "q": "Giới thiệu về Đại học Đại Nam",
+    "gold": "unknown",
+    "pred": "category"
+   },
+   {
+    "q": "Bạn có người yêu chưa?",
+    "gold": "unknown",
+    "pred": "greet"
+   }
+  ]
+ },
+ "intent_test_system": {
+  "n": 104,
+  "accuracy": 0.9135,
+  "accuracy_ci95": [
+   0.8558,
+   0.9615
+  ],
+  "macro_f1": 0.9127,
+  "per_intent": {
+   "greet": {
+    "p": 0.8,
+    "r": 0.9231,
+    "f1": 0.8571,
+    "n": 13
+   },
+   "jobs": {
+    "p": 1.0,
+    "r": 0.7692,
+    "f1": 0.8696,
+    "n": 13
+   },
+   "explain": {
+    "p": 0.8667,
+    "r": 1.0,
+    "f1": 0.9286,
+    "n": 13
+   },
+   "missing": {
+    "p": 1.0,
+    "r": 1.0,
+    "f1": 1.0,
+    "n": 13
+   },
+   "improve": {
+    "p": 1.0,
+    "r": 0.9231,
+    "f1": 0.96,
+    "n": 13
+   },
+   "category": {
+    "p": 0.9286,
+    "r": 1.0,
+    "f1": 0.963,
+    "n": 13
+   },
+   "profile": {
+    "p": 0.9231,
+    "r": 0.9231,
+    "f1": 0.9231,
+    "n": 13
+   },
+   "unknown": {
+    "p": 0.8333,
+    "r": 0.7692,
+    "f1": 0.8,
+    "n": 13
+   }
+  },
+  "confusion": {
+   "unknown->greet": 2,
+   "greet->unknown": 1,
+   "jobs->greet": 1,
+   "jobs->unknown": 1,
+   "jobs->explain": 1,
+   "improve->profile": 1,
+   "profile->explain": 1,
+   "unknown->category": 1
+  },
+  "job_ref_accuracy": 1.0,
+  "job_ref_n": 12,
+  "errors": [
+   {
+    "q": "Good morning",
+    "gold": "greet",
+    "pred": "unknown"
+   },
+   {
+    "q": "Liệt kê các việc được gợi ý",
+    "gold": "jobs",
+    "pred": "greet"
+   },
+   {
+    "q": "Tìm việc giúp tôi",
+    "gold": "jobs",
+    "pred": "unknown"
+   },
+   {
+    "q": "Hệ thống gợi ý cho tôi những việc nào?",
+    "gold": "jobs",
+    "pred": "explain"
+   },
+   {
+    "q": "Nhận xét CV của tôi",
+    "gold": "improve",
+    "pred": "profile"
+   },
+   {
+    "q": "Điểm mạnh của tôi là gì?",
+    "gold": "profile",
+    "pred": "explain"
+   },
+   {
+    "q": "Bạn dùng mô hình gì?",
+    "gold": "unknown",
+    "pred": "greet"
+   },
+   {
+    "q": "Giới thiệu về Đại học Đại Nam",
+    "gold": "unknown",
+    "pred": "category"
+   },
+   {
+    "q": "Bạn có người yêu chưa?",
+    "gold": "unknown",
+    "pred": "greet"
+   }
+  ]
+ },
+ "system_vs_rules": {
+  "n": 104,
+  "mean_diff": 0.1346,
+  "ci95": [
+   0.0481,
+   0.2308
+  ],
+  "wilcoxon_p": 0.00604
  },
  "grounding": {
   "answers": 8000,
-  "claims": 38191,
+  "claims": 38900,
   "unsupported": 0,
-  "answers_with_claims": 5405,
-  "answers_fully_grounded": 5405,
+  "answers_with_claims": 5617,
+  "answers_fully_grounded": 5617,
   "by_intent": {
    "greet": {
-    "answers": 800,
+    "answers": 1080,
+    "claims": 0,
+    "unsupported": 0
+   },
+   "unknown": {
+    "answers": 960,
     "claims": 0,
     "unsupported": 0
    },
    "jobs": {
-    "answers": 1080,
-    "claims": 10800,
-    "unsupported": 0
-   },
-   "unknown": {
-    "answers": 1480,
-    "claims": 0,
+    "answers": 880,
+    "claims": 8800,
     "unsupported": 0
    },
    "explain": {
     "answers": 1080,
-    "claims": 7739,
+    "claims": 7711,
     "unsupported": 0
    },
    "missing": {
-    "answers": 960,
-    "claims": 3720,
+    "answers": 1000,
+    "claims": 3875,
     "unsupported": 0
    },
    "improve": {
-    "answers": 840,
-    "claims": 2604,
-    "unsupported": 0
-   },
-   "category": {
-    "answers": 920,
-    "claims": 5474,
+    "answers": 960,
+    "claims": 2976,
     "unsupported": 0
    },
    "profile": {
-    "answers": 840,
-    "claims": 7854,
+    "answers": 1000,
+    "claims": 9350,
+    "unsupported": 0
+   },
+   "category": {
+    "answers": 1040,
+    "claims": 6188,
     "unsupported": 0
    }
   },
@@ -397,6 +573,6 @@
   "claim_support_rate": 1.0,
   "fully_grounded_rate": 1.0,
   "n_cv": 40,
-  "seconds": 31.1
+  "seconds": 21.6
  }
 }

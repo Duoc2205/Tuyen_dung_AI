@@ -1,6 +1,6 @@
 # Bảng số liệu chương 4 (sinh tự động)
 
-Sinh bởi `scripts/eval/make_tables.py` lúc 2026-12-31 01:27 từ `reports/*.json`. Không sửa tay — chạy lại script sau khi cập nhật thực nghiệm. Dấu phẩy là dấu thập phân.
+Sinh bởi `scripts/eval/make_tables.py` lúc 2026-12-31 01:35 từ `reports/*.json`. Không sửa tay — chạy lại script sau khi cập nhật thực nghiệm. Dấu phẩy là dấu thập phân.
 
 ## Nguồn nhãn
 
@@ -331,14 +331,26 @@ Trên CV test với cách đã chọn: trước khi bấm = tin ngoài có sẵn
 
 Nguồn: `reports/chatbot.json`
 
-Bộ câu hỏi N7. Chế độ cơ bản (không gọi LLM).
+Chế độ cơ bản (không gọi LLM). Chọn cách nhận dạng ý định bằng kiểm tra chéo 5 phần × 5 lần trên 204 câu N9 (luật được chỉnh trên phần dev của N7 nên không so trên dev); mỗi cách lấy tham số tốt nhất:
 
-| Tập | Số câu | Độ chính xác ý định | KTC 95% | Macro-F1 | Nhận đúng việc được nhắc |
+| Cách nhận dạng | C | Ngưỡng xác suất | Độ chính xác | Macro-F1 |
+|---|---|---|---|---|
+| Luật từ khóa | – | – | 47,5% | 0,487 |
+| Luật, không khớp mẫu nào thì mô hình | 100 | – | 72,9% | 0,737 |
+| Mô hình | 100 | – | 78,1% | 0,783 |
+| Mô hình khi đủ chắc, không thì luật (chọn) | 300 | 0,4 | 79,8% | 0,803 |
+
+Kết quả trên phần test của N7:
+
+| Cách nhận dạng | Số câu | Độ chính xác ý định | KTC 95% | Macro-F1 | Nhận đúng việc được nhắc |
 |---|---|---|---|---|---|
-| dev | 96 | 100,0% | [100,0%; 100,0%] | 1,000 | 100,0% (10) |
-| test | 104 | 77,9% | [69,2%; 85,6%] | 0,791 | 100,0% (12) |
+| Luật từ khóa | 104 | 77,9% | [69,2%; 85,6%] | 0,791 | 100,0% (12) |
+| Mô hình (embedding + hồi quy logistic) | 104 | 91,3% | [85,6%; 96,2%] | 0,913 | 100,0% (12) |
+| Hệ thống: mô hình khi đủ chắc, không thì luật | 104 | 91,3% | [85,6%; 96,2%] | 0,913 | 100,0% (12) |
 
-Độ trung thực: 8.000 câu trả lời trên 40 CV, 38.191 khẳng định, 0 khẳng định không có trong dữ liệu (tỷ lệ có căn cứ 100,0%), 31,1 s.
+Hệ thống so với luật từ khóa: chênh lệch 13,5 điểm phần trăm, KTC 95% [4,8; 23,1], Wilcoxon p = 0,006.
+
+Độ trung thực: 8.000 câu trả lời trên 40 CV, 38.900 khẳng định, 0 khẳng định không có trong dữ liệu (tỷ lệ có căn cứ 100,0%), 21,6 s.
 
 Câu hỏi có điều kiện (freelance, bán thời gian, trang việc làm khác) trên cùng 40 CV: 240 câu trả lời, 2.100 khẳng định, 0 khẳng định không có trong dữ liệu; 117/120 danh sách có việc; 177/177 việc từ trang ngoài được nêu đúng nguồn; 120/120 câu hỏi tiếp dùng đúng danh sách vừa hiện.
 
@@ -426,7 +438,7 @@ Locust: 50 người dùng đồng thời, 2 phút, 36.307 tin đang mở trong C
 
 Nguồn: `reports/functional.json`
 
-Chạy lúc 2026-12-31T00:41:59: 53/53 đạt, 0 trượt, 0 bỏ qua (chi tiết từng kịch bản: `reports/functional.md`).
+Chạy lúc 2026-12-31T01:35:43: 53/53 đạt, 0 trượt, 0 bỏ qua (chi tiết từng kịch bản: `reports/functional.md`).
 
 | Nhóm | Số kịch bản | Đạt |
 |---|---|---|

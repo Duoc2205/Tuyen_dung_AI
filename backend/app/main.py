@@ -59,13 +59,15 @@ def fill_subcategories(db, batch: int = 5000) -> int:
 
 
 def warm_up():
-    """Nạp sẵn mô hình embedding + bộ trích xuất (mất ~8 s) ngay khi khởi động, để CV/tìm việc đầu tiên không phải chờ."""
+    """Nạp sẵn mô hình embedding + bộ trích xuất + bộ nhận dạng ý định của chatbot (mất ~8 s) ngay khi khởi động, để CV/tìm việc đầu tiên không phải chờ."""
     import logging
     try:
+        from .services import chat_intent
         from .services.cv_pipeline import _get_parser
         from .services.embedding import encoder
         encoder().encode(["khởi động"], "cv")
         _get_parser()
+        chat_intent._model()
     except Exception:  # không có mô hình (vd. môi trường test) thì để nạp lười như cũ
         logging.getLogger(__name__).exception("warm_up lỗi")
 

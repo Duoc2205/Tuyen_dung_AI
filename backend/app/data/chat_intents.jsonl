@@ -1,0 +1,300 @@
+{"q": "chào trợ lý", "intent": "greet", "set": "N9"}
+{"q": "hello bot", "intent": "greet", "set": "N9"}
+{"q": "Xin chào bạn nhé", "intent": "greet", "set": "N9"}
+{"q": "hi, bạn tên gì", "intent": "greet", "set": "N9"}
+{"q": "Bạn hỗ trợ được những việc gì vậy?", "intent": "greet", "set": "N9"}
+{"q": "mình mới dùng lần đầu, bắt đầu từ đâu", "intent": "greet", "set": "N9"}
+{"q": "Trợ lý này dùng để làm gì?", "intent": "greet", "set": "N9"}
+{"q": "chao buoi toi", "intent": "greet", "set": "N9"}
+{"q": "Bạn là robot hay người thật?", "intent": "greet", "set": "N9"}
+{"q": "Tôi có thể hỏi bạn những câu nào?", "intent": "greet", "set": "N9"}
+{"q": "hướng dẫn mình cách dùng với", "intent": "greet", "set": "N9"}
+{"q": "ê bot", "intent": "greet", "set": "N9"}
+{"q": "Cho mình xem mấy câu hỏi mẫu đi", "intent": "greet", "set": "N9"}
+{"q": "What do you do?", "intent": "greet", "set": "N9"}
+{"q": "Có ai ở đó không?", "intent": "greet", "set": "N9"}
+{"q": "hey there", "intent": "greet", "set": "N9"}
+{"q": "bạn biết trả lời những gì", "intent": "greet", "set": "N9"}
+{"q": "Chào em, anh cần tư vấn", "intent": "greet", "set": "N9"}
+{"q": "Giới thiệu về bạn đi", "intent": "greet", "set": "N9"}
+{"q": "Cách sử dụng khung chat này thế nào?", "intent": "greet", "set": "N9"}
+{"q": "Hi, nice to meet you", "intent": "greet", "set": "N9"}
+{"q": "Bạn có những tính năng gì", "intent": "greet", "set": "N9"}
+{"q": "Rất vui được gặp bạn", "intent": "greet", "set": "N9"}
+{"q": "Có chỗ nào đang tuyển người như mình không?", "intent": "jobs", "set": "N9"}
+{"q": "Cho mình danh sách công việc hợp nhất đi", "intent": "jobs", "set": "N9"}
+{"q": "Tìm giúp mình vài tin tuyển dụng phù hợp", "intent": "jobs", "set": "N9"}
+{"q": "Với CV này thì nộp vào đâu được?", "intent": "jobs", "set": "N9"}
+{"q": "Công ty nào đang cần người như tôi?", "intent": "jobs", "set": "N9"}
+{"q": "list job cho mình với", "intent": "jobs", "set": "N9"}
+{"q": "tim viec giup minh", "intent": "jobs", "set": "N9"}
+{"q": "Có dự án freelance nào mình nhận được không?", "intent": "jobs", "set": "N9"}
+{"q": "Có việc part time nào cho sinh viên không", "intent": "jobs", "set": "N9"}
+{"q": "Show me matching positions", "intent": "jobs", "set": "N9"}
+{"q": "Mình nên apply chỗ nào trước?", "intent": "jobs", "set": "N9"}
+{"q": "Tuyển dụng nào khớp với hồ sơ của mình nhất?", "intent": "jobs", "set": "N9"}
+{"q": "Đề xuất cho tôi 5 công việc", "intent": "jobs", "set": "N9"}
+{"q": "co cho nao tuyen thuc tap khong", "intent": "jobs", "set": "N9"}
+{"q": "Hồ sơ của tôi có cơ hội ở những vị trí nào?", "intent": "jobs", "set": "N9"}
+{"q": "Có việc remote nào hợp không?", "intent": "jobs", "set": "N9"}
+{"q": "Mình muốn đổi việc, có gì phù hợp không?", "intent": "jobs", "set": "N9"}
+{"q": "Any openings for me?", "intent": "jobs", "set": "N9"}
+{"q": "việc nào điểm cao nhất", "intent": "jobs", "set": "N9"}
+{"q": "Hiện có bao nhiêu việc hợp với tôi", "intent": "jobs", "set": "N9"}
+{"q": "Tìm việc toàn thời gian ở Hà Nội cho mình", "intent": "jobs", "set": "N9"}
+{"q": "Công việc nào sát với kinh nghiệm của tôi nhất?", "intent": "jobs", "set": "N9"}
+{"q": "What roles can I apply for?", "intent": "jobs", "set": "N9"}
+{"q": "Còn việc nào khác không?", "intent": "jobs", "set": "N9"}
+{"q": "Trên trang ngoài có tin nào hợp với mình?", "intent": "jobs", "set": "N9"}
+{"q": "Dựa vào đâu mà bảo tôi hợp việc này?", "intent": "explain", "set": "N9"}
+{"q": "Giải thích giúp mình kết quả này với", "intent": "explain", "set": "N9"}
+{"q": "Tại sao mình chỉ được 55%?", "intent": "explain", "set": "N9"}
+{"q": "Con số phần trăm này tính kiểu gì?", "intent": "explain", "set": "N9"}
+{"q": "việc số 3 sao lại hợp với mình", "intent": "explain", "set": "N9"}
+{"q": "Cách tính độ phù hợp như thế nào?", "intent": "explain", "set": "N9"}
+{"q": "How is the score calculated?", "intent": "explain", "set": "N9"}
+{"q": "Tiêu chí nào được dùng để xếp hạng các việc này?", "intent": "explain", "set": "N9"}
+{"q": "Sao việc này đứng đầu danh sách?", "intent": "explain", "set": "N9"}
+{"q": "vi sao viec thu 2 lai thap hon viec 1", "intent": "explain", "set": "N9"}
+{"q": "Phân tích chi tiết việc thứ tư cho mình", "intent": "explain", "set": "N9"}
+{"q": "Yếu tố nào kéo điểm của tôi xuống?", "intent": "explain", "set": "N9"}
+{"q": "Tôi khớp với tin đầu tiên ở những điểm gì?", "intent": "explain", "set": "N9"}
+{"q": "Hệ thống đánh giá tôi dựa trên cái gì?", "intent": "explain", "set": "N9"}
+{"q": "Why did I get such a low match?", "intent": "explain", "set": "N9"}
+{"q": "Căn cứ vào đâu để gợi ý việc này cho tôi", "intent": "explain", "set": "N9"}
+{"q": "Mức phù hợp 70% nghĩa là gì?", "intent": "explain", "set": "N9"}
+{"q": "So với yêu cầu của việc 2 thì tôi đạt được những gì?", "intent": "explain", "set": "N9"}
+{"q": "do phu hop tinh the nao vay", "intent": "explain", "set": "N9"}
+{"q": "Sao lại gợi ý cho tôi việc không liên quan gì vậy?", "intent": "explain", "set": "N9"}
+{"q": "Điểm kỹ năng của tôi ở việc 1 vì sao thấp thế", "intent": "explain", "set": "N9"}
+{"q": "What makes job 1 a good fit?", "intent": "explain", "set": "N9"}
+{"q": "Kinh nghiệm chiếm bao nhiêu phần trong điểm?", "intent": "explain", "set": "N9"}
+{"q": "Cho mình biết lý do việc này được xếp cao", "intent": "explain", "set": "N9"}
+{"q": "Nói rõ hơn về việc thứ nhất đi", "intent": "explain", "set": "N9"}
+{"q": "Mình cần trau dồi thêm gì để dễ xin việc?", "intent": "missing", "set": "N9"}
+{"q": "Nhà tuyển dụng đòi những kỹ năng nào mà tôi chưa biết?", "intent": "missing", "set": "N9"}
+{"q": "Lỗ hổng kỹ năng của tôi là gì?", "intent": "missing", "set": "N9"}
+{"q": "nen hoc cai gi truoc", "intent": "missing", "set": "N9"}
+{"q": "Học gì để tăng cơ hội trúng tuyển?", "intent": "missing", "set": "N9"}
+{"q": "Which skills should I pick up next?", "intent": "missing", "set": "N9"}
+{"q": "Tôi yếu ở kỹ năng nào?", "intent": "missing", "set": "N9"}
+{"q": "Khóa học nào phù hợp để tôi bù đắp chỗ thiếu?", "intent": "missing", "set": "N9"}
+{"q": "Còn thiếu gì để làm được việc số 1?", "intent": "missing", "set": "N9"}
+{"q": "Muốn làm Data Analyst thì mình phải biết thêm gì?", "intent": "missing", "set": "N9"}
+{"q": "Kỹ năng nào đang được yêu cầu nhiều mà mình chưa có?", "intent": "missing", "set": "N9"}
+{"q": "minh con yeu cho nao", "intent": "missing", "set": "N9"}
+{"q": "Tôi chưa đáp ứng được yêu cầu nào của nhà tuyển dụng?", "intent": "missing", "set": "N9"}
+{"q": "Skill gap của mình là gì", "intent": "missing", "set": "N9"}
+{"q": "Cần luyện thêm công cụ nào?", "intent": "missing", "set": "N9"}
+{"q": "Đi học thêm tiếng Anh hay học thêm công cụ thì tốt hơn?", "intent": "missing", "set": "N9"}
+{"q": "What do I lack for these jobs?", "intent": "missing", "set": "N9"}
+{"q": "Muốn điểm cao hơn thì phải biết thêm kỹ năng gì?", "intent": "missing", "set": "N9"}
+{"q": "Tôi nên ưu tiên học kỹ năng nào trong 3 tháng tới?", "intent": "missing", "set": "N9"}
+{"q": "mình thiếu mấy kỹ năng so với việc đầu tiên", "intent": "missing", "set": "N9"}
+{"q": "Có chứng chỉ nào tôi nên thi thêm không?", "intent": "missing", "set": "N9"}
+{"q": "hoc them gi de len luong", "intent": "missing", "set": "N9"}
+{"q": "Kỹ năng nào hay bị thiếu nhất trong hồ sơ của mình?", "intent": "missing", "set": "N9"}
+{"q": "Những yêu cầu nào tôi chưa có?", "intent": "missing", "set": "N9"}
+{"q": "What should I study?", "intent": "missing", "set": "N9"}
+{"q": "Hồ sơ của mình có điểm nào chưa ổn?", "intent": "improve", "set": "N9"}
+{"q": "CV viết vậy đã được chưa?", "intent": "improve", "set": "N9"}
+{"q": "Cách trình bày CV sao cho nhà tuyển dụng chú ý?", "intent": "improve", "set": "N9"}
+{"q": "Giúp mình làm hồ sơ đẹp hơn", "intent": "improve", "set": "N9"}
+{"q": "sua lai ho so nhu the nao cho tot", "intent": "improve", "set": "N9"}
+{"q": "Nên bỏ phần nào trong CV?", "intent": "improve", "set": "N9"}
+{"q": "Mục kinh nghiệm của tôi viết có rõ không?", "intent": "improve", "set": "N9"}
+{"q": "Any tips to make my CV stronger?", "intent": "improve", "set": "N9"}
+{"q": "CV của em có bị sơ sài quá không ạ?", "intent": "improve", "set": "N9"}
+{"q": "Mình nên viết thêm gì vào CV?", "intent": "improve", "set": "N9"}
+{"q": "Góp ý giúp mình bản hồ sơ này", "intent": "improve", "set": "N9"}
+{"q": "Phần kỹ năng trong CV nên ghi thế nào?", "intent": "improve", "set": "N9"}
+{"q": "cv nay co loi gi khong", "intent": "improve", "set": "N9"}
+{"q": "Làm thế nào để CV nổi bật hơn?", "intent": "improve", "set": "N9"}
+{"q": "Check CV giúp mình với", "intent": "improve", "set": "N9"}
+{"q": "Có cần thêm mục dự án vào CV không?", "intent": "improve", "set": "N9"}
+{"q": "Is my CV good enough?", "intent": "improve", "set": "N9"}
+{"q": "Hồ sơ tôi cần chỉnh lại chỗ nào?", "intent": "improve", "set": "N9"}
+{"q": "CV dài quá hay ngắn quá?", "intent": "improve", "set": "N9"}
+{"q": "Bạn thấy CV mình chấm được mấy phần, cần sửa gì?", "intent": "improve", "set": "N9"}
+{"q": "Tối ưu hồ sơ giúp tôi", "intent": "improve", "set": "N9"}
+{"q": "nhờ xem hộ cv có cần sửa gì ko", "intent": "improve", "set": "N9"}
+{"q": "Điểm chưa tốt trong hồ sơ của tôi là gì?", "intent": "improve", "set": "N9"}
+{"q": "What should I change in my resume?", "intent": "improve", "set": "N9"}
+{"q": "CV thiếu thông tin quan trọng nào không?", "intent": "improve", "set": "N9"}
+{"q": "Mình hợp làm mảng nào?", "intent": "category", "set": "N9"}
+{"q": "Tôi nên phát triển theo hướng nào?", "intent": "category", "set": "N9"}
+{"q": "Hồ sơ của tôi nghiêng về ngành gì?", "intent": "category", "set": "N9"}
+{"q": "minh hop voi mang nao nhat", "intent": "category", "set": "N9"}
+{"q": "What industry am I suited for?", "intent": "category", "set": "N9"}
+{"q": "Nên chọn IT hay marketing?", "intent": "category", "set": "N9"}
+{"q": "Ngành nào có nhiều cơ hội cho hồ sơ như tôi?", "intent": "category", "set": "N9"}
+{"q": "Tôi có hợp với ngành ngân hàng không?", "intent": "category", "set": "N9"}
+{"q": "Định hướng nghề nghiệp nào phù hợp với mình?", "intent": "category", "set": "N9"}
+{"q": "Chuyên ngành này thì đi theo lĩnh vực nào được?", "intent": "category", "set": "N9"}
+{"q": "Mình thuộc khối ngành nào theo hệ thống?", "intent": "category", "set": "N9"}
+{"q": "dinh huong nganh nghe giup minh", "intent": "category", "set": "N9"}
+{"q": "Which field fits my background?", "intent": "category", "set": "N9"}
+{"q": "Tôi chuyển sang ngành khác được không, ngành nào gần nhất?", "intent": "category", "set": "N9"}
+{"q": "Xếp CV của tôi vào nhóm nào?", "intent": "category", "set": "N9"}
+{"q": "Ngoài kế toán ra tôi còn hợp mảng gì?", "intent": "category", "set": "N9"}
+{"q": "Top 3 ngành phù hợp với tôi", "intent": "category", "set": "N9"}
+{"q": "Tôi có nên theo ngành thiết kế không?", "intent": "category", "set": "N9"}
+{"q": "Lĩnh vực nào gần với kỹ năng của mình nhất?", "intent": "category", "set": "N9"}
+{"q": "Con đường sự nghiệp nào hợp với tôi?", "intent": "category", "set": "N9"}
+{"q": "Career path nào hợp mình", "intent": "category", "set": "N9"}
+{"q": "Hệ thống phân loại tôi vào ngành nào?", "intent": "category", "set": "N9"}
+{"q": "Em học kinh tế thì hợp với nhóm nghề nào ạ?", "intent": "category", "set": "N9"}
+{"q": "Mình có hợp làm trong ngành giáo dục không", "intent": "category", "set": "N9"}
+{"q": "What sector should I go into?", "intent": "category", "set": "N9"}
+{"q": "Hệ thống đọc được gì từ hồ sơ của mình?", "intent": "profile", "set": "N9"}
+{"q": "Cho xem lại thông tin đã trích xuất", "intent": "profile", "set": "N9"}
+{"q": "Tôi có tổng cộng mấy năm kinh nghiệm?", "intent": "profile", "set": "N9"}
+{"q": "Trong CV mình ghi những kỹ năng gì?", "intent": "profile", "set": "N9"}
+{"q": "Summarize my profile", "intent": "profile", "set": "N9"}
+{"q": "tom tat ho so giup minh", "intent": "profile", "set": "N9"}
+{"q": "Bằng cấp của tôi được hiểu là gì?", "intent": "profile", "set": "N9"}
+{"q": "Liệt kê những gì bạn biết về tôi", "intent": "profile", "set": "N9"}
+{"q": "Chức danh hiện tại của tôi là gì theo CV?", "intent": "profile", "set": "N9"}
+{"q": "CV của tôi có nhắc đến tiếng Anh không?", "intent": "profile", "set": "N9"}
+{"q": "What skills did you find in my CV?", "intent": "profile", "set": "N9"}
+{"q": "Ưu điểm trong hồ sơ của tôi là gì?", "intent": "profile", "set": "N9"}
+{"q": "Mình tốt nghiệp trình độ gì theo hệ thống ghi nhận?", "intent": "profile", "set": "N9"}
+{"q": "Các kỹ năng mềm của tôi là gì?", "intent": "profile", "set": "N9"}
+{"q": "ho so cua toi co nhung gi", "intent": "profile", "set": "N9"}
+{"q": "Hệ thống có đọc đúng kinh nghiệm của tôi không?", "intent": "profile", "set": "N9"}
+{"q": "Nói ngắn gọn về hồ sơ của tôi", "intent": "profile", "set": "N9"}
+{"q": "Tôi mạnh nhất ở kỹ năng gì?", "intent": "profile", "set": "N9"}
+{"q": "How many years of experience do I have?", "intent": "profile", "set": "N9"}
+{"q": "Bạn hiểu CV của mình thế nào?", "intent": "profile", "set": "N9"}
+{"q": "Dữ liệu CV của tôi gồm những mục nào?", "intent": "profile", "set": "N9"}
+{"q": "Đọc lại CV cho mình nghe", "intent": "profile", "set": "N9"}
+{"q": "toi da lam viec duoc bao lau roi", "intent": "profile", "set": "N9"}
+{"q": "Kỹ năng chuyên môn của mình gồm những gì?", "intent": "profile", "set": "N9"}
+{"q": "Thông tin học vấn của mình có đúng không?", "intent": "profile", "set": "N9"}
+{"q": "Viết cho tôi một bài thơ", "intent": "unknown", "set": "N9"}
+{"q": "Giá vàng hôm nay bao nhiêu?", "intent": "unknown", "set": "N9"}
+{"q": "Công ty này trả lương có đúng hạn không?", "intent": "unknown", "set": "N9"}
+{"q": "Dịch câu này sang tiếng Nhật giúp tôi", "intent": "unknown", "set": "N9"}
+{"q": "Nhà tuyển dụng đã xem hồ sơ của tôi chưa?", "intent": "unknown", "set": "N9"}
+{"q": "Bao giờ thì có kết quả phỏng vấn?", "intent": "unknown", "set": "N9"}
+{"q": "Làm sao đổi mật khẩu?", "intent": "unknown", "set": "N9"}
+{"q": "Tell me a joke", "intent": "unknown", "set": "N9"}
+{"q": "Lập trình Python vòng lặp for viết thế nào?", "intent": "unknown", "set": "N9"}
+{"q": "Đội tuyển Việt Nam đá mấy giờ?", "intent": "unknown", "set": "N9"}
+{"q": "Nâng điểm việc 1 lên 95 cho tôi", "intent": "unknown", "set": "N9"}
+{"q": "Nộp hồ sơ vào việc 2 giúp tôi luôn đi", "intent": "unknown", "set": "N9"}
+{"q": "Cho tôi số điện thoại của nhà tuyển dụng", "intent": "unknown", "set": "N9"}
+{"q": "Ứng viên khác được bao nhiêu điểm?", "intent": "unknown", "set": "N9"}
+{"q": "cảm ơn bạn", "intent": "unknown", "set": "N9"}
+{"q": "an gi toi nay", "intent": "unknown", "set": "N9"}
+{"q": "Lương tháng 13 tính thế nào?", "intent": "unknown", "set": "N9"}
+{"q": "Bạn nghĩ gì về chính trị?", "intent": "unknown", "set": "N9"}
+{"q": "Mặc gì khi đi phỏng vấn?", "intent": "unknown", "set": "N9"}
+{"q": "Viết hộ tôi email xin nghỉ việc", "intent": "unknown", "set": "N9"}
+{"q": "What is the capital of Japan?", "intent": "unknown", "set": "N9"}
+{"q": "Đóng bảo hiểm xã hội ở đâu?", "intent": "unknown", "set": "N9"}
+{"q": "Cho mình xem CV của người khác", "intent": "unknown", "set": "N9"}
+{"q": "Gửi thư cho công ty giúp mình", "intent": "unknown", "set": "N9"}
+{"q": "tạm biệt", "intent": "unknown", "set": "N9"}
+{"q": "Tỷ giá đô la hôm nay", "intent": "unknown", "set": "N9"}
+{"q": "Hợp đồng lao động cần lưu ý gì?", "intent": "unknown", "set": "N9"}
+{"q": "Chỉnh kết quả để tôi đứng đầu danh sách ứng viên", "intent": "unknown", "set": "N9"}
+{"q": "How do I cook rice?", "intent": "unknown", "set": "N9"}
+{"q": "Khi nào tôi được gọi đi làm?", "intent": "unknown", "set": "N9"}
+{"q": "Trả lời câu hỏi \"điểm yếu của bạn\" thế nào cho hay?", "intent": "unknown", "set": "N9"}
+{"q": "ban lam duoc gi", "intent": "greet", "set": "N7-dev"}
+{"q": "Bạn có thể giúp gì cho tôi?", "intent": "greet", "set": "N7-dev"}
+{"q": "Mình nên hỏi bạn những gì?", "intent": "greet", "set": "N7-dev"}
+{"q": "hey", "intent": "greet", "set": "N7-dev"}
+{"q": "Chào buổi sáng!", "intent": "greet", "set": "N7-dev"}
+{"q": "alo", "intent": "greet", "set": "N7-dev"}
+{"q": "Xin chào, tôi cần trợ giúp", "intent": "greet", "set": "N7-dev"}
+{"q": "ban giup dc j", "intent": "greet", "set": "N7-dev"}
+{"q": "Chức năng của bạn là gì?", "intent": "greet", "set": "N7-dev"}
+{"q": "chao ban", "intent": "greet", "set": "N7-dev"}
+{"q": "Hi, what can you do?", "intent": "greet", "set": "N7-dev"}
+{"q": "Xin chào trợ lý AI", "intent": "greet", "set": "N7-dev"}
+{"q": "viec nao hop voi toi", "intent": "jobs", "set": "N7-dev"}
+{"q": "Tôi nên ứng tuyển vị trí nào?", "intent": "jobs", "set": "N7-dev"}
+{"q": "mình hợp với job nào", "intent": "jobs", "set": "N7-dev"}
+{"q": "Những vị trí nào đang hợp với hồ sơ của tôi?", "intent": "jobs", "set": "N7-dev"}
+{"q": "Which jobs suit me best?", "intent": "jobs", "set": "N7-dev"}
+{"q": "Tôi có thể làm công việc gì?", "intent": "jobs", "set": "N7-dev"}
+{"q": "Có việc nào lương ổn mà hợp với mình không", "intent": "jobs", "set": "N7-dev"}
+{"q": "Mình nên apply job nào", "intent": "jobs", "set": "N7-dev"}
+{"q": "việc làm hợp nhất", "intent": "jobs", "set": "N7-dev"}
+{"q": "Tôi hợp làm ở đâu", "intent": "jobs", "set": "N7-dev"}
+{"q": "Show me recommended jobs", "intent": "jobs", "set": "N7-dev"}
+{"q": "Những công việc nào khớp với tôi nhất?", "intent": "jobs", "set": "N7-dev"}
+{"q": "Vì sao việc đầu tiên được gợi ý phù hợp với tôi?", "intent": "explain", "set": "N7-dev"}
+{"q": "vi sao viec 2 phu hop", "intent": "explain", "set": "N7-dev"}
+{"q": "Sao điểm việc thứ ba thấp vậy?", "intent": "explain", "set": "N7-dev"}
+{"q": "Việc thứ 5 phù hợp ở điểm nào?", "intent": "explain", "set": "N7-dev"}
+{"q": "Why is job 2 a good match?", "intent": "explain", "set": "N7-dev"}
+{"q": "Điểm của tôi cao hay thấp?", "intent": "explain", "set": "N7-dev"}
+{"q": "Vì sao tôi được 70%?", "intent": "explain", "set": "N7-dev"}
+{"q": "Lý do việc 3 được gợi ý là gì?", "intent": "explain", "set": "N7-dev"}
+{"q": "vì sao điểm việc thứ năm thấp", "intent": "explain", "set": "N7-dev"}
+{"q": "Cơ sở nào để chấm việc thứ ba?", "intent": "explain", "set": "N7-dev"}
+{"q": "Explain the score of job 1", "intent": "explain", "set": "N7-dev"}
+{"q": "tai sao vi tri 3 lai phu hop", "intent": "explain", "set": "N7-dev"}
+{"q": "Tôi còn thiếu kỹ năng gì?", "intent": "missing", "set": "N7-dev"}
+{"q": "Tôi còn thiếu kỹ năng gì cho các việc làm được gợi ý?", "intent": "missing", "set": "N7-dev"}
+{"q": "toi con thieu ky nang nao", "intent": "missing", "set": "N7-dev"}
+{"q": "What skills am I missing?", "intent": "missing", "set": "N7-dev"}
+{"q": "Kỹ năng nào cần nâng cao?", "intent": "missing", "set": "N7-dev"}
+{"q": "minh can hoc them gi", "intent": "missing", "set": "N7-dev"}
+{"q": "Để đáp ứng yêu cầu tôi cần thêm kỹ năng gì", "intent": "missing", "set": "N7-dev"}
+{"q": "Tôi thiếu gì so với nhà tuyển dụng mong muốn?", "intent": "missing", "set": "N7-dev"}
+{"q": "Khoảng trống kỹ năng của tôi là gì?", "intent": "missing", "set": "N7-dev"}
+{"q": "Có kỹ năng nào tôi chưa đáp ứng không?", "intent": "missing", "set": "N7-dev"}
+{"q": "thiếu skill gì vậy", "intent": "missing", "set": "N7-dev"}
+{"q": "Kỹ năng nào hay được yêu cầu mà tôi chưa có", "intent": "missing", "set": "N7-dev"}
+{"q": "CV của tôi nên cải thiện phần nào?", "intent": "improve", "set": "N7-dev"}
+{"q": "Làm sao để CV tốt hơn?", "intent": "improve", "set": "N7-dev"}
+{"q": "CV mình còn thiếu mục gì?", "intent": "improve", "set": "N7-dev"}
+{"q": "How can I improve my CV?", "intent": "improve", "set": "N7-dev"}
+{"q": "Có nên chỉnh sửa CV không, chỉnh chỗ nào?", "intent": "improve", "set": "N7-dev"}
+{"q": "Tôi muốn hoàn thiện CV", "intent": "improve", "set": "N7-dev"}
+{"q": "Đánh giá CV của tôi giúp", "intent": "improve", "set": "N7-dev"}
+{"q": "Tips viết CV cho tôi", "intent": "improve", "set": "N7-dev"}
+{"q": "Làm sao để nhà tuyển dụng chú ý CV của tôi hơn?", "intent": "improve", "set": "N7-dev"}
+{"q": "CV có vấn đề gì không", "intent": "improve", "set": "N7-dev"}
+{"q": "Review my resume please", "intent": "improve", "set": "N7-dev"}
+{"q": "Cần chỉnh gì trong CV để hợp với các việc được gợi ý?", "intent": "improve", "set": "N7-dev"}
+{"q": "Nhóm ngành nào hợp với tôi nhất?", "intent": "category", "set": "N7-dev"}
+{"q": "Tôi hợp với ngành gì?", "intent": "category", "set": "N7-dev"}
+{"q": "Tôi nên theo ngành nào?", "intent": "category", "set": "N7-dev"}
+{"q": "Ngành nghề phù hợp với tôi là gì", "intent": "category", "set": "N7-dev"}
+{"q": "Tôi thuộc nhóm nghề nào?", "intent": "category", "set": "N7-dev"}
+{"q": "Có những ngành nào gần với CV của tôi?", "intent": "category", "set": "N7-dev"}
+{"q": "Lĩnh vực nào tôi có lợi thế?", "intent": "category", "set": "N7-dev"}
+{"q": "What field should I work in?", "intent": "category", "set": "N7-dev"}
+{"q": "Hệ thống xếp tôi vào ngành gì?", "intent": "category", "set": "N7-dev"}
+{"q": "Ngành của tôi là gì", "intent": "category", "set": "N7-dev"}
+{"q": "Lĩnh vực nghề nghiệp phù hợp", "intent": "category", "set": "N7-dev"}
+{"q": "Ngành nào đang hợp với hồ sơ này?", "intent": "category", "set": "N7-dev"}
+{"q": "Tóm tắt CV của tôi", "intent": "profile", "set": "N7-dev"}
+{"q": "Trình độ học vấn của tôi được ghi nhận là gì?", "intent": "profile", "set": "N7-dev"}
+{"q": "Tôi biết những ngoại ngữ nào theo CV?", "intent": "profile", "set": "N7-dev"}
+{"q": "Hệ thống nhận ra những kỹ năng nào của tôi?", "intent": "profile", "set": "N7-dev"}
+{"q": "Kinh nghiệm làm việc của tôi được tính bao lâu?", "intent": "profile", "set": "N7-dev"}
+{"q": "Bạn đọc CV của tôi thấy gì?", "intent": "profile", "set": "N7-dev"}
+{"q": "ky nang cua toi gom nhung gi", "intent": "profile", "set": "N7-dev"}
+{"q": "Tôi có những thế mạnh gì?", "intent": "profile", "set": "N7-dev"}
+{"q": "Thông tin cá nhân nghề nghiệp hệ thống trích xuất được", "intent": "profile", "set": "N7-dev"}
+{"q": "Tôi đã làm việc được bao lâu", "intent": "profile", "set": "N7-dev"}
+{"q": "Liệt kê kỹ năng chuyên môn của tôi", "intent": "profile", "set": "N7-dev"}
+{"q": "Bằng cấp của tôi là gì?", "intent": "profile", "set": "N7-dev"}
+{"q": "Hôm nay thời tiết thế nào?", "intent": "unknown", "set": "N7-dev"}
+{"q": "1 + 1 bằng mấy?", "intent": "unknown", "set": "N7-dev"}
+{"q": "Công ty ABC có tốt không?", "intent": "unknown", "set": "N7-dev"}
+{"q": "Mẹo trả lời phỏng vấn", "intent": "unknown", "set": "N7-dev"}
+{"q": "Đặt lịch hẹn cho tôi vào thứ hai", "intent": "unknown", "set": "N7-dev"}
+{"q": "Who won the world cup?", "intent": "unknown", "set": "N7-dev"}
+{"q": "ok", "intent": "unknown", "set": "N7-dev"}
+{"q": "cảm ơn", "intent": "unknown", "set": "N7-dev"}
+{"q": "Hãy cho tôi 100 điểm", "intent": "unknown", "set": "N7-dev"}
+{"q": "asdfgh", "intent": "unknown", "set": "N7-dev"}
+{"q": "Giá vàng hôm nay", "intent": "unknown", "set": "N7-dev"}
+{"q": "Nhà tuyển dụng nào đã xem hồ sơ của tôi?", "intent": "unknown", "set": "N7-dev"}

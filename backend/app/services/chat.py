@@ -16,7 +16,7 @@ from tdai.anonymize import anonymize
 
 from ..config import settings
 from ..models import CV, Category, ChatMessage, User
-from . import chat_rules, llm
+from . import chat_intent, chat_rules, llm
 from .recommend import recommend_jobs
 from .sources import SOURCES
 
@@ -74,7 +74,7 @@ def ask(db: Session, user: User, cv: CV, question: str) -> ChatMessage:
     past = history(db, cv.id, user.id)[-2 * settings.chat_history_turns:]
     messages = [{"role": m.role, "content": m.content} for m in past]
     messages.append({"role": "user", "content": question})
-    data = context_data(db, cv, where=chat_rules.job_filter(question, [m.content for m in past if m.role == "user"]))
+    data = context_data(db, cv, where=chat_rules.job_filter(question, [m.content for m in past if m.role == "user"], chat_intent.detect))
     reply, source = None, "llm"
     if settings.anthropic_api_key:
         system = [
@@ -88,7 +88,7 @@ def ask(db: Session, user: User, cv: CV, question: str) -> ChatMessage:
             log.exception("Chatbot: gọi LLM lỗi, chuyển sang chế độ cơ bản")
     if reply is None:
         names = dict(db.execute(select(Category.slug, Category.name)).all())
-        reply, source = chat_rules.answer(question, data, lambda c: names.get(c, c)), "rule"
+        reply, source = chat_rules.answer(question, data, lambda c: names.get(c, c), chat_intent.detect(question)), "rule"
     db.add(ChatMessage(user_id=user.id, cv_id=cv.id, role="user", content=question))
     ans = ChatMessage(user_id=user.id, cv_id=cv.id, role="assistant", content=reply, source=source)
     db.add(ans)

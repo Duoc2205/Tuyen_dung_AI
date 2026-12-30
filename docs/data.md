@@ -135,7 +135,7 @@ Mọi script dùng seed 42; chạy lại cho cùng kết quả. Riêng `render_c
 
 ## 6. Nguồn nhãn
 
-Các thực nghiệm ở chương 4 dùng tám bộ nhãn, ký hiệu N1–N8. Nguồn của từng bộ được lưu ở cột `label_source` của dữ liệu cặp và trường `label_source` trong `reports/*.json`; các bảng ở `reports/tables.md` dẫn chiếu theo ký hiệu này.
+Các thực nghiệm ở chương 4 dùng chín bộ nhãn, ký hiệu N1–N9. Nguồn của từng bộ được lưu ở cột `label_source` của dữ liệu cặp và trường `label_source` trong `reports/*.json`; các bảng ở `reports/tables.md` dẫn chiếu theo ký hiệu này.
 
 | Ký hiệu | Bộ nhãn | Quy mô | Cách gán | Dùng cho |
 |---|---|---|---|---|
@@ -145,9 +145,10 @@ Các thực nghiệm ở chương 4 dùng tám bộ nhãn, ký hiệu N1–N8. N
 | N4 | Mức phù hợp do người chấm (`manual`) | 100 cặp lấy mẫu phân tầng từ N3 | Một người chấm độc lập, không thấy nhãn N3 (`scripts/eval/label_review.py`) | Kiểm tra chất lượng N3 |
 | N5 | Thông tin cấu trúc của CV thật | 14 CV | Bản nháp gán bằng mô hình ngôn ngữ lớn | Đánh giá trích xuất trên CV thật |
 | N6 | Đúng/sai của cảnh báo câu chữ phân biệt đối xử | 150 cảnh báo (30 mỗi loại) | Mô hình ngôn ngữ lớn đánh giá theo tiêu chí cố định, căn cứ BLLĐ 2019 Điều 3 khoản 8 | Độ chính xác của bước kiểm tra tin |
-| N7 | Câu hỏi kiểm thử chatbot kèm ý định | 200 câu, 8 ý định (dev 96 / test 104) | Câu hỏi và nhãn ý định sinh bằng mô hình ngôn ngữ lớn | Nhận dạng ý định của chatbot chế độ cơ bản |
+| N7 | Câu hỏi kiểm thử chatbot kèm ý định | 200 câu, 8 ý định (dev 96 / test 104) | Câu hỏi và nhãn ý định sinh bằng mô hình ngôn ngữ lớn | Nhận dạng ý định của chatbot chế độ cơ bản (luật chỉnh trên dev; test chỉ để báo cáo) |
 | N8 | Nhóm ngành của tin từ trang việc làm ngoài | Các tin của ảnh chụp có danh mục gốc ánh xạ được (`reports/sources.json`) | Danh mục gốc do nguồn gán (Freelancer, Jobicy, Remotive, Himalayas), ánh xạ sang 16 nhóm VietJobs theo bảng cố định `CATEGORY_MAP` (`backend/app/services/sources.py`); danh mục mơ hồ không ánh xạ | Độ chính xác kNN nhóm ngành trên tin ngoài; P@K nhóm ngành của hướng 2 |
+| N9 | Câu hỏi huấn luyện chatbot kèm ý định | 204 câu, 8 ý định (`backend/app/data/chat_intents.jsonl`, kèm 96 câu dev của N7) | Câu hỏi và nhãn ý định sinh bằng mô hình ngôn ngữ lớn; đã bỏ câu trùng hoặc gần trùng phần test của N7 | Huấn luyện và chọn cách nhận dạng ý định của chatbot chế độ cơ bản |
 
-**Cơ sở phương pháp.** Dùng mô hình ngôn ngữ lớn để gán nhãn là cách làm phổ biến khi không đủ người chấm: Gilardi và cộng sự (2023) cho thấy chất lượng gán nhãn văn bản của LLM ngang hoặc hơn người gán nhãn qua dịch vụ cộng đồng; Thomas và cộng sự (2024) dùng LLM gán mức liên quan cho đánh giá truy hồi thông tin và đạt độ đồng thuận gần với người chấm. Đồ án giữ hai điều kiện: thang chấm và tiêu chí được cố định trước khi gán; mô hình chỉ gán nhãn dữ liệu đánh giá, không tham gia chấm điểm trong hệ thống. Tài liệu: mục 4–5 ở `references.md`.
+**Cơ sở phương pháp.** Dùng mô hình ngôn ngữ lớn để gán nhãn là cách làm phổ biến khi không đủ người chấm: Gilardi và cộng sự (2023) cho thấy chất lượng gán nhãn văn bản của LLM ngang hoặc hơn người gán nhãn qua dịch vụ cộng đồng; Thomas và cộng sự (2024) dùng LLM gán mức liên quan cho đánh giá truy hồi thông tin và đạt độ đồng thuận gần với người chấm. Đồ án giữ hai điều kiện: thang chấm và tiêu chí được cố định trước khi gán; mô hình chỉ sinh nhãn đánh giá và câu hỏi mẫu để huấn luyện bộ nhận dạng ý định (N9), không tham gia chấm điểm trong hệ thống. Tài liệu: mục 4–5 ở `references.md`.
 
 **Kiểm tra và hạn chế.** Đối chiếu N3 với N4 (`reports/human_review.json`, mục "Đối chiếu nhãn người với nhãn tự động" ở `reports/tables.md`) cho độ đồng thuận thấp, chủ yếu vì nhãn người dồn về mức 2–3 (người chấm theo tiêu chí chung "có thể phù hợp"); do đó N4 không dùng làm thước đo xếp hạng và kết quả này được nêu như một hạn chế. N5, N6, N7 chưa được người kiểm tra toàn bộ; N6 xem và sửa được trên `scripts/eval/label_jd_check.py`, sau đó chạy lại `eval_jd_check.py --review`. Các kết quả trên N3, N5, N6, N7 là ước lượng dựa trên nhãn tự động và có thể mang thiên lệch của mô hình gán nhãn. N8 phụ thuộc cách nguồn tự phân loại tin (một dự án Freelancer có thể mang nhiều danh mục; lấy danh mục xuất hiện nhiều nhất) và vào bảng ánh xạ, nên chỉ là nhãn xấp xỉ.

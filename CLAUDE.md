@@ -67,7 +67,7 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build  #
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_latency.py         # thời gian phân tích CV
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_anonymize.py       # tỷ lệ lọt thông tin cá nhân + che nhầm (bộ stress dev/test)
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_fairness.py        # kiểm định công bằng bằng CV đối chứng, có/không ẩn danh (~9 phút)
-.venv/Scripts/python.exe -X utf8 scripts/eval/eval_chatbot.py        # chatbot chế độ cơ bản: nhận dạng ý định (dev/test) + độ trung thực câu trả lời (~1 phút)
+.venv/Scripts/python.exe -X utf8 scripts/eval/eval_chatbot.py        # chatbot chế độ cơ bản: nhận dạng ý định (kiểm tra chéo trên N9, báo cáo trên test N7) + độ trung thực câu trả lời (~1,5 phút)
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_sources.py --fetch   # nguồn việc ngoài: thu thập, kNN vs N8, lĩnh vực con, lợi ích hướng 2 (gọi API công khai; bỏ --fetch = chấm lại ảnh chụp cũ; --fetch-cv: ảnh chụp mục 6 tìm theo từng CV, ~400 lần gọi)
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_jd_check.py       # tỷ lệ tin VietJobs có câu chữ phân biệt (tuổi, giới tính...) + mẫu cho người chấm
 .venv/Scripts/python.exe -X utf8 scripts/eval/label_jd_check.py     # xem/sửa nhãn 150 cảnh báo (nhãn N6, 127.0.0.1:8766) -> eval_jd_check.py --review
@@ -93,7 +93,7 @@ Báo cáo 5 chương: 1 Tổng quan · 2 Cơ sở lý thuyết · 3 Phân tích 
 - Split train/val/test cố định (seed 42); không fit gì trên test. Nhãn 0–3. Các nhóm chống rò rỉ: `desc_group_id` (JD), `person_group` (CV thật); JD test gần trùng train có cờ `near_dup_train`.
 - Số liệu đưa vào báo cáo phải sinh từ script trong `scripts/eval/` và lưu ở `reports/`, không ghi tay; bảng tổng hợp lấy từ `reports/tables.md` (`make_tables.py`).
 - Ảnh đưa lên repo (công khai) không được có tài khoản/email thật của người dùng — chỉ dữ liệu demo hư cấu.
-- Nguồn nhãn: `docs/data.md` mục 6 (N1–N8). Nhãn gán bằng LLM (N3, N5, N6, N7) nêu **một lần** trong phần phương pháp, văn phong học thuật, dẫn chiếu bằng ký hiệu N*; không rải ghi chú "(do AI…)" khắp nơi, nhưng cũng không trình bày như nhãn người. `review_sheet.csv` (N4, 100 cặp) là nhãn người.
+- Nguồn nhãn: `docs/data.md` mục 6 (N1–N9). Nhãn gán bằng LLM (N3, N5, N6, N7, N9) nêu **một lần** trong phần phương pháp, văn phong học thuật, dẫn chiếu bằng ký hiệu N*; không rải ghi chú "(do AI…)" khắp nơi, nhưng cũng không trình bày như nhãn người. `review_sheet.csv` (N4, 100 cặp) là nhãn người.
 - Test gọi LLM thì thay `services.llm.complete`/`complete_json` bằng hàm giả; không gọi API thật trong pytest.
 - shadcn trên Base UI: `<Button>` mặc định `type="button"` -> nút gửi form PHẢI ghi `type="submit"`.
 - Không commit trừ khi người dùng yêu cầu. Không commit `data/`, `.env`, `.venv/`.

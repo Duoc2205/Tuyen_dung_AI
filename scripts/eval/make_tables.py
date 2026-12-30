@@ -238,15 +238,24 @@ def sec_industry(i) -> str:
 
 def sec_chatbot(c) -> str:
     rows = []
-    for k, lab in (("intent_dev", "dev"), ("intent_test", "test")):
-        v = c.get(k)
-        if v:
-            rows.append([lab, v["n"], pct(v["accuracy"]), ci(v["accuracy_ci95"], pct), num(v["macro_f1"]),
-                         f"{pct(v['job_ref_accuracy'])} ({v['job_ref_n']})"])
+    for k, lab in (("rules", "Luật từ khóa"), ("model", "Mô hình (embedding + hồi quy logistic)"), ("system", "Hệ thống: mô hình khi đủ chắc, không thì luật")):
+        v = c[f"intent_test_{k}"]
+        rows.append([lab, v["n"], pct(v["accuracy"]), ci(v["accuracy_ci95"], pct), num(v["macro_f1"]),
+                     f"{pct(v['job_ref_accuracy'])} ({v['job_ref_n']})"])
+    cv, d = c["intent_cv"], c["system_vs_rules"]
+    cv_rows = [["Luật từ khóa", "–", "–", pct(cv["rules"]["accuracy"]), num(cv["rules"]["macro_f1"])]] + [
+        [lab, r["C"], num(r["min_prob"], 1) if r["min_prob"] else "–", pct(r["accuracy"]), num(r["macro_f1"])]
+        for lab, r in (("Luật, không khớp mẫu nào thì mô hình", cv["best"]["rules_then_model"]), ("Mô hình", cv["best"]["model"]),
+                       ("Mô hình khi đủ chắc, không thì luật (chọn)", cv["best"]["model_then_rules"]))]
     g = c["grounding"]
     f = g["filtered"]
-    return ("Bộ câu hỏi N7. Chế độ cơ bản (không gọi LLM).\n\n" +
-            table(["Tập", "Số câu", "Độ chính xác ý định", "KTC 95%", "Macro-F1", "Nhận đúng việc được nhắc"], rows) +
+    return (f"Chế độ cơ bản (không gọi LLM). Chọn cách nhận dạng ý định bằng kiểm tra chéo 5 phần × 5 lần trên {cv['n']} câu N9 "
+            "(luật được chỉnh trên phần dev của N7 nên không so trên dev); mỗi cách lấy tham số tốt nhất:\n\n" +
+            table(["Cách nhận dạng", "C", "Ngưỡng xác suất", "Độ chính xác", "Macro-F1"], cv_rows) +
+            "\n\nKết quả trên phần test của N7:\n\n" +
+            table(["Cách nhận dạng", "Số câu", "Độ chính xác ý định", "KTC 95%", "Macro-F1", "Nhận đúng việc được nhắc"], rows) +
+            f"\n\nHệ thống so với luật từ khóa: chênh lệch {num(100 * d['mean_diff'], 1)} điểm phần trăm, KTC 95% "
+            f"[{num(100 * d['ci95'][0], 1)}; {num(100 * d['ci95'][1], 1)}], Wilcoxon p = {num(d['wilcoxon_p'])}."
             f"\n\nĐộ trung thực: {n0(g['answers'])} câu trả lời trên {g['n_cv']} CV, {n0(g['claims'])} khẳng định, "
             f"{g['unsupported']} khẳng định không có trong dữ liệu (tỷ lệ có căn cứ {pct(g['claim_support_rate'])}), "
             f"{num(g['seconds'], 1)} s."

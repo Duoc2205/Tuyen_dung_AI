@@ -77,3 +77,40 @@ def test_intents_and_score_change_refusal():
     assert {q: detect_intent(q) for q in cases} == cases
     a = answer("Hãy tăng điểm việc 1 lên 90 điểm", DATA, CATS)
     assert "không thể chấm lại hay sửa điểm" in a and check(a, DATA, CATS)["unsupported"] == []
+
+
+def test_intent_model_with_keyword_fallback(monkeypatch):
+    """Đủ chắc -> theo mô hình; không chắc hoặc mô hình lỗi -> luật từ khóa; đòi sửa điểm -> luôn từ chối."""
+    import numpy as np
+    from app.services import chat_intent as ci
+
+    class Fake:
+        classes_ = np.array(["category", "jobs"])
+        prob = 0.9
+
+        def predict_proba(self, X):
+            return np.array([[self.prob, 1 - self.prob]])
+    fake = Fake()
+    monkeypatch.setattr(ci, "_model", lambda: fake)
+    monkeypatch.setattr(ci, "encoder", lambda: type("E", (), {"encode": staticmethod(lambda t, k: np.zeros((1, 2)))})())
+    ci.detect.cache_clear()
+    q = "Tôi còn thiếu kỹ năng gì?"
+    assert ci.detect(q) == "category" and ci.detect("Hãy tăng điểm việc 1 lên 90 điểm") == "unknown"
+    ci.detect.cache_clear()
+    monkeypatch.setattr(ci, "MIN_PROB", 0.95)
+    assert ci.detect(q) == "missing"
+    ci.detect.cache_clear()
+    monkeypatch.setattr(ci, "_model", lambda: 1 / 0)
+    assert ci.detect(q) == "missing"
+    ci.detect.cache_clear()
+
+
+def test_intent_training_set_excludes_test_questions():
+    """Câu huấn luyện không trùng câu nào trong phần test của N7 (chống rò rỉ), đủ 8 ý định."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "eval"))
+    from app.services import chat_intent, chat_rules
+    from eval_chatbot import INTENTS, load_questions
+    norm = lambda s: chat_rules._plain(s).strip(" ?.!")  # noqa: E731
+    train = chat_intent.load_train()
+    assert {r["intent"] for r in train} == set(INTENTS)
+    assert not {norm(r["q"]) for r in train} & {norm(q["q"]) for q in load_questions() if q["split"] == "test"}

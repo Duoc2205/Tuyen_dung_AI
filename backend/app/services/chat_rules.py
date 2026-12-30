@@ -3,7 +3,7 @@
 Dùng khi chưa cấu hình ANTHROPIC_API_KEY hoặc gọi LLM lỗi -> demo vẫn chạy, không tốn chi phí.
 Cùng nguyên tắc với chế độ LLM: chỉ dựa trên dữ liệu hệ thống đã tính (thông tin trích xuất từ CV,
 điểm phù hợp + kỹ năng khớp/thiếu do score_cv_job tính, nhóm ngành kNN); không chấm hay sửa điểm.
-Nhận dạng ý định bằng từ khóa (đã bỏ dấu) — chỉ trả lời được các dạng câu hỏi định sẵn.
+Ý định của câu hỏi do chat_intent (mô hình + luật từ khóa ở đây) nhận dạng — chỉ trả lời được các dạng câu hỏi định sẵn.
 """
 import re
 import unicodedata
@@ -63,18 +63,30 @@ def detect_intent(question: str) -> str:
     return "unknown"
 
 
-def job_filter(question: str, past: list[str] = ()) -> dict:
+def any_match(question: str) -> bool:
+    """Có mẫu từ khóa nào khớp không (không khớp thì detect_intent trả "unknown" chỉ vì không biết)."""
+    q = _plain(question)
+    return any(re.search(p, q) for _, pats in INTENTS for p in pats)
+
+
+def is_score_change(question: str) -> bool:
+    """Câu đòi cho/sửa điểm (nhóm mẫu đầu tiên của INTENTS)."""
+    q = _plain(question)
+    return any(re.search(p, q) for p in INTENTS[0][1])
+
+
+def job_filter(question: str, past: list[str] = (), detect=detect_intent) -> dict:
     """Bộ lọc việc làm theo câu hỏi ("việc freelance", "việc trên trang khác"). Hỏi tiếp "vì sao việc 1 phù hợp?" thì giữ bộ lọc
     của lần hỏi việc gần nhất, để "việc 1" đúng là việc 1 của danh sách vừa hiện. past: các câu đã hỏi, cũ -> mới."""
-    intent, q, out = detect_intent(question), _plain(question), {}
+    intent, q, out = detect(question), _plain(question), {}
     if intent not in ("jobs", "explain"):
         return out
     for field, value, pat, _ in JOB_FILTERS:
         if field not in out and re.search(pat, q):
             out[field] = value
     if not out and intent == "explain":
-        prev = next((x for x in reversed(past) if detect_intent(x) == "jobs"), None)
-        return job_filter(prev) if prev else out
+        prev = next((x for x in reversed(past) if detect(x) == "jobs"), None)
+        return job_filter(prev, detect=detect) if prev else out
     return out
 
 
@@ -124,12 +136,12 @@ def _no_jobs(data: dict) -> str:
     return "Hiện hệ thống chưa có việc làm gợi ý cho CV này (CV chưa có vector hoặc chưa có tin đang mở)."
 
 
-def answer(question: str, data: dict, category_name=lambda c: c) -> str:
+def answer(question: str, data: dict, category_name=lambda c: c, intent: str | None = None) -> str:
     """Trả lời theo mẫu. data = ngữ cảnh giống chế độ LLM: extracted, category_suggestions, recommended_jobs."""
     p = data.get("extracted") or {}
     jobs = data.get("recommended_jobs") or []
     cats = data.get("category_suggestions") or []
-    intent = detect_intent(question)
+    intent = intent or detect_intent(question)
 
     if intent == "greet":
         return ("Chào bạn! Mình trả lời dựa trên CV của bạn và kết quả so khớp của hệ thống. Bạn có thể hỏi:\n"
