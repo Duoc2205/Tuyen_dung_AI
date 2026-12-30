@@ -5,13 +5,45 @@ sim^p; điểm ngành chuẩn hóa về tổng 1. Kết quả kèm JD láng gi�
 prior (alpha): chia phiếu của ngành c cho (số JD của c / số JD trung bình)^alpha — bù lệch cỡ nhóm (VietJobs: nhóm
 lớn nhất ~40 lần nhóm nhỏ nhất, kNN thuần dễ nghiêng về nhóm đông). alpha = 0 là kNN gốc.
 Tham số chọn bằng scripts/eval/tune_industry.py trên tập val -> reports/industry_tuning.json.
+
+CV tiếng Anh so với JD tiếng Việt: mô hình đa ngữ vẫn đặt hai ngôn ngữ ở hai vùng lệch nhau, nên trước khi tìm láng giềng
+vector CV được dời một phần khoảng cách giữa hai tâm: q' = chuẩn hóa(q + a * (tâm JD - tâm CV tiếng Anh)). Hai tâm lấy từ tập
+train, không dùng nhãn ngành; a chọn trên val (scripts/eval/tune_industry_en.py -> reports/industry_en.json, en_shift.npy).
 """
+import re
+from functools import lru_cache
+from pathlib import Path
+
 import numpy as np
 
 # Cấu hình dùng trong hệ thống: tốt nhất trên val trong nhóm "chỉ embedding" (chạy được trực tiếp với pgvector)
 # — scripts/eval/tune_industry.py -> reports/industry_tuning.json; kết quả test: reports/industry.json.
 TUNED = {"k": 50, "power": 16.0, "prior": 0.75}
 BASELINE = {"k": 30, "power": 4.0, "prior": 0.0}
+SHIFT_FILE = Path(__file__).with_name("en_shift.npy")  # a * (tâm JD - tâm CV tiếng Anh)
+VI_RX = re.compile(r"[ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]", re.I)  # chữ chỉ tiếng Việt có (không â ê ô của tiếng Pháp)
+
+
+def is_english(text: str) -> bool:
+    """CV không phải tiếng Việt: chữ riêng của tiếng Việt < 3% số chữ cái (CV tiếng Việt trong dữ liệu train/val: >= 8,9%;
+    CV tiếng Anh: 0%, chừa chỗ cho tên trường, địa danh có dấu)."""
+    letters = sum(c.isalpha() for c in text)
+    return letters > 0 and len(VI_RX.findall(text)) < 0.03 * letters
+
+
+def shift(vecs, delta):
+    q = np.asarray(vecs, dtype=np.float32) + delta
+    return q / np.linalg.norm(q, axis=-1, keepdims=True)
+
+
+@lru_cache(maxsize=1)
+def en_shift():
+    return np.load(SHIFT_FILE)
+
+
+def align(vec, text: str):
+    """Vector CV dùng để gợi ý nhóm ngành: CV tiếng Anh thì dời về phía JD tiếng Việt, CV tiếng Việt giữ nguyên."""
+    return shift(vec, en_shift()) if is_english(text) else np.asarray(vec, dtype=np.float32)
 
 
 class IndustryKNN:

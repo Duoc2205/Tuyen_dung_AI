@@ -1,0 +1,215 @@
+{
+ "n": {
+  "train": 1980,
+  "val": 248,
+  "jobs": 525
+ },
+ "jobs_fetched_at": "2026-12-28T19:33:10+00:00",
+ "rows": [
+  {
+   "method": "shift",
+   "param": 0,
+   "val": {
+    "top1": 0.4637,
+    "top3": 0.6452,
+    "n": 248
+   },
+   "loo": {
+    "top1": 0.4637,
+    "top3": 0.6452,
+    "n": 248
+   },
+   "jobs": {
+    "top1": 0.5562,
+    "top3": 0.8362,
+    "n": 525
+   },
+   "generalizes": true,
+   "mean_top1": 0.4945
+  },
+  {
+   "method": "shift",
+   "param": 0.25,
+   "val": {
+    "top1": 0.4879,
+    "top3": 0.6734,
+    "n": 248
+   },
+   "loo": {
+    "top1": 0.4879,
+    "top3": 0.6734,
+    "n": 248
+   },
+   "jobs": {
+    "top1": 0.5505,
+    "top3": 0.8362,
+    "n": 525
+   },
+   "generalizes": false,
+   "mean_top1": 0.5088
+  },
+  {
+   "method": "shift",
+   "param": 0.5,
+   "val": {
+    "top1": 0.5282,
+    "top3": 0.6734,
+    "n": 248
+   },
+   "loo": {
+    "top1": 0.5282,
+    "top3": 0.6734,
+    "n": 248
+   },
+   "jobs": {
+    "top1": 0.5733,
+    "top3": 0.8419,
+    "n": 525
+   },
+   "generalizes": true,
+   "mean_top1": 0.5432
+  },
+  {
+   "method": "shift",
+   "param": 0.75,
+   "val": {
+    "top1": 0.5121,
+    "top3": 0.6815,
+    "n": 248
+   },
+   "loo": {
+    "top1": 0.5121,
+    "top3": 0.6815,
+    "n": 248
+   },
+   "jobs": {
+    "top1": 0.5771,
+    "top3": 0.8267,
+    "n": 525
+   },
+   "generalizes": true,
+   "mean_top1": 0.5338
+  },
+  {
+   "method": "shift",
+   "param": 1.0,
+   "val": {
+    "top1": 0.5121,
+    "top3": 0.6734,
+    "n": 248
+   },
+   "loo": {
+    "top1": 0.5121,
+    "top3": 0.6734,
+    "n": 248
+   },
+   "jobs": {
+    "top1": 0.5657,
+    "top3": 0.8019,
+    "n": 525
+   },
+   "generalizes": true,
+   "mean_top1": 0.53
+  },
+  {
+   "method": "linear",
+   "param": 1,
+   "val": {
+    "top1": 0.6048,
+    "top3": 0.7742,
+    "n": 248
+   },
+   "loo": {
+    "top1": 0.3508,
+    "top3": 0.5121
+   },
+   "jobs": {
+    "top1": 0.4495,
+    "top3": 0.661,
+    "n": 525
+   },
+   "generalizes": false,
+   "mean_top1": 0.4684
+  },
+  {
+   "method": "linear",
+   "param": 3,
+   "val": {
+    "top1": 0.5685,
+    "top3": 0.7661,
+    "n": 248
+   },
+   "loo": {
+    "top1": 0.4153,
+    "top3": 0.6411
+   },
+   "jobs": {
+    "top1": 0.5314,
+    "top3": 0.7581,
+    "n": 525
+   },
+   "generalizes": false,
+   "mean_top1": 0.5051
+  },
+  {
+   "method": "linear",
+   "param": 10,
+   "val": {
+    "top1": 0.5403,
+    "top3": 0.7177,
+    "n": 248
+   },
+   "loo": {
+    "top1": 0.4637,
+    "top3": 0.6653
+   },
+   "jobs": {
+    "top1": 0.5657,
+    "top3": 0.8038,
+    "n": 525
+   },
+   "generalizes": true,
+   "mean_top1": 0.5232
+  },
+  {
+   "method": "linear",
+   "param": 30,
+   "val": {
+    "top1": 0.5161,
+    "top3": 0.6935,
+    "n": 248
+   },
+   "loo": {
+    "top1": 0.5121,
+    "top3": 0.6935
+   },
+   "jobs": {
+    "top1": 0.5771,
+    "top3": 0.8057,
+    "n": 525
+   },
+   "generalizes": true,
+   "mean_top1": 0.5351
+  }
+ ],
+ "best": {
+  "method": "shift",
+  "param": 0.5
+ },
+ "first_rule": {
+  "method": "linear",
+  "param": 10
+ },
+ "livecareer_train": {
+  "before": {
+   "top1": 0.4222,
+   "top3": 0.6359,
+   "n": 1980
+  },
+  "after": {
+   "top1": 0.4854,
+   "top3": 0.6859,
+   "n": 1980
+  }
+ }
+}

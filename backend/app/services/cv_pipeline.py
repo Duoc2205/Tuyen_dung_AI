@@ -83,7 +83,7 @@ def _process(cv_id: int, owner_name: str) -> tuple[int, dict]:
                 cv.embedding = vec
                 try:
                     from .recommend import suggest_categories
-                    cv.category_suggestions = suggest_categories(db, vec)
+                    cv.category_suggestions = suggest_categories(db, vec, text=anon)
                 except Exception:
                     log.exception("Không gợi ý được nhóm ngành cho CV %s", cv_id)
             cv.parse_status, cv.parse_error = ParseStatus.done, None

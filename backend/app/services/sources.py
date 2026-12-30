@@ -31,6 +31,7 @@ from datetime import datetime, timedelta, timezone
 import httpx
 from sqlalchemy import func, select, update
 
+from tdai.industry import VI_RX
 from tdai.taxonomy import subcategory
 
 from ..config import settings
@@ -198,7 +199,6 @@ def norm_remotive(j: dict) -> dict | None:
 
 HIMALAYAS_TYPE = {"Full Time": "full_time", "Part Time": "part_time", "Temporary": "part_time", "Contractor": "freelance",
                   "Intern": "internship", "Other": "full_time"}  # Volunteer: không phải việc có trả công -> bỏ
-VI_RX = re.compile(r"[ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]", re.I)  # chữ chỉ tiếng Việt có (không â ê ô của tiếng Pháp)
 EN_STOP = {"the", "and", "to", "of", "you", "with", "for", "in", "our", "we", "is", "a", "are", "will", "your", "on", "as", "be"}
 
 

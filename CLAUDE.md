@@ -54,7 +54,8 @@ data/            KHÔNG commit. data/private/ = CV thật + bảng ánh xạ id:
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_matching.py        # so khớp
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_tokenizer.py       # tách từ BM25: âm tiết vs bigram vs underthesea (~10 phút lần đầu)
 .venv/Scripts/python.exe -X utf8 scripts/eval/tune_industry.py        # dò k / trọng số / hiệu chỉnh cỡ nhóm kNN trên val -> reports/industry_tuning.json (~5 phút)
-.venv/Scripts/python.exe -X utf8 scripts/eval/eval_industry.py        # nhóm ngành trên test (gốc vs đã hiệu chỉnh vs SVM), cần chạy tune_industry trước
+.venv/Scripts/python.exe -X utf8 scripts/eval/tune_industry_en.py     # CV tiếng Anh: dời tâm vs ánh xạ học từ nhãn -> reports/industry_en.json + src/tdai/en_shift.npy (~2 phút)
+.venv/Scripts/python.exe -X utf8 scripts/eval/eval_industry.py        # nhóm ngành trên test (gốc vs đã hiệu chỉnh vs SVM), cần chạy tune_industry, tune_industry_en trước
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_parser.py          # trích xuất theo quy tắc: baseline vs cải tiến (--tune: dò ngưỡng trên train+val)
 .venv/Scripts/python.exe -X utf8 scripts/eval/eval_extraction.py --limit 50 --runs 2   # quy tắc vs LLM (TỐN PHÍ API, có cache)
 .venv/Scripts/python.exe -X utf8 -m uvicorn app.main:asgi --app-dir backend --port 8000   # backend

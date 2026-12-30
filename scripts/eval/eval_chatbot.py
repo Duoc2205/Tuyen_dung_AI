@@ -143,7 +143,7 @@ def grounding(qs, n_cv):
             parsed = parser.parse(anon)
             parsed.pop("experience_ranges", None)
             emb = embed_cv(parsed, anon[:300])
-            cv = SimpleNamespace(parsed=parsed, embedding=emb, category_suggestions=suggest_categories(db, emb))
+            cv = SimpleNamespace(parsed=parsed, embedding=emb, category_suggestions=suggest_categories(db, emb, text=anon))
             data = context_data(db, cv)
             for q in qs:
                 intent = chat_intent.detect(q["q"])

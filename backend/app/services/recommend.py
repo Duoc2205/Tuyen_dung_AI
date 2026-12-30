@@ -10,7 +10,7 @@ import numpy as np
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from tdai.industry import TUNED, IndustryKNN
+from tdai.industry import TUNED, IndustryKNN, align
 
 from ..models import CV, EXTERNAL_SOURCES, Job
 from .scoring import score_cv_job
@@ -98,10 +98,13 @@ def class_counts(db: Session) -> dict:
     return _CLASS_COUNTS["data"]
 
 
-def suggest_categories(db: Session, vec, top=3):
+def suggest_categories(db: Session, vec, top=3, text: str | None = None):
     """kNN nhóm ngành trên các tin đã biết trong CSDL, cùng cấu hình đã hiệu chỉnh trên val (tdai.industry.TUNED):
     k láng giềng gần nhất (pgvector), phiếu sim^p, chia theo cỡ nhóm^alpha. Chỉ dùng tin trong hệ thống (VietJobs, NTD đăng):
-    nhóm ngành của tin nguồn ngoài do chính kNN này gán nên không làm "tin đã biết"."""
+    nhóm ngành của tin nguồn ngoài do chính kNN này gán nên không làm "tin đã biết".
+    text: văn bản CV — CV tiếng Anh được dời về phía JD tiếng Việt trước khi tìm (tdai.industry.align); tin thì bỏ trống."""
+    if text:
+        vec = align(vec, text)
     k = TUNED["k"]
     rows = db.execute(select(Job.source_id, Job.id, Job.category, Job.embedding)
                       .where(Job.embedding.is_not(None), Job.category.is_not(None), Job.source.not_in(EXTERNAL_SOURCES))

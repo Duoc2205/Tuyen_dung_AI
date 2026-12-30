@@ -217,9 +217,11 @@ def sec_scoring(s) -> str:
 def sec_industry(i) -> str:
     names = {"synthetic_vi": "CV tổng hợp tiếng Việt (test)", "livecareer": "LiveCareer tiếng Anh",
              "real_vi": "CV thật tiếng Việt"}
-    meth = {"knn_baseline": "kNN gốc", "knn_tuned": "kNN + hiệu chỉnh cỡ nhóm (dùng trong hệ thống)",
+    meth = {"knn_baseline": "kNN gốc", "knn_tuned": "kNN + hiệu chỉnh cỡ nhóm",
+            "knn_system": "kNN + hiệu chỉnh + dời tâm CV tiếng Anh (dùng trong hệ thống)",
+            "knn_linear": "kNN + hiệu chỉnh + ánh xạ học từ nhãn (đối chiếu)",
             "knn_hybrid": "kNN + hiệu chỉnh + từ khóa", "svm_tfidf": "TF-IDF + SVM (phân loại có giám sát, tham chiếu)"}
-    rows, tests = [], []
+    rows, tests, shifts = [], [], []
     for ds, lab in names.items():
         v = i.get(ds)
         if not v:
@@ -232,9 +234,28 @@ def sec_industry(i) -> str:
         if t:
             tests.append([lab, num(t["diff"]), ci(t["ci95"]), t["mcnemar"]["b_only_correct"],
                           t["mcnemar"]["a_only_correct"], pval(t["mcnemar"]["p_exact"])])
+        if v.get("n_english"):  # CV tiếng Việt không bị dời nên hai cấu hình như nhau
+            shifts += [[lab, f"Top-{m}", num(s["diff"]), ci(s["ci95"]), s["mcnemar"]["b_only_correct"], s["mcnemar"]["a_only_correct"],
+                        pval(s["mcnemar"]["p_exact"])] for m in (1, 3) for s in [v[f"system_vs_tuned_top{m}"]]]
+    en = load("industry_en")
+    meth_en = {"shift": "Dời tâm, a =", "linear": "Ánh xạ tuyến tính có nhãn, λ ="}
+    tr = en and en["livecareer_train"]
+    en_txt = ("\n\nTác dụng của dời tâm trên CV tiếng Anh (cấu hình hệ thống so với kNN + hiệu chỉnh):\n\n" +
+              table(["Tập", "Chỉ số", "Chênh lệch", "KTC 95%", "Chỉ bản dời tâm đúng", "Chỉ bản không dời đúng", "McNemar p"], shifts) +
+              f"\n\nTrên {n0(en['n']['train'])} CV LiveCareer train (nhãn không dùng khi chọn): Top-1 {pct(tr['before']['top1'])} -> "
+              f"{pct(tr['after']['top1'])}, Top-3 {pct(tr['before']['top3'])} -> {pct(tr['after']['top3'])}.\n\n"
+              f"Chọn cách nối CV tiếng Anh với JD tiếng Việt trên val (`reports/industry_en.json`, Top-1 / Top-3). Ngành chưa gặp: mỗi ngành "
+              f"gốc chấm bằng ánh xạ không học ngành đó. Nguồn độc lập: {n0(en['n']['jobs'])} tin trang ngoài có nhãn N8. Chọn theo trung bình "
+              f"Top-1 của ba phép đo; quy tắc viết ban đầu (Top-1 val cao nhất, không kém a = 0 ở hai phép đo còn lại) chọn λ = "
+              f"{en['first_rule']['param']}, đã đổi trước khi chấm test vì nó kém hẳn ở ngành chưa gặp.\n\n" +
+              table(["Cách nối", f"LiveCareer val ({en['n']['val']} CV)", "Ngành chưa gặp", "Nguồn độc lập", "TB Top-1", "Chọn"],
+                    [[f"{meth_en[r['method']]} {num(r['param'], 2).rstrip('0').rstrip(',')}"] +
+                     [f"{pct(r[s]['top1'])} / {pct(r[s]['top3'])}" for s in ("val", "loo", "jobs")] +
+                     [pct(r["mean_top1"]), "✔" if {k: r[k] for k in ("method", "param")} == en["best"] else ""]
+                     for r in en["rows"]])) if en else ""
     return (table(["Tập", "Phương pháp", "n", "Top-1", "KTC 95% Top-1", "Top-3"], rows) +
             "\n\nkNN hiệu chỉnh so với kNN gốc (Top-1):\n\n" +
-            table(["Tập", "Chênh lệch", "KTC 95%", "Chỉ bản hiệu chỉnh đúng", "Chỉ bản gốc đúng", "McNemar p"], tests))
+            table(["Tập", "Chênh lệch", "KTC 95%", "Chỉ bản hiệu chỉnh đúng", "Chỉ bản gốc đúng", "McNemar p"], tests) + en_txt)
 
 
 def sec_chatbot(c) -> str:

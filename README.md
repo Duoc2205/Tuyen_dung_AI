@@ -197,14 +197,19 @@ Top-1 / Top-3 accuracy:
 
 | Phương pháp | synthetic_vi/test (351) | livecareer/test (EN, 248) | real_vi (14, đều IT) |
 |---|---|---|---|
-| kNN embedding gốc (k=30, sim^4) | .684 / .926 | **.432** / .625 | 1.0 / 1.0 |
-| **kNN + hiệu chỉnh cỡ nhóm** (k=50, sim^16, α=0,75 — dùng trong hệ thống) | .781 / .957 | .415 / **.661** | 1.0 / 1.0 |
+| kNN embedding gốc (k=30, sim^4) | .684 / .926 | .432 / .625 | 1.0 / 1.0 |
+| kNN + hiệu chỉnh cỡ nhóm (k=50, sim^16, α=0,75) | .781 / .957 | .415 / .661 | 1.0 / 1.0 |
+| **kNN + hiệu chỉnh + dời tâm CV tiếng Anh** (dùng trong hệ thống) | .781 / .957 | **.472 / .702** | 1.0 / 1.0 |
 | kNN embedding + từ khóa TF-IDF (β=0,4) | .823 / .963 | .427 / .593 | .929 / 1.0 |
 | TF-IDF + LinearSVC học trên CV synthetic train | **.989 / 1.0** | .052 / .254 | 1.0 / 1.0 |
 
 Tham số kNN dò trên tập val (`scripts/eval/tune_industry.py` -> `reports/industry_tuning.json`, 400 cấu hình), test chỉ đo một lần.
 Hiệu chỉnh cỡ nhóm (chia phiếu cho (số JD của nhóm / trung bình)^α) bù việc VietJobs lệch nhóm ~40 lần: trên synthetic_vi
 Top-1 tăng 9,7 điểm (KTC95% [5,7; 13,7], McNemar p < 0,001); trên LiveCareer Top-1 giảm 1,6 điểm không có ý nghĩa (p = 0,64) nhưng Top-3 tăng 3,6 điểm.
+**CV tiếng Anh**: mô hình đa ngữ đặt CV tiếng Anh và JD tiếng Việt ở hai vùng lệch nhau, nên vector CV được dời nửa khoảng cách giữa hai tâm
+trước khi tìm láng giềng (`tdai.industry.align`; không dùng nhãn, chọn trên val bằng `scripts/eval/tune_industry_en.py`). LiveCareer test: Top-1 tăng 5,6 điểm
+(KTC95% [1,6; 9,7], McNemar p = 0,013), Top-3 tăng 4,0 điểm (p = 0,087). Ánh xạ tuyến tính học từ nhãn CV tiếng Anh cao hơn trên cùng nguồn (.573, λ = 10) nhưng
+không dùng: ở ngành chưa gặp nó không hơn bản không dời (46,4%), học mạnh hơn (λ = 1) thì tụt xuống 35,1% và ở tin tiếng Anh từ nguồn độc lập tụt từ 55,6% xuống 45,0% (`reports/industry_en.json`).
 Bản kết hợp từ khóa nhỉnh hơn ở Top-1 tiếng Việt nhưng kém ở Top-3/tiếng Anh và cần chỉ mục TF-IDF riêng, nên hệ thống dùng bản chỉ embedding (chạy thẳng trên pgvector).
 
-Nhận xét: bộ phân loại học trên CV tổng hợp gần như "thuộc lòng" phân phối synthetic nhưng sụp đổ khi gặp CV khác nguồn/ngôn ngữ; kNN theo JD đã biết không cần CV có nhãn và tổng quát hóa tốt hơn hẳn (Top-3 .625 so với .254 trên LiveCareer). real_vi chỉ có 14 CV cùng một ngành nên chưa đủ để kết luận.
+Nhận xét: bộ phân loại học trên CV tổng hợp gần như "thuộc lòng" phân phối synthetic nhưng sụp đổ khi gặp CV khác nguồn/ngôn ngữ; kNN theo JD đã biết không cần CV có nhãn và tổng quát hóa tốt hơn hẳn (Top-3 .702 so với .254 trên LiveCareer). real_vi chỉ có 14 CV cùng một ngành nên chưa đủ để kết luận.

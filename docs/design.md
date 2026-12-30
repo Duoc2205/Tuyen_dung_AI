@@ -159,12 +159,13 @@ sequenceDiagram
 Danh sách ứng viên của một tin được sắp theo `score` và báo cho nhà tuyển dụng qua Socket.IO.
 
 **Gợi ý nhóm ngành** (`tdai.industry.IndustryKNN`, cấu hình `TUNED`):
+- CV tiếng Anh (chữ có dấu riêng của tiếng Việt < 3%): dời vector CV nửa khoảng cách từ tâm CV tiếng Anh tới tâm JD (`align`), bù độ lệch giữa hai ngôn ngữ trong mô hình đa ngữ; CV tiếng Việt giữ nguyên;
 - lấy k = 50 tin đã biết gần CV nhất theo cosine (pgvector);
 - mỗi láng giềng bỏ phiếu cho nhóm ngành của nó với trọng số sim^16;
 - hiệu chỉnh cỡ nhóm: phiếu của nhóm c nhân (n_c / n̄)^(−0,75), với n_c là số tin của nhóm (VietJobs lệch ~40 lần giữa nhóm đông nhất và ít nhất);
 - trả top-3 nhóm ngành kèm tỉ lệ.
 
-k, số mũ, α dò trên tập val (`scripts/eval/tune_industry.py`); đánh giá Top-1/Top-3 trên test (`reports/industry.json`).
+k, số mũ, α dò trên tập val (`scripts/eval/tune_industry.py`), mức dời tâm chọn bằng `tune_industry_en.py`; đánh giá Top-1/Top-3 trên test (`reports/industry.json`).
 
 **Thử thêm kỹ năng** (`routers/match.py`, không LLM): tạo bản sao CV có thêm kỹ năng X, mã hóa lại vector, chấm lại các việc đang
 được gợi ý bằng cùng `score_cv_job`, trả điểm trước/sau. "Kỹ năng nên bổ sung": lấy các kỹ năng còn thiếu hay gặp nhất ở việc được gợi ý,

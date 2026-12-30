@@ -46,9 +46,9 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "backend")]
 
-from tdai.data import load_cvs, load_jds  # noqa: E402
+from tdai.data import cv_text, load_cvs, load_jds  # noqa: E402
 from tdai.embed import Encoder, cv_struct_text, jd_struct_text  # noqa: E402
-from tdai.industry import TUNED, IndustryKNN  # noqa: E402
+from tdai.industry import TUNED, IndustryKNN, align  # noqa: E402
 from tdai.metrics import mean_ci, paired_compare  # noqa: E402
 from tdai.scoring import score_cv_job  # noqa: E402
 from tdai.taxonomy import OTHER, subcategory  # noqa: E402
@@ -148,9 +148,12 @@ def prep(rows: list[dict]) -> list[dict]:
     return jl
 
 
+def job_text(j) -> str:
+    return jd_struct_text(job_struct(SimpleNamespace(title=j["title"], requirements="", description=j["description"], skills=j["skills"])))
+
+
 def encode_jobs(enc, jl) -> np.ndarray:
-    return enc.encode([jd_struct_text(job_struct(SimpleNamespace(title=j["title"], requirements="", description=j["description"],
-                                                                  skills=j["skills"]))) for j in jl], "jd")
+    return enc.encode([job_text(j) for j in jl], "jd")
 
 
 def share(xs) -> float:
@@ -224,6 +227,11 @@ def cv_embed(enc, src, df) -> np.ndarray:
     return np.stack([E[i] for i in df.cv_id])
 
 
+def cv_top3(knn, Q, df) -> list[list[str]]:
+    """Nhóm ngành gợi ý của CV như recommend.suggest_categories: CV tiếng Anh được dời tâm trước khi tìm láng giềng."""
+    return top3(knn, np.stack([align(q, cv_text(r)) for q, r in zip(Q, df.to_dict("records"))]))
+
+
 def parsed_of(r) -> dict:
     return {"technical_skills": list(r.technical_skills), "education_level": r.education_level,
             "total_experience_months": r.total_experience_months}
@@ -245,7 +253,7 @@ def direction2(enc, knn, jl, X, queries, pred, final) -> tuple[dict, pd.DataFram
     for src, df in pop.items():
         Q = cv_embed(enc, src, df)
         C = Q @ X[idx].T
-        for r, cos, c3 in zip(df.itertuples(), C, top3(knn, Q)):
+        for r, cos, c3 in zip(df.itertuples(), C, cv_top3(knn, Q, df)):
             parsed = parsed_of(r)
             tot = np.array([score_cv_job(parsed, j, float(c))["total"] for j, c in zip(jobs, cos)])
             order = np.argsort(-tot, kind="stable")
@@ -295,7 +303,7 @@ def cv_plan(enc, knn, split: str) -> list[dict]:
     out = []
     for src, df in population(split).items():
         d = df.sample(n=min(CV_SAMPLE, len(df)), random_state=42).reset_index(drop=True)
-        for r, c3 in zip(d.itertuples(), top3(knn, cv_embed(enc, src, d))):
+        for r, c3 in zip(d.itertuples(), cv_top3(knn, cv_embed(enc, src, d), d)):
             skills = S.cv_skill_terms({"technical_skills": list(r.technical_skills)})
             cat = S.CATEGORY_QUERY.get(c3[0])
             out.append({"split": split, "set": src, "cv_id": r.cv_id, "category": r.category_vj, "cats": c3,

@@ -1,6 +1,6 @@
 # Bảng số liệu chương 4 (sinh tự động)
 
-Sinh bởi `scripts/eval/make_tables.py` lúc 2026-12-31 03:46 từ `reports/*.json`. Không sửa tay — chạy lại script sau khi cập nhật thực nghiệm. Dấu phẩy là dấu thập phân.
+Sinh bởi `scripts/eval/make_tables.py` lúc 2026-12-31 06:00 từ `reports/*.json`. Không sửa tay — chạy lại script sau khi cập nhật thực nghiệm. Dấu phẩy là dấu thập phân.
 
 ## Nguồn nhãn
 
@@ -222,15 +222,19 @@ Nguồn: `reports/industry.json`
 | Tập | Phương pháp | n | Top-1 | KTC 95% Top-1 | Top-3 |
 |---|---|---|---|---|---|
 | CV tổng hợp tiếng Việt (test) | kNN gốc | 351 | 68,4% | [63,5%; 73,2%] | 92,6% |
-| CV tổng hợp tiếng Việt (test) | kNN + hiệu chỉnh cỡ nhóm (dùng trong hệ thống) | 351 | 78,1% | [73,8%; 82,3%] | 95,7% |
+| CV tổng hợp tiếng Việt (test) | kNN + hiệu chỉnh cỡ nhóm | 351 | 78,1% | [73,8%; 82,3%] | 95,7% |
+| CV tổng hợp tiếng Việt (test) | kNN + hiệu chỉnh + dời tâm CV tiếng Anh (dùng trong hệ thống) | 351 | 78,1% | [73,8%; 82,3%] | 95,7% |
 | CV tổng hợp tiếng Việt (test) | kNN + hiệu chỉnh + từ khóa | 351 | 82,3% | [78,3%; 86,3%] | 96,3% |
 | CV tổng hợp tiếng Việt (test) | TF-IDF + SVM (phân loại có giám sát, tham chiếu) | 351 | 98,9% | – | 100,0% |
 | LiveCareer tiếng Anh | kNN gốc | 248 | 43,1% | [37,1%; 49,6%] | 62,5% |
-| LiveCareer tiếng Anh | kNN + hiệu chỉnh cỡ nhóm (dùng trong hệ thống) | 248 | 41,5% | [35,5%; 47,6%] | 66,1% |
+| LiveCareer tiếng Anh | kNN + hiệu chỉnh cỡ nhóm | 248 | 41,5% | [35,5%; 47,6%] | 66,1% |
+| LiveCareer tiếng Anh | kNN + hiệu chỉnh + dời tâm CV tiếng Anh (dùng trong hệ thống) | 248 | 47,2% | [41,1%; 53,2%] | 70,2% |
+| LiveCareer tiếng Anh | kNN + hiệu chỉnh + ánh xạ học từ nhãn (đối chiếu) | 248 | 57,3% | [51,2%; 63,3%] | 75,4% |
 | LiveCareer tiếng Anh | kNN + hiệu chỉnh + từ khóa | 248 | 42,7% | [36,3%; 48,8%] | 59,3% |
 | LiveCareer tiếng Anh | TF-IDF + SVM (phân loại có giám sát, tham chiếu) | 248 | 5,2% | – | 25,4% |
 | CV thật tiếng Việt | kNN gốc | 14 | 100,0% | [100,0%; 100,0%] | 100,0% |
-| CV thật tiếng Việt | kNN + hiệu chỉnh cỡ nhóm (dùng trong hệ thống) | 14 | 100,0% | [100,0%; 100,0%] | 100,0% |
+| CV thật tiếng Việt | kNN + hiệu chỉnh cỡ nhóm | 14 | 100,0% | [100,0%; 100,0%] | 100,0% |
+| CV thật tiếng Việt | kNN + hiệu chỉnh + dời tâm CV tiếng Anh (dùng trong hệ thống) | 14 | 100,0% | [100,0%; 100,0%] | 100,0% |
 | CV thật tiếng Việt | kNN + hiệu chỉnh + từ khóa | 14 | 92,9% | [78,6%; 100,0%] | 100,0% |
 | CV thật tiếng Việt | TF-IDF + SVM (phân loại có giám sát, tham chiếu) | 14 | 100,0% | – | 100,0% |
 
@@ -241,6 +245,31 @@ kNN hiệu chỉnh so với kNN gốc (Top-1):
 | CV tổng hợp tiếng Việt (test) | 0,097 | [0,057; 0,137] | 45 | 11 | < 0,001 |
 | LiveCareer tiếng Anh | -0,016 | [-0,069; 0,032] | 18 | 22 | 0,636 |
 | CV thật tiếng Việt | 0,000 | [0,000; 0,000] | 0 | 0 | 1,000 |
+
+Tác dụng của dời tâm trên CV tiếng Anh (cấu hình hệ thống so với kNN + hiệu chỉnh):
+
+| Tập | Chỉ số | Chênh lệch | KTC 95% | Chỉ bản dời tâm đúng | Chỉ bản không dời đúng | McNemar p |
+|---|---|---|---|---|---|---|
+| LiveCareer tiếng Anh | Top-1 | 0,057 | [0,016; 0,097] | 21 | 7 | 0,013 |
+| LiveCareer tiếng Anh | Top-3 | 0,040 | [0,000; 0,081] | 19 | 9 | 0,087 |
+| CV thật tiếng Việt | Top-1 | 0,000 | [0,000; 0,000] | 0 | 0 | 1,000 |
+| CV thật tiếng Việt | Top-3 | 0,000 | [0,000; 0,000] | 0 | 0 | 1,000 |
+
+Trên 1.980 CV LiveCareer train (nhãn không dùng khi chọn): Top-1 42,2% -> 48,5%, Top-3 63,6% -> 68,6%.
+
+Chọn cách nối CV tiếng Anh với JD tiếng Việt trên val (`reports/industry_en.json`, Top-1 / Top-3). Ngành chưa gặp: mỗi ngành gốc chấm bằng ánh xạ không học ngành đó. Nguồn độc lập: 525 tin trang ngoài có nhãn N8. Chọn theo trung bình Top-1 của ba phép đo; quy tắc viết ban đầu (Top-1 val cao nhất, không kém a = 0 ở hai phép đo còn lại) chọn λ = 10, đã đổi trước khi chấm test vì nó kém hẳn ở ngành chưa gặp.
+
+| Cách nối | LiveCareer val (248 CV) | Ngành chưa gặp | Nguồn độc lập | TB Top-1 | Chọn |
+|---|---|---|---|---|---|
+| Dời tâm, a = 0 | 46,4% / 64,5% | 46,4% / 64,5% | 55,6% / 83,6% | 49,5% |  |
+| Dời tâm, a = 0,25 | 48,8% / 67,3% | 48,8% / 67,3% | 55,0% / 83,6% | 50,9% |  |
+| Dời tâm, a = 0,5 | 52,8% / 67,3% | 52,8% / 67,3% | 57,3% / 84,2% | 54,3% | ✔ |
+| Dời tâm, a = 0,75 | 51,2% / 68,2% | 51,2% / 68,2% | 57,7% / 82,7% | 53,4% |  |
+| Dời tâm, a = 1 | 51,2% / 67,3% | 51,2% / 67,3% | 56,6% / 80,2% | 53,0% |  |
+| Ánh xạ tuyến tính có nhãn, λ = 1 | 60,5% / 77,4% | 35,1% / 51,2% | 45,0% / 66,1% | 46,8% |  |
+| Ánh xạ tuyến tính có nhãn, λ = 3 | 56,9% / 76,6% | 41,5% / 64,1% | 53,1% / 75,8% | 50,5% |  |
+| Ánh xạ tuyến tính có nhãn, λ = 10 | 54,0% / 71,8% | 46,4% / 66,5% | 56,6% / 80,4% | 52,3% |  |
+| Ánh xạ tuyến tính có nhãn, λ = 30 | 51,6% / 69,3% | 51,2% / 69,3% | 57,7% / 80,6% | 53,5% |  |
 
 ## 10. Việc làm từ trang việc làm ngoài (đồng bộ theo lịch + tìm theo CV) (mở rộng theo GVHD)
 
@@ -291,41 +320,41 @@ Lọc cùng nhóm ngành (tin ngoài chỉ gợi ý khi nhóm ngành của tin t
 
 | Tập CV | n | Chỉ số | Lượt chung | + từ khóa | + từ khóa, lọc (a) | Chênh lệch | KTC 95% | Wilcoxon p | + từ khóa, lọc (b) | Tin qua lọc (a)/CV |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Tất cả | 599 | P@5 nhóm ngành | 0,129 | 0,146 | 0,226 | 0,080 | [0,065; 0,095] | < 0,001 | 0,281 | 115 |
-| Tất cả | 599 | Hit@5 | 0,316 | 0,321 | 0,401 | 0,080 | [0,055; 0,105] | < 0,001 | 0,411 | 115 |
-| LiveCareer tiếng Anh | 248 | P@5 nhóm ngành | 0,145 | 0,164 | 0,219 | 0,056 | [0,035; 0,078] | < 0,001 | 0,254 | 184 |
-| LiveCareer tiếng Anh | 248 | Hit@5 | 0,379 | 0,383 | 0,407 | 0,024 | [-0,012; 0,060] | 0,201 | 0,399 | 184 |
+| Tất cả | 599 | P@5 nhóm ngành | 0,129 | 0,146 | 0,234 | 0,089 | [0,074; 0,104] | < 0,001 | 0,286 | 87 |
+| Tất cả | 599 | Hit@5 | 0,316 | 0,321 | 0,407 | 0,087 | [0,062; 0,114] | < 0,001 | 0,417 | 87 |
+| LiveCareer tiếng Anh | 248 | P@5 nhóm ngành | 0,145 | 0,164 | 0,240 | 0,077 | [0,055; 0,100] | < 0,001 | 0,266 | 117 |
+| LiveCareer tiếng Anh | 248 | Hit@5 | 0,379 | 0,383 | 0,423 | 0,040 | [0,004; 0,077] | 0,033 | 0,415 | 117 |
 | CV tổng hợp tiếng Việt | 351 | P@5 nhóm ngành | 0,118 | 0,133 | 0,230 | 0,097 | [0,078; 0,118] | < 0,001 | 0,300 | 66 |
 | CV tổng hợp tiếng Việt | 351 | Hit@5 | 0,271 | 0,276 | 0,396 | 0,120 | [0,088; 0,154] | < 0,001 | 0,419 | 66 |
-| CV thuộc nhóm ngành được tìm riêng | 163 | P@5 nhóm ngành | 0,297 | 0,377 | 0,547 | 0,171 | [0,130; 0,211] | < 0,001 | 0,595 | 140 |
-| CV thuộc nhóm ngành được tìm riêng | 163 | Hit@5 | 0,779 | 0,797 | 0,877 | 0,080 | [0,018; 0,141] | 0,012 | 0,865 | 140 |
-| CV thuộc nhóm ngành khác | 436 | P@5 nhóm ngành | 0,067 | 0,059 | 0,105 | 0,046 | [0,034; 0,059] | < 0,001 | 0,163 | 105 |
-| CV thuộc nhóm ngành khác | 436 | Hit@5 | 0,142 | 0,142 | 0,223 | 0,080 | [0,055; 0,108] | < 0,001 | 0,241 | 105 |
+| CV thuộc nhóm ngành được tìm riêng | 163 | P@5 nhóm ngành | 0,297 | 0,377 | 0,577 | 0,200 | [0,161; 0,240] | < 0,001 | 0,620 | 111 |
+| CV thuộc nhóm ngành được tìm riêng | 163 | Hit@5 | 0,779 | 0,797 | 0,890 | 0,092 | [0,031; 0,153] | 0,003 | 0,890 | 111 |
+| CV thuộc nhóm ngành khác | 436 | P@5 nhóm ngành | 0,067 | 0,059 | 0,106 | 0,047 | [0,035; 0,060] | < 0,001 | 0,161 | 78 |
+| CV thuộc nhóm ngành khác | 436 | Hit@5 | 0,142 | 0,142 | 0,227 | 0,085 | [0,060; 0,112] | < 0,001 | 0,241 | 78 |
 
 Ứng viên tự bấm tìm cho một CV (ảnh chụp các lượt 2026-12-28 21:14, 2026-12-28 21:35 UTC; mẫu 60 CV mỗi tập ở val và test, seed 42; 201 từ khóa khác nhau, 603 lần gọi, 0 lỗi; 3.165 tin, 84,5% có nhãn N8). Chọn cách chọn từ khóa và có lọc cùng nhóm ngành hay không trên CV val (P@5 của danh sách ứng viên thấy sau khi bấm):
 
 | Từ khóa | Lọc nhóm ngành | P@5 (val) | Hit@5 (val) |  |
 |---|---|---|---|---|
 | tối đa 3 kỹ năng (thiếu thì bù nhóm ngành) | không | 0,202 | 0,383 |  |
-| tối đa 3 kỹ năng (thiếu thì bù nhóm ngành) | có | 0,230 | 0,392 |  |
-| nhóm ngành top-1 + 2 kỹ năng | không | 0,218 | 0,408 |  |
-| nhóm ngành top-1 + 2 kỹ năng | có | 0,257 | 0,433 | **chọn** |
+| tối đa 3 kỹ năng (thiếu thì bù nhóm ngành) | có | 0,237 | 0,417 |  |
+| nhóm ngành top-1 + 2 kỹ năng | không | 0,215 | 0,408 |  |
+| nhóm ngành top-1 + 2 kỹ năng | có | 0,267 | 0,450 | **chọn** |
 
 Trên CV test với cách đã chọn: trước khi bấm = tin ngoài có sẵn trong gợi ý (lượt chung + từ khóa tổng hợp, lọc (a)); kết quả tìm = danh sách hiện ra sau khi bấm; gợi ý sau khi bấm = tin tìm được vào kho chung, cùng bộ lọc. Thời gian một lượt mô phỏng từ thời gian từng lần gọi (các nguồn song song, nghỉ 1 giây giữa hai từ khóa), chưa gồm lưu + mã hóa tin mới.
 
 | Tập CV | n | Chỉ số | Trước khi bấm | Kết quả tìm | Chênh lệch | KTC 95% | Wilcoxon p | Gợi ý sau khi bấm | p (gợi ý sau) |
 |---|---|---|---|---|---|---|---|---|---|
-| Tất cả | 120 | P@5 nhóm ngành | 0,215 | 0,193 | -0,022 | [-0,062; 0,017] | 0,343 | 0,223 | 0,314 |
-| Tất cả | 120 | Hit@5 | 0,425 | 0,425 | 0,000 | [-0,067; 0,075] | 1,000 | 0,425 | 1,000 |
-| LiveCareer tiếng Anh | 60 | P@5 nhóm ngành | 0,233 | 0,190 | -0,043 | [-0,107; 0,013] | 0,298 | 0,217 | 0,643 |
-| LiveCareer tiếng Anh | 60 | Hit@5 | 0,483 | 0,367 | -0,117 | [-0,217; -0,017] | 0,065 | 0,433 | – |
+| Tất cả | 120 | P@5 nhóm ngành | 0,227 | 0,195 | -0,032 | [-0,075; 0,010] | 0,175 | 0,238 | 0,232 |
+| Tất cả | 120 | Hit@5 | 0,425 | 0,417 | -0,008 | [-0,075; 0,058] | 0,808 | 0,442 | 0,688 |
+| LiveCareer tiếng Anh | 60 | P@5 nhóm ngành | 0,257 | 0,193 | -0,063 | [-0,137; 0,007] | 0,118 | 0,247 | 0,776 |
+| LiveCareer tiếng Anh | 60 | Hit@5 | 0,483 | 0,350 | -0,133 | [-0,233; -0,033] | 0,021 | 0,467 | – |
 | CV tổng hợp tiếng Việt | 60 | P@5 nhóm ngành | 0,197 | 0,197 | 0,000 | [-0,047; 0,047] | 0,806 | 0,230 | 0,027 |
 | CV tổng hợp tiếng Việt | 60 | Hit@5 | 0,367 | 0,483 | 0,117 | [0,050; 0,200] | 0,016 | 0,417 | – |
 
 | Tập CV | n | Từ khóa/CV | Tin hiện ra/CV | ≥ 5 tin | Thời gian trung vị (s) | p95 (s) |
 |---|---|---|---|---|---|---|
-| Tất cả | 120 | 2,24 | 50,5 | 92,5% | 3,0 | 3,4 |
-| LiveCareer tiếng Anh | 60 | 2,48 | 72,2 | 95,0% | 3,1 | 3,4 |
+| Tất cả | 120 | 2,24 | 42,1 | 91,7% | 3,0 | 3,4 |
+| LiveCareer tiếng Anh | 60 | 2,48 | 55,3 | 93,3% | 3,1 | 3,4 |
 | CV tổng hợp tiếng Việt | 60 | 2,00 | 28,8 | 90,0% | 1,9 | 3,5 |
 
 ## 11. Chatbot chế độ cơ bản (phạm vi chatbot)
@@ -439,7 +468,7 @@ Locust: 50 người dùng đồng thời, 2 phút, 36.307 tin đang mở trong C
 
 Nguồn: `reports/functional.json`
 
-Chạy lúc 2026-12-31T03:46:13: 53/53 đạt, 0 trượt, 0 bỏ qua (chi tiết từng kịch bản: `reports/functional.md`).
+Chạy lúc 2026-12-31T06:00:21: 53/53 đạt, 0 trượt, 0 bỏ qua (chi tiết từng kịch bản: `reports/functional.md`).
 
 | Nhóm | Số kịch bản | Đạt |
 |---|---|---|

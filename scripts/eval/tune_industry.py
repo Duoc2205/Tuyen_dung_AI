@@ -25,7 +25,7 @@ def jd_lex_text(r):
 
 
 def setup(split):
-    """Ma trận tương đồng embedding + từ khóa của CV (split) với JD VietJobs train; nhãn thật."""
+    """Ma trận tương đồng embedding + từ khóa của CV (split) với JD VietJobs train; nhãn thật; vector và văn bản CV."""
     enc = Encoder()
     jds = load_jds()
     tj = jds[(jds.split == "train") & jds.category.notna() & jds.jd_id.str.startswith("vj_")]
@@ -39,16 +39,17 @@ def setup(split):
         cv = cv[(cv.split == split) & cv.category_vj.notna()]
         E = enc._cached(f"cv_{src}", cv.cv_id.tolist(), lambda i: cv_struct_text(cv.set_index("cv_id").loc[i].to_dict()))
         Q = np.stack([E[i] for i in cv.cv_id])
+        texts = [cv_text(r) for r in cv.to_dict("records")]
         S_emb = Q @ V.T
-        S_lex = (tf.transform([cv_text(r) for r in cv.to_dict("records")]) @ L.T).toarray().astype(np.float32)
-        data[src] = (S_emb, S_lex, cv.category_vj.tolist())
+        S_lex = (tf.transform(texts) @ L.T).toarray().astype(np.float32)
+        data[src] = (S_emb, S_lex, cv.category_vj.tolist(), Q, texts)
     return tj.category.to_numpy(), V, data
 
 
 def evaluate(cats, V, data, k, power, prior, beta):
     knn = IndustryKNN(k=k, power=power, prior=prior).fit(V, cats)
     out = {}
-    for src, (S_emb, S_lex, y) in data.items():
+    for src, (S_emb, S_lex, y, _, _) in data.items():
         pred = knn.predict_sims(S_emb + beta * S_lex)
         out[src] = topk_accuracy(y, [[x["category"] for x in p["top"]] for p in pred])
     return out

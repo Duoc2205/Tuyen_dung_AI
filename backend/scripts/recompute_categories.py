@@ -1,4 +1,4 @@
-"""Tính lại nhóm ngành gợi ý cho mọi CV đã có vector (sau khi đổi cấu hình kNN trong tdai.industry.TUNED).
+"""Tính lại nhóm ngành gợi ý cho mọi CV đã có vector (sau khi đổi cấu hình kNN trong tdai.industry).
 
   python backend/scripts/recompute_categories.py            # trong container: docker compose exec backend python -X utf8 backend/scripts/recompute_categories.py
 """
@@ -18,7 +18,7 @@ def main():
         cvs = db.scalars(select(CV).where(CV.embedding.is_not(None))).all()
         changed = 0
         for cv in cvs:
-            new = suggest_categories(db, cv.embedding)
+            new = suggest_categories(db, cv.embedding, text=cv.text_anonymized)
             old_top = (cv.category_suggestions or [{}])[0].get("category")
             changed += bool(new and new[0]["category"] != old_top)
             cv.category_suggestions = new

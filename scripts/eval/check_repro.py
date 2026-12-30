@@ -19,11 +19,11 @@ from concurrent.futures import ThreadPoolExecutor
 
 from tdai.data import ROOT
 
-# báo cáo -> lệnh sinh ra nó; mỗi luồng chạy tuần tự (industry dùng kết quả industry_tuning nên phải đứng sau)
+# báo cáo -> lệnh sinh ra nó; mỗi luồng chạy tuần tự (industry dùng kết quả industry_tuning, industry_en nên phải đứng sau)
 LANES = [
     [("fairness", ["eval_fairness.py"]), ("scoring", ["tune_scoring.py"]), ("human_review", ["eval_human_review.py"]),
      ("jd_check", ["eval_jd_check.py"])],
-    [("industry_tuning", ["tune_industry.py"]), ("industry", ["eval_industry.py"]), ("matching", ["eval_matching.py"]),
+    [("industry_tuning", ["tune_industry.py"]), ("industry_en", ["tune_industry_en.py"]), ("industry", ["eval_industry.py"]), ("matching", ["eval_matching.py"]),
      ("anonymize", ["eval_anonymize.py"]), ("parser", ["eval_parser.py"]), ("tokenizer", ["eval_tokenizer.py"]),
      ("sources", ["eval_sources.py"])],
 ]
