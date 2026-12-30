@@ -1,7 +1,7 @@
 """Kiểm thử hiệu năng (Locust) — đo thời gian phản hồi API khi nhiều người dùng đồng thời (đề cương mục 8.5).
 
-  docker compose up -d --build
-  .venv/Scripts/locust -f tests/load/locustfile.py --host http://localhost --headless -u 30 -r 5 -t 2m \
+  docker compose up -d --build     # rồi chạy nóng 30 giây (-t 30s, bỏ kết quả): ngay sau khi dựng lại container số đo chậm hơn hẳn
+  .venv/Scripts/locust -f tests/load/locustfile.py --host http://localhost --headless -u 50 -r 5 -t 2m \
       --csv reports/load/locust
   docker compose exec -T backend python -X utf8 backend/scripts/cleanup_test_data.py --apply   # xóa tài khoản load_*
 
@@ -13,9 +13,12 @@ Kết quả (reports/load/locust_stats.csv: median, p95, RPS, lỗi) dùng cho c
   ứng viên (do nhóm ứng viên nộp vào tin của NTD tải): danh sách xếp hạng, hồ sơ chi tiết + lịch sử, chuyển "Đang xem xét",
   hẹn phỏng vấn; lịch phỏng vấn và báo cáo tuyển dụng.
 
-Không gọi chatbot/LLM (tốn phí, phụ thuộc mạng) — chỉ API nghiệp vụ và thuật toán (pgvector + chấm điểm).
+Không gọi LLM và không bấm "Tìm thêm trên trang khác" (POST /api/match/external gọi API công khai của trang ngoài — không được
+dùng để thử tải; chỉ đo phần xem trước từ khóa). Chatbot chỉ được hỏi khi đặt LOAD_CHAT=1, dùng lúc máy chủ chưa có khóa Claude API
+(chế độ cơ bản, không tốn phí).
 """
 import io
+import os
 import random
 import time
 import uuid
@@ -53,6 +56,8 @@ def make_cv(skills: list[str]) -> bytes:
     return buf.getvalue()
 
 
+FILTERS = [{"work_type": "freelance"}, {"origin": "external"}, {"work_type": "part_time"}]
+CHAT = ["Việc làm nào phù hợp với tôi nhất?", "Có việc freelance nào hợp với tôi không?", "Vì sao việc 1 phù hợp?", "Tôi còn thiếu kỹ năng gì?"]
 CV_FILES = [make_cv(s) for s in SKILL_SETS]
 JOB_IDS: list[int] = []  # id tin có thật, lấy từ kết quả tìm kiếm (không đoán id)
 POSTED: list[int] = []   # tin do nhóm NTD (tải) đăng — ứng viên (tải) nộp vào để NTD có hồ sơ mà xử lý
@@ -131,6 +136,24 @@ class Candidate(HttpUser):
                                 name="/api/match/jobs")
             if r.ok:
                 self.jobs = [x["job"]["id"] for x in r.json()]
+
+    @task(2)
+    def recommend_filtered(self):
+        """Gợi ý có lọc: freelance, bán thời gian, việc từ trang ngoài."""
+        if self.cv_id:
+            self.client.get("/api/match/jobs", params={"cv_id": self.cv_id, "k": 10, **random.choice(FILTERS)}, headers=self.headers,
+                            name="/api/match/jobs (lọc hình thức, nguồn)")
+
+    @task(1)
+    def external_preview(self):
+        if self.cv_id:
+            self.client.get(f"/api/match/external/{self.cv_id}", headers=self.headers, name="/api/match/external/{cv_id} (xem trước từ khóa)")
+
+    @task(2)
+    def chat(self):
+        if self.cv_id and os.environ.get("LOAD_CHAT") == "1":
+            self.client.post(f"/api/chat/{self.cv_id}", json={"message": random.choice(CHAT)}, headers=self.headers,
+                             name="/api/chat/{cv_id} (chế độ cơ bản)")
 
     @task(1)
     def skill_gains(self):

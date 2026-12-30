@@ -133,16 +133,16 @@ Trọng số đặt tay còn kém lọc từ khóa trên CV thật; sau hiệu c
 
 | Định dạng | Đọc file | Ẩn danh | Trích xuất (quy tắc) | Embedding | Nhóm ngành (kNN 28k tin) | Tổng (p50 / p95) |
 |---|---|---|---|---|---|---|
-| PDF | 63 | 1 | 2 | 131 | 3 | 218 / 297 |
-| DOCX | 27 | 1 | 2 | 129 | 3 | 159 / 230 |
-| Ảnh scan (OCR Tesseract) | 1 704 | 1 | 2 | 134 | 3 | 1 842 / 2 781 |
+| PDF | 58 | 1 | 4 | 106 | 2 | 184 / 352 |
+| DOCX | 23 | 1 | 3 | 104 | 2 | 138 / 241 |
+| Ảnh scan (OCR Tesseract) | 1 415 | 1 | 3 | 96 | 2 | 1 534 / 2 530 |
 
-Khởi động một lần (nạp mô hình, từ điển): khoảng 16 giây. Phân tích chạy nền và báo kết quả qua Socket.IO, nên người dùng không phải chờ trên trang.
+Khởi động một lần (nạp mô hình, từ điển): khoảng 17 giây. Phân tích chạy nền và báo kết quả qua Socket.IO, nên người dùng không phải chờ trên trang.
 
 ## Kiểm thử tải (`reports/load/locust_stats.csv`, `tests/load/locustfile.py`)
 
-Bản Docker Compose trên máy dev (CPU, 35.440 tin trong CSDL), 50 người dùng đồng thời (tăng 5 người/giây), 2 phút:
-3 245 yêu cầu, **0 lỗi**, trung vị 26 ms, p95 300 ms, khoảng 27,3 yêu cầu/giây.
+Bản Docker Compose trên máy dev (CPU, 36.307 tin đang mở: 35.439 tin VietJobs, 862 tin từ trang ngoài), chạy nóng 30 giây rồi đo
+50 người dùng đồng thời (tăng 5 người/giây) trong 2 phút: 3 250 yêu cầu, **0 lỗi**, trung vị 28 ms, p95 320 ms, khoảng 27,2 yêu cầu/giây.
 Ba nhóm người dùng tự tạo dữ liệu:
 - khách duyệt tin (29 người);
 - ứng viên tự đăng ký, tải CV DOCX rồi dùng gợi ý và ứng tuyển (14 người);
@@ -153,16 +153,18 @@ Dọn dữ liệu sau khi đo: `backend/scripts/cleanup_test_data.py --apply`.
 
 | API | Số yêu cầu | Trung vị (ms) | p95 (ms) |
 |---|---|---|---|
-| Tìm tin tuyển dụng `/api/jobs?q` | 774 | 57 | 130 |
-| Chi tiết tin `/api/jobs/{id}` | 483 | 7 | 19 |
-| Việc tương tự `/api/jobs/{id}/similar` (pgvector) | 483 | 190 | 300 |
-| Gợi ý việc làm `/api/match/jobs` (pgvector + chấm điểm) | 212 | 110 | 240 |
-| Kỹ năng nên bổ sung `/api/match/skill-gains` (chấm lại 8 phương án) | 55 | 420 | 840 |
-| Kiểm tra tin trước khi đăng `/api/jobs/check` | 37 | 300 | 750 |
-| Quy trình NTD: xếp hạng, chi tiết, lịch sử, xem xét, hẹn phỏng vấn, lịch, báo cáo | 242 | 9–58 | 19–76 |
-| Ứng tuyển, đơn của tôi, thông báo, tổng quan NTD | 326 | 8–21 | 20–67 |
-| **CV DOCX: tải lên -> phân tích xong** (đọc, ẩn danh, trích xuất, embedding, nhóm ngành) | 14 | 1 100 | 2 200 |
-| Đăng nhập / đăng ký (bcrypt) | 42 | 260–300 | 580–660 |
+| Tìm tin tuyển dụng `/api/jobs?q` | 789 | 65 | 140 |
+| Chi tiết tin `/api/jobs/{id}` | 490 | 7 | 28 |
+| Việc tương tự `/api/jobs/{id}/similar` (pgvector) | 490 | 220 | 350 |
+| Gợi ý việc làm `/api/match/jobs` (pgvector + chấm điểm) | 140 | 130 | 200 |
+| Gợi ý có lọc: freelance, bán thời gian, việc từ trang ngoài | 69 | 28 | 78 |
+| Hỏi chatbot, chế độ cơ bản `/api/chat/{cv_id}` | 57 | 120 | 380 |
+| Kỹ năng nên bổ sung `/api/match/skill-gains` (chấm lại 8 phương án) | 33 | 180 | 550 |
+| Kiểm tra tin trước khi đăng `/api/jobs/check` | 33 | 360 | 650 |
+| Quy trình NTD: xếp hạng, chi tiết, lịch sử, xem xét, hẹn phỏng vấn, lịch, báo cáo | 222 | 8–60 | 18–76 |
+| Ứng tuyển, đơn của tôi, thông báo, tin và tổng quan NTD | 302 | 7–56 | 26–89 |
+| **CV DOCX: tải lên -> phân tích xong** (đọc, ẩn danh, trích xuất, embedding, nhóm ngành) | 14 | 1 300 | 2 559 |
+| Đăng nhập / đăng ký (bcrypt) | 42 | 300–310 | 580–870 |
 
 Lần đo này lộ ra lỗi: tác vụ nền (phân tích CV, tính vector cho tin mới, báo việc cho ứng viên) giữ kết nối CSDL trong lúc
 chạy mô hình. Khi 7 tin mới và 14 CV được xử lý cùng lúc, pool kết nối bị cạn và các yêu cầu khác lỗi sau 30 giây. Đã sửa:
@@ -172,7 +174,9 @@ chạy mô hình. Khi 7 tin mới và 14 CV được xử lý cùng lúc, pool k
 
 Sau khi sửa: 0 lỗi, trung vị 93 ms, p95 960 ms. Lần đo thứ hai cho thấy các API ghi dữ liệu dạng `async def` (ứng tuyển,
 phỏng vấn, thư mời, xử lý hàng loạt, tải CV) chạy truy vấn CSDL ngay trên vòng sự kiện, chặn mọi yêu cầu khác. Chuyển chúng
-sang hàm đồng bộ (threadpool) và gửi thông báo bằng `BackgroundTasks` cho kết quả như bảng trên: trung vị 26 ms, p95 300 ms.
+sang hàm đồng bộ (threadpool) và gửi thông báo bằng `BackgroundTasks` đưa về trung vị 26 ms, p95 300 ms.
+Lần đo thứ ba (đã có việc làm từ trang ngoài, bảng trên) lộ ra PostgreSQL quét cả bảng khi tìm từ khóa phổ biến ("kế toán") dù có chỉ mục
+`trgm`; đặt `random_page_cost=1.1` cho ổ SSD: tìm tin p95 560 -> 140 ms.
 
 ## Tách từ tiếng Việt cho BM25 (`reports/tokenizer.json`, `scripts/eval/eval_tokenizer.py`)
 

@@ -294,7 +294,9 @@ def sec_load() -> str:
     f = lambda x: num(float(x), 0)
     body = [[r["Type"] or "", r["Name"], n0(r["Request Count"]), r["Failure Count"], f(r["50%"]), f(r["95%"]),
              f(r["99%"]), num(float(r["Requests/s"]), 1)] for r in rows]
-    return ("Locust: 50 người dùng đồng thời, 2 phút, 35.440 tin trong CSDL. Thời gian phản hồi tính bằng ms.\n\n" +
+    n = json.loads((R / "load" / "db_counts.json").read_text(encoding="utf-8"))
+    return (f"Locust: 50 người dùng đồng thời, 2 phút, {n0(n['jobs_open'])} tin đang mở trong CSDL ({n0(n['vietjobs'])} tin VietJobs, "
+            f"{n0(n['external'])} tin từ trang việc làm ngoài). Thời gian phản hồi tính bằng ms.\n\n" +
             table(["Loại", "Yêu cầu", "Số lần", "Lỗi", "Trung vị", "p95", "p99", "Yêu cầu/s"], body))
 
 
@@ -396,6 +398,14 @@ def sec_sources(x) -> str:
     return "\n".join(out)
 
 
+def sec_repro(d) -> str:
+    rows = [[f"`{k}.json`", n0(v["values"]), v["different"], num(v["max_abs_diff"], 4)] for k, v in d["reports"].items()]
+    tot, bad = sum(v["values"] for v in d["reports"].values()), sum(v["different"] for v in d["reports"].values())
+    return (f"Chạy lại toàn bộ thực nghiệm tất định trên mã hiện tại (`check_repro.py --run`) và so từng giá trị với báo cáo đã lưu: "
+            f"{n0(tot)} giá trị, {n0(bad)} giá trị lệch quá {num(d['tolerance'], 4)}. Không gồm phép đo thời gian.\n\n" +
+            table(["Báo cáo", "Số giá trị so", "Số giá trị lệch", "Lệch lớn nhất"], rows))
+
+
 SECTIONS = [  # (tiêu đề, tên report, hàm, tiêu chí đề cương)
     ("Trích xuất thông tin CV theo quy tắc: phương pháp cơ sở và cải tiến", "parser", sec_parser, "tiêu chí 2"),
     ("Trích xuất bằng LLM kèm trích dẫn", "extraction", sec_extraction, "tiêu chí 2"),
@@ -413,6 +423,7 @@ SECTIONS = [  # (tiêu đề, tên report, hàm, tiêu chí đề cương)
     ("Kiểm thử tải", None, None, "tiêu chí 5"),
     ("Kiểm thử chức năng 3 phân hệ", "functional", sec_functional, "tiêu chí 1"),
     ("Đối chiếu nhãn người (N4) với nhãn tự động (N3)", "human_review", sec_human, "kiểm tra nhãn"),
+    ("Khả năng tái lập số liệu", "reproducibility", sec_repro, "kiểm tra số liệu"),
 ]
 
 

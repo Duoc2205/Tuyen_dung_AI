@@ -4,6 +4,8 @@
 services:
   db:
     image: pgvector/pgvector:pg17
+    # ổ SSD: mặc định 4 (ổ đĩa quay) làm PostgreSQL quét cả bảng thay vì dùng chỉ mục trgm khi tìm từ khóa phổ biến ("kế toán")
+    command: ["postgres", "-c", "random_page_cost=1.1"]
     environment:
       POSTGRES_USER: tdai
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tdai_dev}

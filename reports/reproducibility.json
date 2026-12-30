@@ -1,0 +1,83 @@
+{
+ "commit": "dfe497c",
+ "tolerance": 0.0005,
+ "reports": {
+  "fairness": {
+   "values": 76,
+   "different": 0,
+   "max_abs_diff": 0.0,
+   "examples": {},
+   "ran_ok": true
+  },
+  "scoring": {
+   "values": 89,
+   "different": 0,
+   "max_abs_diff": 0.0,
+   "examples": {},
+   "ran_ok": true
+  },
+  "human_review": {
+   "values": 73,
+   "different": 0,
+   "max_abs_diff": 0.0,
+   "examples": {},
+   "ran_ok": true
+  },
+  "jd_check": {
+   "values": 192,
+   "different": 0,
+   "max_abs_diff": 0.0,
+   "examples": {},
+   "ran_ok": true
+  },
+  "industry_tuning": {
+   "values": 123,
+   "different": 0,
+   "max_abs_diff": 0.0,
+   "examples": {},
+   "ran_ok": true
+  },
+  "industry": {
+   "values": 82,
+   "different": 0,
+   "max_abs_diff": 0.0,
+   "examples": {},
+   "ran_ok": true
+  },
+  "matching": {
+   "values": 500,
+   "different": 0,
+   "max_abs_diff": 0.0,
+   "examples": {},
+   "ran_ok": true
+  },
+  "anonymize": {
+   "values": 264,
+   "different": 0,
+   "max_abs_diff": 0.0,
+   "examples": {},
+   "ran_ok": true
+  },
+  "parser": {
+   "values": 142,
+   "different": 0,
+   "max_abs_diff": 0.0,
+   "examples": {},
+   "ran_ok": true
+  },
+  "tokenizer": {
+   "values": 115,
+   "different": 0,
+   "max_abs_diff": 0.0,
+   "examples": {},
+   "ran_ok": true
+  },
+  "sources": {
+   "values": 1569,
+   "different": 0,
+   "max_abs_diff": 0.0,
+   "examples": {},
+   "ran_ok": true
+  }
+ }
+}

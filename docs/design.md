@@ -32,7 +32,11 @@ tuyển dụng thuộc công ty được giữ. Ràng buộc dữ liệu: nhóm 
 **Không chặn vòng sự kiện.** Các API ghi dữ liệu rồi báo thời gian thực (ứng tuyển, phỏng vấn, thư mời, xử lý hàng loạt, mời
 ứng viên, tải CV) là hàm đồng bộ (FastAPI chạy trong threadpool); thông báo gửi qua `BackgroundTasks` sau khi trả kết quả.
 Trước đây chúng là `async def` nên truy vấn CSDL chạy ngay trên vòng sự kiện và chặn mọi yêu cầu khác lẫn Socket.IO;
-đổi xong, kiểm thử tải cùng kịch bản: trung vị 93 -> 26 ms, p95 960 -> 300 ms (`reports/load/`).
+đổi xong, kiểm thử tải cùng kịch bản: trung vị 93 -> 26 ms, p95 960 -> 300 ms.
+
+**Tìm từ khóa dùng chỉ mục.** `/api/jobs?q` tìm `ILIKE` trên chức danh và yêu cầu, có chỉ mục `pg_trgm`. Với từ khóa phổ biến ("kế toán",
+"nhân viên") PostgreSQL vẫn chọn quét cả bảng vì `random_page_cost` mặc định (4) dành cho ổ đĩa quay; đặt 1,1 trong `docker-compose.yml`
+(ổ SSD) thì dùng chỉ mục: câu đếm "kế toán" 215 -> 40 ms, tìm tin khi chịu tải p95 560 -> 140 ms (`reports/load/`).
 
 Yêu cầu phi chức năng:
 - **Bảo vệ dữ liệu cá nhân** (NĐ 13/2023/NĐ-CP): chỉ lưu và xử lý bản CV đã ẩn danh; không gửi PII cho LLM.

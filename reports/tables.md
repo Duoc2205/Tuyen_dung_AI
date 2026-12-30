@@ -1,6 +1,6 @@
 # Bảng số liệu chương 4 (sinh tự động)
 
-Sinh bởi `scripts/eval/make_tables.py` lúc 2026-12-31 00:42 từ `reports/*.json`. Không sửa tay — chạy lại script sau khi cập nhật thực nghiệm. Dấu phẩy là dấu thập phân.
+Sinh bởi `scripts/eval/make_tables.py` lúc 2026-12-31 01:27 từ `reports/*.json`. Không sửa tay — chạy lại script sau khi cập nhật thực nghiệm. Dấu phẩy là dấu thập phân.
 
 ## Nguồn nhãn
 
@@ -371,53 +371,56 @@ Nguồn: `reports/jd_check.json`
 
 Nguồn: `reports/latency.json`
 
-Máy: Intel64 Family 6 Model 154 Stepping 3, GenuineIntel, Python 3.12.6, không dùng GPU; 30 CV mỗi định dạng; khởi động mô hình 13,4 s (một lần). Đơn vị: ms, trung bình / p95. Chưa gồm gọi LLM.
+Máy: Intel64 Family 6 Model 154 Stepping 3, GenuineIntel, Python 3.12.6, không dùng GPU; 30 CV mỗi định dạng; khởi động mô hình 17,0 s (một lần). Đơn vị: ms, trung bình / p95. Chưa gồm gọi LLM.
 
 | Bước | PDF | DOCX | Ảnh scan (OCR) |
 |---|---|---|---|
-| Đọc file | 59,2 / 88,4 | 18,9 / 25,1 | 1436,7 / 2190,1 |
-| Ẩn danh | 1,4 / 2,3 | 1,4 / 2,3 | 1,0 / 1,9 |
-| Trích xuất | 15,7 / 18,1 | 3,4 / 4,9 | 3,2 / 5,6 |
-| Mã hóa vector | 112,2 / 145,5 | 103,5 / 134,1 | 98,1 / 128,0 |
-| Nhóm ngành | 2,2 / 2,5 | 2,2 / 2,4 | 2,2 / 2,3 |
-| Tổng | 190,7 / 242,2 | 129,4 / 170,1 | 1541,3 / 2284,3 |
+| Đọc file | 67,9 / 97,4 | 28,5 / 34,3 | 1546,0 / 2415,3 |
+| Ẩn danh | 1,5 / 2,6 | 1,4 / 2,3 | 1,1 / 1,7 |
+| Trích xuất | 18,9 / 21,2 | 3,4 / 4,8 | 3,0 / 4,2 |
+| Mã hóa vector | 117,3 / 164,5 | 116,7 / 164,3 | 100,5 / 143,6 |
+| Nhóm ngành | 2,5 / 2,7 | 2,4 / 2,6 | 2,4 / 2,6 |
+| Tổng | 208,2 / 352,1 | 152,4 / 241,0 | 1652,9 / 2530,5 |
 
 ## 14. Kiểm thử tải (tiêu chí 5)
 
 Nguồn: `reports/load/locust_stats.csv`
 
-Locust: 50 người dùng đồng thời, 2 phút, 35.440 tin trong CSDL. Thời gian phản hồi tính bằng ms.
+Locust: 50 người dùng đồng thời, 2 phút, 36.307 tin đang mở trong CSDL (35.439 tin VietJobs, 862 tin từ trang việc làm ngoài). Thời gian phản hồi tính bằng ms.
 
 | Loại | Yêu cầu | Số lần | Lỗi | Trung vị | p95 | p99 | Yêu cầu/s |
 |---|---|---|---|---|---|---|---|
-| GET | /api/admin/categories | 163 | 0 | 5 | 28 | 160 | 1,4 |
-| POST | /api/applications (ứng tuyển) | 66 | 0 | 21 | 67 | 346 | 0,6 |
-| GET | /api/applications/job/{id} | 74 | 0 | 12 | 52 | 568 | 0,6 |
-| GET | /api/applications/mine | 107 | 0 | 10 | 25 | 110 | 0,9 |
-| GET | /api/applications/recruiter/report | 18 | 0 | 12 | 57 | 57 | 0,2 |
-| GET | /api/applications/recruiter/summary | 46 | 0 | 10 | 24 | 31 | 0,4 |
-| PATCH | /api/applications/{id} (xem xét) | 20 | 0 | 58 | 76 | 76 | 0,2 |
-| GET | /api/applications/{id}/detail | 50 | 0 | 11 | 34 | 50 | 0,4 |
-| POST | /api/applications/{id}/interviews (hẹn phỏng vấn) | 12 | 0 | 58 | 61 | 61 | 0,1 |
-| GET | /api/applications/{id}/timeline | 50 | 0 | 9 | 19 | 22 | 0,4 |
-| POST | /api/cvs (tải lên) | 14 | 0 | 21 | 559 | 559 | 0,1 |
-| GET | /api/cvs/{id} (chờ phân tích) | 28 | 0 | 21 | 580 | 597 | 0,2 |
-| GET | /api/interviews/calendar | 18 | 0 | 12 | 32 | 32 | 0,2 |
-| POST | /api/jobs (đăng tin) | 7 | 0 | 22 | 260 | 260 | 0,1 |
-| POST | /api/jobs/check | 37 | 0 | 300 | 750 | 805 | 0,3 |
-| GET | /api/jobs/market | 156 | 0 | 7 | 180 | 630 | 1,3 |
-| GET | /api/jobs/mine | 46 | 0 | 8 | 20 | 74 | 0,4 |
-| GET | /api/jobs/overview | 163 | 0 | 5 | 53 | 850 | 1,4 |
-| GET | /api/jobs/{id} | 483 | 0 | 7 | 19 | 50 | 4,1 |
-| GET | /api/jobs/{id}/similar | 483 | 0 | 190 | 300 | 380 | 4,1 |
-| GET | /api/jobs?q | 774 | 0 | 57 | 130 | 340 | 6,5 |
-| GET | /api/match/jobs | 212 | 0 | 110 | 240 | 500 | 1,8 |
-| GET | /api/match/skill-gains | 55 | 0 | 420 | 840 | 1493 | 0,5 |
-| GET | /api/notifications | 107 | 0 | 8 | 20 | 110 | 0,9 |
-| POST | login | 21 | 0 | 260 | 580 | 699 | 0,2 |
-| CV | phân tích (tải lên -> xong) | 14 | 0 | 1100 | 2200 | 2200 | 0,1 |
-| POST | register | 21 | 0 | 300 | 660 | 759 | 0,2 |
-|  | Aggregated | 3.245 | 0 | 26 | 300 | 630 | 27,3 |
+| GET | /api/admin/categories | 169 | 0 | 5 | 33 | 190 | 1,4 |
+| POST | /api/applications (ứng tuyển) | 42 | 0 | 56 | 89 | 470 | 0,4 |
+| GET | /api/applications/job/{id} | 60 | 0 | 11 | 36 | 107 | 0,5 |
+| GET | /api/applications/mine | 67 | 0 | 9 | 26 | 160 | 0,6 |
+| GET | /api/applications/recruiter/report | 24 | 0 | 11 | 19 | 22 | 0,2 |
+| GET | /api/applications/recruiter/summary | 63 | 0 | 10 | 26 | 167 | 0,5 |
+| PATCH | /api/applications/{id} (xem xét) | 16 | 0 | 53 | 68 | 68 | 0,1 |
+| GET | /api/applications/{id}/detail | 44 | 0 | 10 | 26 | 52 | 0,4 |
+| POST | /api/applications/{id}/interviews (hẹn phỏng vấn) | 10 | 0 | 60 | 76 | 76 | 0,1 |
+| GET | /api/applications/{id}/timeline | 44 | 0 | 8 | 18 | 30 | 0,4 |
+| POST | /api/chat/{cv_id} (chế độ cơ bản) | 57 | 0 | 120 | 380 | 750 | 0,5 |
+| POST | /api/cvs (tải lên) | 14 | 0 | 24 | 157 | 157 | 0,1 |
+| GET | /api/cvs/{id} (chờ phân tích) | 32 | 0 | 31 | 440 | 626 | 0,3 |
+| GET | /api/interviews/calendar | 24 | 0 | 9 | 18 | 275 | 0,2 |
+| POST | /api/jobs (đăng tin) | 7 | 0 | 16 | 220 | 220 | 0,1 |
+| POST | /api/jobs/check | 33 | 0 | 360 | 650 | 660 | 0,3 |
+| GET | /api/jobs/market | 146 | 0 | 6 | 54 | 1100 | 1,2 |
+| GET | /api/jobs/mine | 63 | 0 | 8 | 29 | 566 | 0,5 |
+| GET | /api/jobs/overview | 169 | 0 | 5 | 330 | 1800 | 1,4 |
+| GET | /api/jobs/{id} | 490 | 0 | 7 | 28 | 480 | 4,1 |
+| GET | /api/jobs/{id}/similar | 490 | 0 | 220 | 350 | 560 | 4,1 |
+| GET | /api/jobs?q | 789 | 0 | 65 | 140 | 490 | 6,6 |
+| GET | /api/match/external/{cv_id} (xem trước từ khóa) | 32 | 0 | 8 | 120 | 555 | 0,3 |
+| GET | /api/match/jobs | 140 | 0 | 130 | 200 | 570 | 1,2 |
+| GET | /api/match/jobs (lọc hình thức, nguồn) | 69 | 0 | 28 | 78 | 337 | 0,6 |
+| GET | /api/match/skill-gains | 33 | 0 | 180 | 550 | 687 | 0,3 |
+| GET | /api/notifications | 67 | 0 | 7 | 38 | 69 | 0,6 |
+| POST | login | 21 | 0 | 300 | 580 | 616 | 0,2 |
+| CV | phân tích (tải lên -> xong) | 14 | 0 | 1300 | 2559 | 2559 | 0,1 |
+| POST | register | 21 | 0 | 310 | 870 | 880 | 0,2 |
+|  | Aggregated | 3.250 | 0 | 28 | 320 | 660 | 27,2 |
 
 ## 15. Kiểm thử chức năng 3 phân hệ (tiêu chí 1)
 
@@ -451,3 +454,23 @@ Người chấm 100/100 cặp CV–JD (N4), so với nhãn N3 của cùng cặp.
 | Tất cả | 100 | 17,0% | 45,0% | -0,032 | -0,162 |
 | CV thật | 60 | 11,7% | 40,0% | -0,018 | -0,145 |
 | Mẫu CV tổng hợp | 40 | 25,0% | 52,5% | -0,041 | -0,134 |
+
+## 17. Khả năng tái lập số liệu (kiểm tra số liệu)
+
+Nguồn: `reports/reproducibility.json`
+
+Chạy lại toàn bộ thực nghiệm tất định trên mã hiện tại (`check_repro.py --run`) và so từng giá trị với báo cáo đã lưu: 3.225 giá trị, 0 giá trị lệch quá 0,0005. Không gồm phép đo thời gian.
+
+| Báo cáo | Số giá trị so | Số giá trị lệch | Lệch lớn nhất |
+|---|---|---|---|
+| `fairness.json` | 76 | 0 | 0,0000 |
+| `scoring.json` | 89 | 0 | 0,0000 |
+| `human_review.json` | 73 | 0 | 0,0000 |
+| `jd_check.json` | 192 | 0 | 0,0000 |
+| `industry_tuning.json` | 123 | 0 | 0,0000 |
+| `industry.json` | 82 | 0 | 0,0000 |
+| `matching.json` | 500 | 0 | 0,0000 |
+| `anonymize.json` | 264 | 0 | 0,0000 |
+| `parser.json` | 142 | 0 | 0,0000 |
+| `tokenizer.json` | 115 | 0 | 0,0000 |
+| `sources.json` | 1.569 | 0 | 0,0000 |

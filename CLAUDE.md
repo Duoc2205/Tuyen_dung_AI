@@ -60,7 +60,7 @@ data/            KHÔNG commit. data/private/ = CV thật + bảng ánh xạ id:
 .venv/Scripts/python.exe -X utf8 -m uvicorn app.main:asgi --app-dir backend --port 8000   # backend
 cd frontend && npm run dev                                            # frontend :5173 (proxy /api)
 cd frontend && npx playwright test                                    # e2e (cần backend :8000); bản Docker: E2E_BASE_URL=http://localhost
-.venv/Scripts/locust -f tests/load/locustfile.py --host http://localhost --headless -u 50 -r 5 -t 2m --csv reports/load/locust   # tự tạo dữ liệu; dọn bằng cleanup_test_data.py
+.venv/Scripts/locust -f tests/load/locustfile.py --host http://localhost --headless -u 50 -r 5 -t 2m --csv reports/load/locust   # tự tạo dữ liệu; chạy nóng 30s trước khi đo, máy để yên; LOAD_CHAT=1 đo cả chatbot cơ bản; dọn bằng cleanup_test_data.py
 docker compose up -d --build                                          # cả hệ thống -> http://localhost
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build  # VPS: HTTPS, APP_ENV=prod — xem docs/deploy.md
 .venv/Scripts/python.exe -X utf8 scripts/eval/tune_scoring.py         # hiệu chỉnh trọng số chấm điểm (train/val) -> reports/scoring.json
@@ -79,6 +79,7 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build  #
 .venv/Scripts/python.exe -X utf8 scripts/docs/make_diagrams.py         # sơ đồ draw.io chương 3 -> docs/diagrams/*.drawio
 cd frontend && node scripts/render-diagrams.mjs                       # xuất PNG -> docs/diagrams/png/
 .venv/Scripts/python.exe -X utf8 scripts/eval/make_tables.py          # bảng số liệu chương 4 từ reports/*.json -> reports/tables.md (chạy lại sau mỗi thực nghiệm)
+.venv/Scripts/python.exe -X utf8 scripts/eval/check_repro.py --run   # chạy lại thực nghiệm tất định, so từng số với reports/ đã commit (commit reports/ trước; dừng backend cho đỡ RAM)
 cd frontend && DEMO_PASSWORD=<mật khẩu seed_demo> node scripts/screenshots.mjs   # 34 ảnh giao diện từ dữ liệu demo -> docs/screenshots/ (che tài khoản ngoài demo)
 ```
 Máy dev: Windows, GPU RTX 3050 4GB nhưng driver cũ → torch đang chạy CPU. Lệnh dài (mã hóa embedding) chạy nền.
